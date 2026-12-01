@@ -7,23 +7,43 @@
 
 ## Latest change
 
-**2026-12-01** — Added the participant screen requirements to the PRD, rewrote the phase plan into
-review-sized sub-phases, initialized git, and pushed the doc set to `origin/main`.
+**2026-12-01** — Phase 0 started: both Flutter shells scaffolded, player CI added, and the baseline
+schema applied to the TaskOps Supabase project.
 
 ## Current state
 
-- The repository contains documentation only. There is no application code, no Supabase project,
-  and no CI yet.
-- `docs/ARCHITECTURE.md` is the structural source of truth. It describes two Flutter apps,
-  `app_player` and `app_staff`.
-- `docs/PRD.md` owns product behaviour, every product number, and the participant screen
-  requirements (§3.10).
-- `docs/Phases.md` is split into review-sized sub-phases with owners. Dev B is blocked until
-  Phase 0.14 (Gate 0).
-- `split.md` at the repository root is the temporary parallel-work agreement: ownership, contract
-  v2, the screen inventory, integration gates. It is deleted once G2 is stable.
-- `docs/task_ops_5_draft_1_specification.md` is historical input, superseded by `PRD.md`.
-- Phase 0 has not started.
+- `app_player` and `app_staff` exist and pass `flutter analyze` and their widget tests.
+- `app_staff` has `main_volunteer.dart` and `main_admin.dart`; both use the same shell with a role.
+- `.github/workflows/player.yml` runs format, analyze, test, and a debug APK build.
+- The Supabase project `TaskOps` (`dsgusfotdnfompcnbboj`, Tokyo, free tier) has 33 public tables,
+  PostGIS 3.3.7 in the `extensions` schema, and RLS enabled on all 33 tables with no policies.
+- Five migrations are applied remotely; local file names match the remote versions:
+  `20261201174343_core_world`, `20261201174359_sessions_scoring`, `20261201174453_play_ops`,
+  `20261201174512_rls_lockdown`, `20261201174535_constraint_fixes`.
+- Docker is not running, so there is no local Supabase stack and no pgTAP run yet.
+- No RPC exists yet. The apps are shells.
+- `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
+
+## Decisions and notes
+
+- App org is `com.taskops` (`com.taskops.player`, `com.taskops.staff`). Change before release if a
+  different domain is preferred.
+- The Oracle schema review found no blocking DDL errors. Applied fixes: single-use imposter index,
+  meltdown site/meltdown composite FK, radar expiry handling note, claim void/redeem exclusion,
+  one check-in per session, interval close-pair check, event time order, `max_awards` dropped,
+  `game_config_history` added.
+- `rpc_event_snapshot.seq` is `broadcast_outbox.id`; positions always resync in full.
+- Every new table enables RLS in its own migration.
+
+## Blocked or waiting
+
+- Anonymous sign-ins and disabled email confirmation must be enabled in the Supabase dashboard
+  before Phase 0.6 can be tested. The MCP has no auth-config tool.
+- Docker Desktop must be started for the local stack and pgTAP.
+
+## Next step
+
+Phase 0.5b and 0.6: pgTAP once Docker runs, then seed, anonymous auth, staff auth, and join code.
 
 ## Decisions locked (do not reopen without a product change)
 

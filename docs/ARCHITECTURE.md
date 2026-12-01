@@ -367,9 +367,10 @@ erDiagram
 | --- | --- | --- |
 | `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, event_passcode_hash` | one row per run or heat |
 | `game_config` | `event_id, key, value jsonb, version` | every tunable rule |
+| `game_config_history` | `id, event_id, key, value, version, changed_at, changed_by` | every version, for dispute replay |
 | `zones` | `event_id, q, r, label, geom geometry(Polygon,4326), center geography(Point,4326), neighbors int[], ring smallint, blackout_until` | GiST on `geom`; adjacency precomputed |
 | `zone_blackouts` | `id, event_id, zone_ids int[], starts_at, ends_at, reason` | `reason ∈ rotation, sabotage` |
-| `tasks` | `id, event_id, zone_id, station_id, riddle_md, hint_md, base_points, lat, lng, arrival_radius_m, gate_id, hidden_until, max_awards` | coordinates never exposed before arrival |
+| `tasks` | `id, event_id, zone_id, station_id, riddle_md, hint_md, base_points, lat, lng, arrival_radius_m, gate_id, hidden_until` | coordinates never exposed before arrival |
 | `stations` | `id, event_id, name, lat, lng` | one per riddle in practice |
 
 **Teams and identity**
@@ -427,7 +428,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | --- | --- | --- |
 | `rpc_server_time()` | any | authoritative `now()` for clock offset |
 | `rpc_join_team(join_code, device_id)` | team | anonymous UID ↔ team binding, idempotent |
-| `rpc_event_snapshot(seq)` | any | full or delta resync after reconnect |
+| `rpc_event_snapshot(seq)` | any | full/delta resync after reconnect. `seq` is `broadcast_outbox.id`; position rows always resync in full |
 | `rpc_report_positions(jsonb[])` | team | batched, throttled, server zone resolve, arrival reveal |
 | `rpc_zone_riddles(zone_id)` | team | riddle text only, no coordinates |
 | `rpc_gate_passed(task_id, elapsed_s)` | team | records a cleared gate; required before opening a gated riddle |
@@ -513,7 +514,7 @@ penalty_steps = [10, 15, 20, 25]
 insert into lootbox_claims (lootbox_id, team_id, ...)
 values (...)
 on conflict (lootbox_id) do nothing
-returning id;
+returning lootbox_id;
 ```
 
 No row returned means already looted; the RPC returns the holder and the client shows "Already
@@ -553,10 +554,11 @@ batch, only the newest fix can unlock a zone.
 **Accuracy.** A fix below the configured accuracy threshold is still accepted for display but does
 not trigger arrival or lootbox proximity. Spoofing is not modelled; scores come from volunteers.
 
-**Radar.** One transaction: verify energy, cooldown, and no active scan → read all current
-positions → persist in `radar_scans.result` with `expires_at` → return. A partial unique index
-(`where active`) enforces one live scan per team. Frozen at purchase, so re-opening the screen
-cannot buy fresher data for free.
+**Radar.** One transaction: treat any `active` row whose `expires_at <= now()` as dead and clear
+it, verify energy, cooldown, and no live scan, read all current positions, persist in
+`radar_scans.result` with `expires_at`, and return. A partial unique index (`where active`)
+enforces one live scan per team, so the expiry clear must happen in the same transaction. Frozen
+at purchase, so re-opening the screen cannot buy fresher data for free.
 
 ---
 

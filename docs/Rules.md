@@ -33,8 +33,8 @@
 
 ## 4. Security boundaries
 
-- RLS is enabled on every table and defaults to deny. A new table ships with its policies in the
-  same migration.
+- RLS is enabled on every table and defaults to deny. A new table ships with `enable row level
+  security` in its own migration; the baseline loop is not repeated.
 - The Supabase anon key is public. It must never be treated as a secret, and it must never be the
   only check in front of a mutation.
 - The `service_role` key never ships to a client. Admin-only operations go through an Edge Function

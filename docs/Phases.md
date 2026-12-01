@@ -26,12 +26,13 @@ A's schema, RPC stubs, shell, and position service.
 
 | # | Deliverable | Owner | Depends on |
 | --- | --- | --- | --- |
-| 0.1 | `app_player` scaffold: folders, router, theme, analyzer, first test | A | — |
-| 0.2 | `app_staff` skeleton that builds; B takes ownership after Gate 0 | A | 0.1 |
-| 0.3 | Player CI: analyze, test, build | A | 0.1 |
-| 0.4 | Supabase local stack and baseline schema migration | A | — |
-| 0.5 | RLS baseline and first pgTAP suite | A | 0.4 |
-| 0.6 | Seed skeleton, anonymous auth, staff auth, join code | A | 0.4 |
+| [x] 0.1 | `app_player` scaffold: folders, router, theme, analyzer, first test | A | — |
+| [x] 0.2 | `app_staff` skeleton that builds; B takes ownership after Gate 0 | A | 0.1 |
+| [x] 0.3 | Player CI: analyze, test, build | A | 0.1 |
+| [x] 0.4 | Baseline schema applied to the TaskOps project (MCP) | A | — |
+| [x] 0.5a | RLS enabled on every table, default deny | A | 0.4 |
+| [ ] 0.5b | First pgTAP suite; local stack once Docker is available | A | 0.5a |
+| [ ] 0.6 | Seed skeleton, anonymous auth, staff auth, join code | A | 0.4 |
 | 0.7 | Contract RPC stubs returning fixtures; fixture files | A | 0.4 |
 | 0.8 | `rpc_event_snapshot` and realtime invalidation pipeline | A | 0.7 |
 | 0.9 | PostGIS grid generation, zones, tasks, stations seed | A | 0.5 |

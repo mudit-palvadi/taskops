@@ -152,6 +152,8 @@ Only `claim_id` is authority. No signature.
 
 **`rpc_event_snapshot(p_seq)`**
 
+`seq` is `broadcast_outbox.id`. Position rows always resync in full.
+
 ```json
 {
   "seq": 42,
@@ -246,6 +248,9 @@ Error `gate_required` if `gate_required = true` and `gate_passed = false`.
 ```
 
 **`rpc_radar_scan()`** — Dev B
+
+An existing `active` row with `expires_at <= now()` is cleared in the same transaction before the
+new scan is inserted.
 
 ```json
 { "expires_at": "...",
