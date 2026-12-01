@@ -7,8 +7,8 @@
 
 ## Latest change
 
-**2026-12-01** — Switched team identity from an anonymous join code to admin-created team
-credentials, and started Phase 0.
+**2026-12-02** — Set the first admin, verified the team credential path end to end, and required an
+event id when creating a team.
 
 ## Current state
 
@@ -22,8 +22,13 @@ credentials, and started Phase 0.
   `team_credentials`, `team_auth_rpcs`, `remove_device_binding`.
 - `teams` has `auth_uid`, `login_name`, `login_email`; `join_code`, `team_devices`, and
   `staff_devices` are gone.
-- `rpc_team_login_name` and `rpc_team_me` exist. `admin-teams` Edge Function v2 is deployed.
-- Docker is running. The first `supabase start` timed out while pulling images; a retry is running.
+- `admin@taskops.com` has `app_metadata.role = admin` and a matching `staff` row.
+- The `admin-teams` Edge Function is deployed at version 3. It creates a team auth user and team
+  row, and resets a team password. `create_team` requires `event_id`.
+- The full path was tested and cleaned up: create team → handle lookup → team sign-in →
+  `rpc_team_me`; a non-admin JWT gets 403 and no JWT gets 401.
+- Docker is running. `supabase start` retried after the first image-pull timeout; its status is
+  still pending.
 - The apps are still shells; no snapshot or riddle RPC exists yet.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 

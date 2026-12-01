@@ -65,10 +65,11 @@ Deno.serve(async (req) => {
   if (action === "create_team") {
     const name = String(body.name ?? "").trim();
     const password = String(body.password ?? "");
+    const eventId = String(body.event_id ?? "");
     const color = String(body.color ?? "#3FA9F5");
     const handle = normalizeHandle(name);
 
-    if (!name || password.length < 6) {
+    if (!name || !eventId || password.length < 6) {
       return json({ error: "invalid_input" }, 400);
     }
 
@@ -88,13 +89,14 @@ Deno.serve(async (req) => {
     const { data: team, error: teamError } = await admin
       .from("teams")
       .insert({
+        event_id: eventId,
         name,
         login_name: handle,
         login_email: email,
         auth_uid: created.user.id,
         color,
       })
-      .select("id, name, login_name, login_email, color")
+      .select("id, event_id, name, login_name, login_email, color")
       .single();
 
     if (teamError) {

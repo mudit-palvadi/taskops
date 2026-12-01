@@ -342,7 +342,7 @@ verifies the JWT, and the function checks `app_metadata.role = 'admin'`.
 
 ```
 POST /functions/v1/admin-teams
-{ "action": "create_team", "name": "Blue Falcons", "password": "...", "color": "#3FA9F5" }
+{ "action": "create_team", "event_id": "uuid", "name": "Blue Falcons", "password": "...", "color": "#3FA9F5" }
 { "action": "reset_team_password", "team_id": "uuid", "password": "..." }
 ```
 
