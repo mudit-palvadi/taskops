@@ -27,7 +27,7 @@ A's schema, RPC stubs, shell, and position service.
 | # | Deliverable | Owner | Depends on |
 | --- | --- | --- | --- |
 | [x] 0.1 | `app_player` scaffold: folders, router, theme, analyzer, first test | A | — |
-| [x] 0.2 | `app_staff` skeleton that builds; B takes ownership after Gate 0 | A | 0.1 |
+| [x] 0.2 | `app_staff` web skeleton that builds; B takes ownership after Gate 0 | A | 0.1 |
 | [x] 0.3 | Player CI: analyze, test, build | A | 0.1 |
 | [x] 0.4 | Baseline schema applied to the TaskOps project (MCP) | A | — |
 | [x] 0.5a | RLS enabled on every table, default deny | A | 0.4 |
@@ -69,7 +69,7 @@ A's schema, RPC stubs, shell, and position service.
 | 1B.1 | Map basemap, zones, own position, accuracy ring | 0.14 |
 | 1B.2 | Map markers: flags, lootboxes, blackouts | 1B.1 |
 | 1B.3 | Meltdown map mode and site QR scan | 1B.2, 1A.9 |
-| 1B.4 | Volunteer app: scan, lookup, points, passcode | 1A.5 |
+| 1B.4 | Volunteer web: scan or typed claim code, lookup, points, passcode | 1A.5 |
 | 1B.5 | Admin console shell, phase control, live map | 1A.10 |
 | 1B.6 | Admin staff and station bulk management | 1B.5 |
 

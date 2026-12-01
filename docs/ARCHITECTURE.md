@@ -146,9 +146,9 @@ help: a global crisis is not cancellable by a purchase.
 
 ### 3.1 Client — Flutter, two apps, three surfaces
 
-Two Flutter apps in one repository: `app_player` (team, Android) and `app_staff` (volunteer
-Android + admin web). They share no Dart code by design; the RPC surface in §5.3 plus the frozen
-JSON shapes in `split.md` §4 are the only interface. This is what allows two developers to work in
+Two Flutter apps in one repository: `app_player` (team, Android) and `app_staff` (volunteer and
+admin, both web). They share no Dart code by design; the RPC surface in §5.3 plus the frozen JSON
+shapes in `split.md` §4 are the only interface. This is what allows two developers to work in
 parallel without touching the same files.
 
 | Concern | Package | Note |
@@ -163,7 +163,7 @@ parallel without touching the same files.
 | Positioning | `geolocator` | Accuracy and heading |
 | AR fallback | `camera`, `sensors_plus`, `vector_math` | Bearing/tilt projection |
 | QR generate | `qr_flutter` | Finish-task code on the team device |
-| QR scan | `mobile_scanner` | Volunteer app scans the finish code |
+| QR scan | `mobile_scanner` | Team scans meltdown site QRs; volunteer web scans the finish code, with manual code entry as fallback |
 | 3D model | `model_viewer_plus` | Bundled `.glb`, no CDN |
 | Notifications | `firebase_messaging` | FCM free tier |
 | Audio/haptics | `audioplayers`, `flutter/services` | Sabotage alerts |
@@ -200,7 +200,7 @@ Two platform behaviours shape the design:
 
 | Need | Service | Free allowance |
 | --- | --- | --- |
-| Admin web | Cloudflare Pages | unlimited requests, 500 builds/mo |
+| Staff web | Cloudflare Pages | unlimited requests, 500 builds/mo |
 | CI | GitHub Actions | unlimited for public repos, 2,000 min/mo private |
 | APK distribution | GitHub Releases | unlimited |
 | Keep-alive | Cloudflare Worker cron | 100k requests/day |
@@ -253,7 +253,7 @@ flowchart TB
         PA --- PC
     end
 
-    subgraph Staff["app_staff — Flutter"]
+    subgraph Staff["app_staff — Flutter web"]
         VP["volunteer entrypoint"]
         AP["admin entrypoint"]
         SC["own rpc client, models, blocs, theme"]
@@ -583,7 +583,7 @@ app_player/                 # team surface, Android
   assets/                   # glb models, sfx, seed copy
   test/
 
-app_staff/                  # volunteer + admin surfaces
+app_staff/                  # volunteer + admin surfaces, web
   lib/
     main_volunteer.dart
     main_admin.dart
@@ -715,15 +715,16 @@ requires them is owned by Dev A. The interface is the gate record, not a shared 
 
 | Surface | Build | Why |
 | --- | --- | --- |
-| Volunteer | Android | scans the team's finish QR, enters points |
+| Volunteer | Flutter Web | no install; works on a phone browser or a laptop; QR scan or typed claim code |
 | Admin | Flutter Web on Pages | large-screen map, bulk staff management, live ops |
 
-**Volunteer flow:** scan the team's finish QR → the app shows team, task, and elapsed → enter
-quality and performance points (the screen shows the computed total) → confirm → the leaderboard
-updates. A staff member may also type the event passcode on a team's device to let them leave a
-riddle; this pauses the clock and lets the team attempt another riddle while a station is crowded.
+**Volunteer flow:** scan the team's finish QR with the browser camera, or type the claim code shown
+under it → the app shows team, task, and elapsed → enter quality and performance points (the screen
+shows the computed total) → confirm → the leaderboard updates. A staff member may also type the
+event passcode on a team's device to let them leave a riddle; this pauses the clock and lets the
+team attempt another riddle while a station is crowded.
 
-Volunteers cannot close a session without a QR. A team whose device cannot produce one does not
+Volunteers cannot close a session without a claim. A team whose device cannot produce one does not
 get scored — the volunteer has no override, by design.
 
 **Staffing model:** each riddle is a station staffed by three volunteers. The admin console
@@ -824,7 +825,7 @@ reset. Logging in from a second device is recorded in the audit log.
 .github/workflows/
   app-ci.yml        # analyze, test, build APK, build web
   db-ci.yml         # supabase start, migrations, pgTAP: RLS, sessions, scoring
-  release.yml       # tag → signed APK, Pages deploy, changelog
+  release.yml       # tag → player APK + staff web deploy
   backup.yml        # hourly dumps during the event window
   keepalive.yml     # weekly health
 ```

@@ -18,7 +18,7 @@ The product is three surfaces over one server-authoritative game state:
 | Surface | Platform | Who uses it |
 | --- | --- | --- |
 | Player app | Android | one device per team |
-| Volunteer app | Android | station staff |
+| Volunteer app | Web | station staff, on a phone browser or laptop |
 | Admin console | Web | event organiser |
 
 ## 2. Scale and operating conditions
@@ -167,7 +167,7 @@ shown to the player are the configured values, never hardcoded.
 | --- | --- | --- | --- |
 | P-07 | Riddle session (locked) | riddle text, zone, live timer, hint button, map FAB, **Complete task**, back action | nav to list/home blocked; passcode sheet; paused banner; arrival banner; no coordinates before arrival |
 | P-08 | Arrival state | "you're here" banner, exact task marker, "find the volunteer" instruction | appears only after server-confirmed arrival; remains a state of P-07 |
-| P-09 | Finish QR | full-screen QR, team, task, elapsed time, "hand this to the volunteer" | back icon voids the claim and returns to P-07; offline and refresh states |
+| P-09 | Finish QR | full-screen QR, the same claim code as text underneath, team, task, elapsed time, "hand this to the volunteer" | back icon voids the claim and returns to P-07; offline and refresh states |
 | P-10 | Hint sheet | hint cost, current energy, confirm, revealed clue | insufficient energy; already unlocked |
 
 **Loot and gates**
@@ -206,13 +206,17 @@ Implementation ownership is tracked in `split.md` §6.
 
 ## 4. Volunteer surface
 
+The volunteer surface is a **web app**. Staff open it on a phone browser or a laptop; there is no
+install.
+
 - Each riddle is a station staffed by three volunteers. A volunteer sees only their station's
   tasks and the teams it is allowed to score.
-- The volunteer scans a team's finish QR, sees the team, task, and elapsed time, enters quality and
+- The volunteer scans a team's finish QR with the browser camera where available, or types the
+  claim code shown under the QR. It then sees the team, task, and elapsed time, enters quality and
   performance points, and confirms.
 - The volunteer may type the event passcode on a team's device to pause a riddle when the station
   is crowded.
-- Volunteers cannot score without a QR and cannot close a session manually.
+- Volunteers cannot score without a claim and cannot close a session manually.
 
 ## 5. Admin surface
 

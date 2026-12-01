@@ -94,7 +94,7 @@ Both developers may read and write the database. To keep that from becoming a me
 - Radar: scan RPC, table, full-map reveal overlay, expiry.
 - Gates: engine, three mini-games, gate route used by riddles and lootboxes; calls A's
   `rpc_gate_passed` to record a cleared gate.
-- Volunteer app: QR scan, claim lookup, point entry, passcode entry.
+- Volunteer app (web): QR scan or typed claim code, claim lookup, point entry, passcode entry.
 - Admin console: phase control, live map, imposter grant, sabotage injection, corrections, staff
   and station bulk management, audit, export.
 
