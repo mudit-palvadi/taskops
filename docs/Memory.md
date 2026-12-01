@@ -8,7 +8,7 @@
 ## Latest change
 
 **2026-12-01** — Added the participant screen requirements to the PRD, rewrote the phase plan into
-review-sized sub-phases, and initialized the git repository.
+review-sized sub-phases, initialized git, and pushed the doc set to `origin/main`.
 
 ## Current state
 
