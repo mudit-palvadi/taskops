@@ -31,7 +31,7 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 0.3 | Player CI: analyze, test, build | A | 0.1 |
 | [x] 0.4 | Baseline schema applied to the TaskOps project (MCP) | A | — |
 | [x] 0.5a | RLS enabled on every table, default deny | A | 0.4 |
-| [ ] 0.5b | First pgTAP suite; local stack once Docker is available | A | 0.5a |
+| [x] 0.5b | First pgTAP suite; local stack migrations and tests | A | 0.5a |
 | [x] 0.6a | Team credentials: name lookup, `rpc_team_me`, `admin-teams` Edge Function | A | 0.4 |
 | [ ] 0.6b | Seed event and staff accounts | A | 0.6a |
 | 0.7 | Contract RPC stubs returning fixtures; fixture files | A | 0.4 |

@@ -7,8 +7,8 @@
 
 ## Latest change
 
-**2026-12-02** — Built the participant login flow against the credential RPCs; analyze and widget
-tests pass.
+**2026-12-02** — Participant login is in place, the local stack migrated cleanly, and the first
+pgTAP suite passes 8/8.
 
 ## Current state
 
@@ -27,8 +27,8 @@ tests pass.
   row, and resets a team password. `create_team` requires `event_id`.
 - The full path was tested and cleaned up: create team → handle lookup → team sign-in →
   `rpc_team_me`; a non-admin JWT gets 403 and no JWT gets 401.
-- Docker is running. `supabase start` retried after the first image-pull timeout; its status is
-  still pending.
+- Docker is running. The local database is migrated from the same eight migrations; pgTAP passes
+  8/8. The local auth/rest containers are not required for the SQL tests.
 - The apps are still shells; no snapshot or riddle RPC exists yet.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 

@@ -1,0 +1,3 @@
+-- Seed data will hold the real event, stations, tasks, items, and staff once the
+-- run length and riddle count are confirmed. Do not commit placeholder product
+-- values here.
