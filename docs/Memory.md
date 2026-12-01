@@ -16,27 +16,27 @@ credentials, and started Phase 0.
 - `app_player` is Android with application id `app.xynix.taskops`.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` runs format, analyze, test, and a debug APK build.
-- The Supabase project `TaskOps` (`dsgusfotdnfompcnbboj`, Tokyo, free tier) has 33 public tables,
-  PostGIS 3.3.7 in the `extensions` schema, and RLS enabled on all 33 tables with no policies.
-- Six migrations are applied remotely; local file names match the remote versions:
-  `20261201174343_core_world`, `20261201174359_sessions_scoring`, `20261201174453_play_ops`,
-  `20261201174512_rls_lockdown`, `20261201174535_constraint_fixes`,
-  `20261201180854_team_credentials`.
-- `teams` now has `auth_uid`, `login_name`, `login_email`; `join_code` is gone.
+- The Supabase project `TaskOps` (`dsgusfotdnfompcnbboj`, Tokyo, free tier) has 31 public tables,
+  PostGIS 3.3.7 in the `extensions` schema, and RLS enabled on every table with no policies.
+- Eight migrations are applied remotely; local file names match the remote versions, latest
+  `team_credentials`, `team_auth_rpcs`, `remove_device_binding`.
+- `teams` has `auth_uid`, `login_name`, `login_email`; `join_code`, `team_devices`, and
+  `staff_devices` are gone.
+- `rpc_team_login_name` and `rpc_team_me` exist. `admin-teams` Edge Function v2 is deployed.
 - Docker is running. The first `supabase start` timed out while pulling images; a retry is running.
-- No RPC exists yet. The apps are shells.
+- The apps are still shells; no snapshot or riddle RPC exists yet.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
 ## Decisions and notes
 
 - Player application id is `app.xynix.taskops`; the Kotlin package path moved to
   `app/xynix/taskops`. The volunteer surface is a web app, not Android.
-- **Team identity:** the admin registers each team with a handle and password. The app resolves the
-  handle through `rpc_team_login_name` to a synthetic email, then signs in with
-  `signInWithPassword`, then binds one device with `rpc_bind_device`. Anonymous auth and join codes
-  are no longer used, even though anonymous sign-ins remain enabled in the dashboard.
-- Account creation, password reset, and device unbind need an Edge Function that verifies the
-  admin JWT before using `service_role`.
+- **Team identity:** the admin registers each team with its name and password. The app resolves the
+  name through `rpc_team_login_name` to a synthetic email, signs in with `signInWithPassword`, then
+  reads the header with `rpc_team_me`. Anonymous auth and join codes are no longer used. One device
+  per team is enforced at distribution, not by the app.
+- Account creation and password reset run through the `admin-teams` Edge Function, which verifies
+  the admin JWT before using `service_role`.
 - The Supabase MCP exposes projects, SQL, migrations, Edge Functions, logs, and keys, but **no auth
   configuration**. Enabling anonymous sign-ins and disabling email confirmation is a dashboard step.
 - The Oracle schema review found no blocking DDL errors. Applied fixes: single-use imposter index,

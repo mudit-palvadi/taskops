@@ -1,0 +1,136 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+}
+
+function normalizeHandle(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function syntheticEmail(handle: string) {
+  const slug = handle
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 32) || "team";
+  const suffix = crypto.randomUUID().slice(0, 8);
+  return `${slug}-${suffix}@teams.taskops.example`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: cors });
+  }
+  if (req.method !== "POST") {
+    return json({ error: "method_not_allowed" }, 405);
+  }
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) {
+    return json({ error: "missing_environment" }, 500);
+  }
+
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const caller = createClient(url, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+    auth: { persistSession: false },
+  });
+
+  const { data: { user }, error: userError } = await caller.auth.getUser();
+  if (userError || !user) {
+    return json({ error: "not_authenticated" }, 401);
+  }
+  if (user.app_metadata?.role !== "admin") {
+    return json({ error: "not_admin" }, 403);
+  }
+
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false },
+  });
+
+  const body = await req.json().catch(() => ({}));
+  const action = String(body.action ?? "");
+
+  if (action === "create_team") {
+    const name = String(body.name ?? "").trim();
+    const password = String(body.password ?? "");
+    const color = String(body.color ?? "#3FA9F5");
+    const handle = normalizeHandle(name);
+
+    if (!name || password.length < 6) {
+      return json({ error: "invalid_input" }, 400);
+    }
+
+    const email = syntheticEmail(handle);
+
+    const { data: created, error: authError } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      app_metadata: { role: "team" },
+    });
+
+    if (authError || !created.user) {
+      return json({ error: "auth_user_failed", detail: authError?.message }, 400);
+    }
+
+    const { data: team, error: teamError } = await admin
+      .from("teams")
+      .insert({
+        name,
+        login_name: handle,
+        login_email: email,
+        auth_uid: created.user.id,
+        color,
+      })
+      .select("id, name, login_name, login_email, color")
+      .single();
+
+    if (teamError) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      const code = teamError.code === "23505" ? "team_exists" : "team_insert_failed";
+      return json({ error: code, detail: teamError.message }, 400);
+    }
+
+    return json({ team });
+  }
+
+  if (action === "reset_team_password") {
+    const teamId = String(body.team_id ?? "");
+    const password = String(body.password ?? "");
+    if (!teamId || password.length < 6) {
+      return json({ error: "invalid_input" }, 400);
+    }
+
+    const { data: team, error: findError } = await admin
+      .from("teams")
+      .select("auth_uid")
+      .eq("id", teamId)
+      .single();
+
+    if (findError || !team) {
+      return json({ error: "team_not_found" }, 404);
+    }
+
+    const { error } = await admin.auth.admin.updateUserById(team.auth_uid, {
+      password,
+    });
+    if (error) {
+      return json({ error: "password_update_failed", detail: error.message }, 400);
+    }
+    return json({ ok: true });
+  }
+
+  return json({ error: "unknown_action" }, 400);
+});

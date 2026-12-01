@@ -341,7 +341,6 @@ erDiagram
     EVENTS ||--o{ LOOTBOXES : has
     EVENTS ||--o{ STAFF : has
     EVENTS ||--o{ STATIONS : has
-    TEAMS ||--o{ TEAM_DEVICES : uses
     TEAMS ||--o{ RIDDLE_SESSIONS : opens
     TEAMS ||--o{ SCORE_LEDGER : earns
     TEAMS ||--o{ ENERGY_LEDGER : earns
@@ -378,9 +377,7 @@ erDiagram
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | `teams` | `id, event_id, name, auth_uid, login_name, login_email, color, points_cached, energy_cached, is_imposter, shield_until, created_at` | credentials are admin-created; `login_email` is synthetic |
-| `team_devices` | `id, team_id, auth_uid, device_id, last_seen` | one device per team |
 | `staff` | `id, auth_uid, role, station_id, display_name, active` | `role ∈ admin, volunteer` |
-| `staff_devices` | `staff_id, device_id, first_seen, last_seen` | binds an account to one phone |
 
 **Riddle sessions and scoring**
 
@@ -428,7 +425,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | --- | --- | --- |
 | `rpc_server_time()` | any | authoritative `now()` for clock offset |
 | `rpc_team_login_name(team_name)` | any | resolves a team handle to its synthetic login email; no password check |
-| `rpc_bind_device(device_id)` | team | binds the first device to the authenticated team; refuses a different device |
+| `rpc_team_me()` | team | returns the authenticated team's header; `team_not_found` otherwise |
 | `rpc_event_snapshot(seq)` | any | full/delta resync after reconnect. `seq` is `broadcast_outbox.id`; position rows always resync in full |
 | `rpc_report_positions(jsonb[])` | team | batched, throttled, server zone resolve, arrival reveal |
 | `rpc_zone_riddles(zone_id)` | team | riddle text only, no coordinates |
@@ -752,18 +749,17 @@ The anon key is public by design. Therefore:
 - Staff role comes from `app_metadata`, which users cannot edit. Station scope is a join on
   `staff.station_id`, checked inside the RPC.
 
-### 9.2 Staff identity without email
+### 9.2 Identity without email
 
 | Role | Credential | Provisioning |
 | --- | --- | --- |
-| Team device | team handle + password, admin-created | admin registers the team; the first login binds one device |
+| Team | team name + password, admin-created | admin registers the team; one device per team is enforced at distribution |
 | Volunteer | password, bound to one station | admin bulk-creates `vol<n>@taskops.example`, `email_confirm = true`, no mail sent |
 | Admin | password + TOTP seed | created at setup |
 
-Self-signup, email change, and recovery are disabled. A team password is reset by an admin, and a
-bound device is released by an admin. All three account actions run through an Edge Function that
-verifies the caller's admin JWT before using the `service_role` key. Logging in from a second
-device is refused, not silently replaced.
+Self-signup, email change, and recovery are disabled. A team password is reset by an admin. Account
+creation and password reset run through an Edge Function that verifies the caller's admin JWT before
+using the `service_role` key.
 
 ### 9.3 Riddle sessions and finish claims
 

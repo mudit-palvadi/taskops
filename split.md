@@ -71,7 +71,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_bind_device`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award` |
 | Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
@@ -110,7 +110,7 @@ consumes the same snapshot.
 ### 4.1 Transport and auth
 
 - PostgREST RPC only, via `supabase_flutter`.
-- Player: `rpc_team_login_name(handle)` → `signInWithPassword(email, password)` → `rpc_bind_device`.
+- Player: `rpc_team_login_name(name)` → `signInWithPassword(email, password)` → `rpc_team_me`.
   No email, no anonymous session.
 - Staff: email + password; role from `app_metadata.role`.
 
@@ -156,10 +156,10 @@ Unauthenticated. Resolves the handle the admin registered to the synthetic email
 
 Errors: `team_not_found`.
 
-**`rpc_bind_device(p_device_id)`**
+**`rpc_team_me()`**
 
-Authenticated. Binds the team's first device and returns the team header. A different device gets
-`device_already_bound`.
+Authenticated. Returns the team header after login. One device per team is an operational rule, not
+an app check.
 
 ```json
 { "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5",
@@ -334,6 +334,21 @@ Types: `sabotage.started`, `sabotage.resolved`, `meltdown.started`, `meltdown.re
 `energy.changed`, `session.paused`.
 
 Clients call `rpc_event_snapshot(last_seq)` on any message.
+
+### 4.7 Admin Edge Function
+
+Dev A owns `admin-teams`; Dev B calls it from the admin console with the admin JWT. The platform
+verifies the JWT, and the function checks `app_metadata.role = 'admin'`.
+
+```
+POST /functions/v1/admin-teams
+{ "action": "create_team", "name": "Blue Falcons", "password": "...", "color": "#3FA9F5" }
+{ "action": "reset_team_password", "team_id": "uuid", "password": "..." }
+```
+
+Success returns `{ "team": { "id", "name", "login_name", "login_email", "color" } }` for create and
+`{ "ok": true }` for reset. Errors are stable codes: `invalid_input`, `team_exists`,
+`auth_user_failed`, `team_insert_failed`, `team_not_found`, `password_update_failed`, `not_admin`.
 
 ## 5. Map interface
 
