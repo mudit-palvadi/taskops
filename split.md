@@ -1,0 +1,422 @@
+# Task Ops 5 — Parallel Implementation Split
+
+> **Temporary working document.** Delete once G2 is stable (see §11).
+> Product numbers: `docs/PRD.md`. Structure: `docs/ARCHITECTURE.md`.
+
+Two developers, both full-stack, one repository, one shared database.
+
+**This is a feature split, not a zero-coupling split.** Both developers edit `app_player` and both
+can write migrations. This file makes that safe by fixing four seams: the JSON contract, the map
+interface, the database migration rules, and the participant screen ownership.
+
+---
+
+## 1. Boundary
+
+Shared, by agreement:
+
+- the Postgres database and every migration;
+- the JSON contract in §4;
+- the Flutter app shell of `app_player` (owned by Dev A);
+- the participant screen designs (prepared by Dev A and handed to Dev B for the screens Dev B
+  implements).
+
+Owned separately:
+
+- Dev A: `supabase/` core objects and RPCs, `app_player` shell and core, riddle/session/scoring/
+  sabotage/leaderboard/economy screens, volunteer RPCs.
+- Dev B: `app_player` map, lootbox, radar, gate and AR features; `app_staff` (volunteer + admin).
+
+Runtime, both apps talk to the same Supabase project. The JSON contract is the only interface
+between the two developers' code.
+
+## 2. Ownership
+
+### 2.1 Paths
+
+| Path | Owner |
+| --- | --- |
+| `app_player/lib/main.dart`, `lib/core/`, `lib/data/`, `lib/ui/`, `pubspec.yaml`, router | **Dev A** |
+| `app_player/lib/features/riddle/`, `session/`, `scoring/`, `sabotage/`, `leaderboard/`, `shop/`, `settings/`, `event_end/` | **Dev A** |
+| `app_player/lib/features/map/`, `lootbox/`, `radar/`, `gate/`, `ar/` | **Dev B** |
+| `app_staff/` | **Dev B** |
+| `supabase/` core objects and RPCs (§2.2) | **Dev A** |
+| `supabase/` lootbox, radar and gate objects/RPCs | **Dev B** |
+| `.github/workflows/player.yml` | **Dev A** |
+| `.github/workflows/staff.yml`, `db.yml` | **Dev B** |
+| `docs/PRD.md`, `docs/Rules.md`, `docs/ARCHITECTURE.md` | shared, edit by agreement |
+| `docs/Phases.md`, `docs/Memory.md`, `docs/POTENTIAL_ISSUES.md` | shared, append-only |
+| `split.md` | shared, temporary |
+
+Dev B never edits the shell, core, router, or `pubspec.yaml`. Package additions are requested from
+Dev A. Dev A never edits Dev B's feature folders.
+
+### 2.2 Database access
+
+Both developers may read and write the database. To keep that from becoming a merge war:
+
+- **A migration belongs to one feature.** File names carry the owner:
+  `20261201_a_riddle_sessions.sql`, `20261201_b_lootboxes.sql`.
+- **Never edit an applied migration.** Add another one.
+- **A table's creator owns its structure.** The other developer may read it for debugging but
+  changes it only through a migration in the owner's name and with a heads-up in §10.
+- **RLS policies and indexes ship in the same migration as the table.**
+- **`supabase db reset` must rebuild the whole schema and seed** from migrations at all times.
+- **RPC ownership follows the feature.** Dev A owns everything that mutates core game state; Dev B
+  owns lootbox, radar, gate, and the admin/volunteer UI. Admin RPCs that mutate core state are
+  Dev A's, because they write A's tables.
+- The apps still speak **RPC only**; neither client queries tables directly.
+
+### 2.3 RPC ownership
+
+| Owner | RPCs |
+| --- | --- |
+| Dev A | `rpc_server_time`, `rpc_join_team`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award` |
+| Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
+
+## 3. What each side builds
+
+### Dev A — core rules and backend
+
+- Schema for events, teams, staff, zones, tasks, stations, sessions, intervals, claims, check-ins,
+  ledgers, sabotages, meltdowns, economy, positions, outbox, audit.
+- All core RPCs in §2.3, RLS, realtime outbox, `pg_cron` phases/rotations/meltdown ticks, FCM.
+- Participant shell: bootstrap, join, permissions, home/riddle list, riddle session, arrival, finish
+  QR, hints, shop, leaderboard, imposter flow, event end, settings.
+- Participant UI designs for every screen in §6.
+- Volunteer RPCs (`claim_lookup`, `redeem_claim`).
+
+### Dev B — spatial, loot, staff, gates
+
+- Participant map: Mapbox style, zones, self, flags, blackouts, radar overlay, meltdown map mode,
+  AR fallback.
+- Lootboxes: spawn display, proximity, claim, reward reveal, already-looted, lootbox RPCs and tables.
+- Radar: scan RPC, table, full-map reveal overlay, expiry.
+- Gates: engine, three mini-games, gate route used by riddles and lootboxes; calls A's
+  `rpc_gate_passed` to record a cleared gate.
+- Volunteer app: QR scan, claim lookup, point entry, passcode entry.
+- Admin console: phase control, live map, imposter grant, sabotage injection, corrections, staff
+  and station bulk management, audit, export.
+
+**Mini-games unlock two things:** randomly locked riddles (before the riddle session starts) and
+lootbox opening. Dev B owns the puzzle; Dev A's riddle session only requires that the gate record
+exists. Dev A's `rpc_open_riddle` refuses a gated task until `gate_passed_at` is set.
+
+## 4. Contract v2
+
+Frozen before parallel work. Player-facing shapes are authoritative for Dev A's app; Dev B's map
+consumes the same snapshot.
+
+### 4.1 Transport and auth
+
+- PostgREST RPC only, via `supabase_flutter`.
+- Player: `signInAnonymously()` then `rpc_join_team`. No email.
+- Staff: email + password; role from `app_metadata.role`.
+
+### 4.2 Envelope and errors
+
+- Success returns the payload object.
+- Failure is a PostgREST error; `message` is a stable code, `details` is human text.
+- Frozen codes: `invalid_passcode`, `session_not_active`, `another_session_active`,
+  `claim_not_found`, `claim_voided`, `claim_already_redeemed`, `team_mismatch`, `arrival_required`,
+  `phase_closed`, `rate_limited`, `already_looted`, `insufficient_energy`, `purchase_limit`,
+  `not_imposter`, `no_imposter_power`, `gate_required`.
+
+### 4.3 Formats
+
+| Type | Format |
+| --- | --- |
+| ids | UUID v4 string |
+| timestamps | ISO 8601 UTC |
+| coordinates | decimal degrees, 6 dp |
+| colours | `#RRGGBB` |
+| enums | lowercase snake_case |
+| points, energy | integers |
+| `elapsed_seconds` | integer, floored |
+
+### 4.4 Finish QR
+
+```
+TO5|<claim_id>|<team_id>|<task_id>|<elapsed_seconds>
+```
+
+Only `claim_id` is authority. No signature.
+
+### 4.5 Player-facing RPCs
+
+**`rpc_join_team(p_join_code, p_device_id)`**
+
+```json
+{ "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5" }
+```
+
+**`rpc_event_snapshot(p_seq)`**
+
+```json
+{
+  "seq": 42,
+  "server_time": "2026-12-01T14:05:00Z",
+  "event": { "id": "uuid", "phase": "live", "starts_at": "...", "ends_at": "..." },
+  "team": { "id": "uuid", "name": "Team 7", "color": "#3FA9F5",
+            "points": 430, "energy": 120, "is_imposter": false, "shield_until": null },
+  "session": { "id": "uuid", "task_id": "uuid", "state": "active", "elapsed_seconds": 93 },
+  "paused_sessions": [ { "id": "uuid", "task_id": "uuid", "elapsed_seconds": 240 } ],
+  "zones": [ { "id": "uuid", "q": 1, "r": 0, "label": "A3",
+               "state": "normal", "has_unread_riddle": true, "geom": { } } ],
+  "tasks": [ { "id": "uuid", "zone_id": "uuid", "state": "unlocked",
+               "riddle_md": "...", "base_points": 100,
+               "lat": null, "lng": null,
+               "gate_required": false, "gate_passed": true } ],
+  "blackouts": [ { "zone_ids": ["uuid"], "ends_at": "...", "reason": "rotation" } ],
+  "meltdown": null,
+  "lootboxes": [ { "id": "uuid", "lat": 0.0, "lng": 0.0, "status": "available" } ],
+  "shop": { "items": [ { "code": "radar", "name": "Radar", "cost": null } ],
+            "owned": [ { "code": "shield", "qty": 1 } ] },
+  "leaderboard": { "top": [ { "rank": 1, "name": "Team 2", "points": 500 } ],
+                   "self": { "rank": 4, "points": 430 } }
+}
+```
+
+**`rpc_report_positions(p_fixes)`**
+
+```json
+{ "accepted": 2, "zone_id": "uuid",
+  "unlocked_task_ids": ["uuid"], "arrived_task_ids": ["uuid"],
+  "session_elapsed_seconds": 93 }
+```
+
+**`rpc_zone_riddles(p_zone_id)`**
+
+```json
+{ "tasks": [ { "id": "uuid", "riddle_md": "...", "base_points": 100,
+               "state": "unlocked", "gate_required": true, "gate_passed": false } ] }
+```
+
+**`rpc_open_riddle(p_task_id)`**
+
+```json
+{ "session_id": "uuid", "task_id": "uuid", "state": "active",
+  "entered_at": "...", "elapsed_seconds": 0 }
+```
+
+Error `gate_required` if `gate_required = true` and `gate_passed = false`.
+
+**`rpc_unlock_riddle(p_session_id, p_passcode)`**
+
+```json
+{ "session_id": "uuid", "state": "paused", "elapsed_seconds": 150 }
+```
+
+**`rpc_complete_task(p_session_id)`**
+
+```json
+{ "claim_id": "uuid", "code": "ABC123",
+  "qr_payload": "TO5|uuid|uuid|uuid|150",
+  "created_at": "...", "elapsed_seconds": 150 }
+```
+
+**`rpc_cancel_claim(p_claim_id)`**
+
+```json
+{ "claim_id": "uuid", "state": "voided" }
+```
+
+**`rpc_claim_lookup(p_code)`** — volunteer
+
+```json
+{ "claim_id": "uuid", "state": "live",
+  "team": { "id": "uuid", "name": "Team 7", "color": "#3FA9F5" },
+  "task": { "id": "uuid", "zone_label": "A3", "base_points": 100 },
+  "elapsed_seconds": 150 }
+```
+
+**`rpc_redeem_claim(p_claim_id, p_quality, p_volunteer_points)`** — volunteer
+
+```json
+{ "checkin_id": "uuid", "team_id": "uuid", "task_id": "uuid",
+  "elapsed_seconds": 150, "base_points": 100,
+  "time_mult": 0.9, "rush_mult": 1.0, "volunteer_points": 20,
+  "total": 110, "team_total": 540 }
+```
+
+**`rpc_gate_passed(p_task_id, p_elapsed_s)`** — Dev B's gate calls it; Dev A owns the write
+
+```json
+{ "task_id": "uuid", "gate_passed_at": "..." }
+```
+
+**`rpc_radar_scan()`** — Dev B
+
+```json
+{ "expires_at": "...",
+  "teams": [ { "team_id": "uuid", "name": "Team 2", "color": "#F5A623",
+               "lat": 0.0, "lng": 0.0, "age_s": 12 } ] }
+```
+
+**`rpc_open_lootbox(p_lootbox_id, p_idempotency_key)`** — Dev B
+
+```json
+{ "reward": { "kind": "energy", "amount": 30 }, "energy": 150 }
+```
+
+**`rpc_purchase(p_item_code, p_idempotency_key)`**
+
+```json
+{ "item_code": "radar", "qty": 1, "energy": 80 }
+```
+
+**`rpc_use_item(p_item_code, p_target)`**
+
+```json
+{ "item_code": "shield", "effect": "active", "shield_until": "..." }
+```
+
+**`rpc_use_imposter(p_kind, p_zone_ids)`**
+
+```json
+{ "sabotage_id": "uuid", "kind": "zone_lockout", "ends_at": "..." }
+```
+
+**`rpc_confirm_meltdown_fix(p_site_qr)`**
+
+```json
+{ "site_id": "uuid", "state": "green", "meltdown_state": "active" }
+```
+
+**`rpc_leaderboard()`**
+
+```json
+{ "top": [ { "rank": 1, "name": "Team 2", "points": 500 } ],
+  "self": { "rank": 4, "points": 430 } }
+```
+
+Admin RPCs are frozen by name in §2.3. Payloads are Dev A's to define and are additive-only.
+
+### 4.6 Realtime
+
+Topics:
+
+```
+ev:{eventId}:public
+ev:{eventId}:team:{teamId}
+ev:{eventId}:staff
+```
+
+Every message is an invalidation, not state:
+
+```json
+{ "type": "award.redeemed", "at": "..." }
+```
+
+Types: `sabotage.started`, `sabotage.resolved`, `meltdown.started`, `meltdown.resolved`,
+`meltdown.failed`, `blackout.changed`, `rush.started`, `phase.changed`, `award.redeemed`,
+`energy.changed`, `session.paused`.
+
+Clients call `rpc_event_snapshot(last_seq)` on any message.
+
+## 5. Map interface
+
+The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
+
+- **Route:** `/map`, pushed as a child. It reads the current snapshot, never accepts screen-specific
+  arguments.
+- **Selection mode:** `/map?mode=zone_pick&max=3`. Returns the chosen zone ids through
+  `GoRouter.pop`. Dev A's sabotage screen owns the flow; B owns the selection rendering.
+- **Meltdown mode:** derived from `snapshot.meltdown`; no call from A to B.
+- **Radar overlay:** derived from the active `radar_scans` result; no call from A to B.
+- **Position:** read from the core `LocationService` owned by A. B never starts its own GPS stream.
+- **Lootbox markers:** rendered from `snapshot.lootboxes`; the claim bottom sheet is B's.
+
+## 6. Participant app screens
+
+Dev A designs every screen in `docs/PRD.md` §3.10 and hands the B-owned screens (P-05, P-11, P-12,
+P-14, P-18, P-19, P-23) to Dev B at Gate 0. Implementation owner is the last column.
+
+| ID | Screen | Purpose | Owner |
+| --- | --- | --- | --- |
+| P-01 | Splash / bootstrap | restore session, clock sync, first snapshot | A |
+| P-02 | Join | join code, team name and colour preview | A |
+| P-03 | Permissions | location, camera, notifications rationale | A |
+| P-04 | Home / riddle list | team header, riddles grouped by zone, paused sessions, FABs | A |
+| P-05 | Map | Mapbox basemap, zones, self, flags, lootboxes, blackouts | B |
+| P-06 | Zone sheet | riddles in a zone with locked/unlocked state | A |
+| P-07 | Riddle session (locked) | riddle text, live timer, hint, map FAB, Complete task | A |
+| P-08 | Arrival state | "you're here", exact marker reveal (state of P-07) | A |
+| P-09 | Finish QR | full-screen QR, team, task, elapsed; back cancels | A |
+| P-10 | Hint sheet | purchase and reveal an extra clue | A |
+| P-11 | Lootbox | proximity, open animation, gate, reward, already looted | B |
+| P-12 | Gate / mini-game | code debug, wire routing, terminal | B |
+| P-13 | Shop | energy balance, items, purchase confirmation | A |
+| P-14 | Radar overlay | all teams on the map, countdown, expiry | B |
+| P-15 | Leaderboard | standings, own rank, rush masking | A |
+| P-16 | Imposter / sabotage | status, choose zone block or reactor, confirm | A |
+| P-17 | Zone picker | select up to three zones on the map | A on B's map |
+| P-18 | Meltdown | full-screen red state, two sites, countdown | B |
+| P-19 | Site QR scan | camera scan, opens the site mini-game | B |
+| P-20 | Profile / settings | team info, sound and haptics, attribution, about | A |
+| P-21 | Event ended | final standings and team result | A |
+| P-22 | Global error / offline | banner, retry, stale badge | A |
+| P-23 | AR lootbox scan | camera fallback for a lootbox | B |
+
+**Modals and sheets** that also need designs: event passcode entry, purchase confirmation, gate
+result, radar purchase confirmation, task-complete confirmation, network banner.
+
+## 7. Contract change policy
+
+- Additive only during parallel work.
+- A breaking change needs both developers, the same day, and a re-run of every gate.
+- Every change is logged in §10 with date and initials.
+- Dev A's app ignores unknown fields; Dev B's map does the same.
+
+## 8. Sequence
+
+Dev B does not start coding until Gate 0 passes. That is the cost of the core-first split: every B
+surface depends on A's schema, RPC stubs, shell, and position service.
+
+### Stage 0 — Core and contract (Dev A only)
+
+1. Freeze this contract.
+2. Dev A: repository scaffold, local Supabase, baseline schema and RLS, core RPC stubs with
+   fixtures, seed skeleton, PostGIS grid, position ingestion, player shell + core, map route stub.
+3. **Gate 0:** the player app runs on fixtures; every frozen payload matches this file; the map
+   route and `LocationService` interfaces exist; the staff app skeleton builds.
+4. Hand the seven B-owned screen designs to Dev B.
+
+### Stage 1 — Parallel build (starts at Gate 0)
+
+A implements core rules and the riddle/sabotage/scoring UI. B implements map, lootbox, radar,
+gates, AR, and the staff apps from A's designs. Both run against the same local database.
+
+### Stage 2 — Integration gates
+
+| Gate | Passes when |
+| --- | --- |
+| G1 | A reports position; server returns the correct zone; map and riddle list agree |
+| G2 | A opens a gated riddle after B's gate; pauses with the passcode; completes; B scans and scores |
+| G3 | A triggers both sabotages; B's map enters meltdown; two teams clear two sites |
+| G4 | Lootbox race yields one winner; radar reveals and expires |
+| G5 | Full dry run: phases, rush masking, backups, data drop, export |
+
+## 9. Parallel working rules
+
+- Branches: `a/<topic>` and `b/<topic>`; merge to `main` daily.
+- Never edit a path you do not own. Request shell or package changes from Dev A.
+- No code copied between features; use the contract.
+- Both run `flutter analyze` and their tests before a PR.
+- Dev A runs pgTAP for core RPCs; Dev B runs pgTAP for lootbox/radar/gate.
+- Never edit an applied migration.
+- Mapbox tokens come from one repository secret; neither app commits one.
+- Docs: append to `Memory.md`, keep both lines on conflict; `PRD`/`ARCHITECTURE` changes need both.
+- An undecided product value stays unset (`null`), never guessed.
+
+## 10. Change log
+
+| Date | Change | By |
+| --- | --- | --- |
+| 2026-12-01 | Contract v1 frozen | A + B |
+| 2026-12-01 | Feature split adopted; DB shared; gates added; contract v2 frozen | A + B |
+
+## 11. When to delete this file
+
+Delete `split.md` when G2 passes repeatedly without contract edits, the playable-event phase passes,
+and the contract examples have moved into `docs/ARCHITECTURE.md`.

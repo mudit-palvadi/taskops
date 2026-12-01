@@ -1,0 +1,996 @@
+# Task Ops 5 — System Architecture
+
+**Role:** structure. This file owns services, providers, data model, flows, and structural decisions.
+**Status:** Final, pending the open values in `PRD.md` §8.
+**Product spec:** `PRD.md` · **Plan:** `Phases.md` · **Progress:** `Memory.md` · **Risks:** `POTENTIAL_ISSUES.md`
+**Hard constraints:** build cost $0, run cost $0, Flutter client, 12–15 teams per run.
+
+---
+
+## Contents
+
+1. [Overview](#1-overview)
+2. [Core loop](#2-core-loop)
+3. [Stack](#3-stack)
+4. [System architecture](#4-system-architecture)
+5. [Data model](#5-data-model)
+6. [Game rules](#6-game-rules)
+7. [Client architecture](#7-client-architecture)
+8. [Staff surfaces](#8-staff-surfaces)
+9. [Security and fairness](#9-security-and-fairness)
+10. [Operations](#10-operations)
+11. [Build order](#11-build-order)
+12. [Appendix](#12-appendix)
+13. [Configuration keys](#13-configuration-keys)
+
+---
+
+## 1. Overview
+
+Task Ops 5 turns a campus treasure hunt into a hex-grid strategy game. Teams explore a
+partitioned map, enter riddles, guess where each one points, complete physical tasks at volunteer
+stations, open shared lootboxes, and deploy sabotages against each other.
+
+### 1.1 Scale
+
+| Dimension | Value |
+| --- | --- |
+| Teams per run | 12–15, one device each |
+| Staff | 3 × the number of riddles |
+| Player devices | 12–15 (one per team) |
+| Staff devices | one per volunteer, plus one admin |
+| Network | every device on its own strong cellular data; campus wifi is not assumed |
+| Grid size | **not yet confirmed** |
+| Run length | **not yet confirmed** |
+| Number of riddles | **not yet confirmed** (it determines staffing) |
+
+Every capacity limit on the chosen platform is far above this load. The architecture is therefore
+optimized for **correctness and operability**, not throughput.
+
+### 1.2 Targets
+
+Qualitative only, because no latency or throughput figure has been agreed:
+
+- Actions feel immediate over cellular; volunteers never wait on a spinner to score a team.
+- Reconnect never duplicates an award.
+- Scores are 100% server-computed and replayable from the ledger.
+- One admin can run the event from a single screen.
+
+### 1.3 Non-goals
+
+No iOS distribution (Apple's annual fee breaks the cost constraint; the code stays iOS-compatible).
+No background location. No microservices, Kubernetes, or self-hosted map server. No ML. No web app
+for players. No push-based leaderboard streaming. No offline basemap. **No anti-spoofing or
+anti-camping mechanics** — neither is a threat for this event.
+
+---
+
+## 2. Core loop
+
+### 2.1 Riddle session
+
+```
+zone entry ──▶ riddle list ──▶ OPEN RIDDLE
+                                 interval starts, entered_at = server now()
+                                 screen locked; map pushes over it from a FAB
+                                        │
+                        staff passcode ──▶ interval closes, screen unlocked, session paused
+                                        │
+                        open another riddle ──▶ allowed while this one is paused
+                                        │
+                        re-enter this riddle ──▶ new interval, clock resumes
+                                        │
+                                 COMPLETE TASK ──▶ claim + QR
+                                        │
+                            back from QR ──▶ claim voided, clock keeps running
+                                        │
+                        volunteer scans ──▶ enters points ──▶ final score
+```
+
+1. The app reports position. The server resolves the zone with PostGIS and returns the riddles
+   unlocked for zones within the reveal radius.
+2. Riddles are listed with **text only**. Coordinates are never sent in any payload or exposed by
+   any readable table. The riddle is the clue.
+3. Entering a riddle opens a **session** and its first interval. The screen is locked: in-app
+   navigation back to the list or home is blocked. Leaving requires the event passcode, typed by a
+   staff member. That closes the interval and pauses the session.
+4. A floating map button at the bottom of the riddle page **pushes the map over it** as a child
+   route. The riddle stays open underneath, the session is unchanged, and the clock keeps running.
+   Backing out of the map returns to the riddle; it never returns to the list.
+5. While a riddle is paused, the team may open a different riddle. Re-entering a paused riddle opens
+   a new interval and resumes its clock. Only one session can be **active** at a time.
+6. When a fresh fix lands inside the arrival radius, the server reveals the task marker and the app
+   says "you're here — find the volunteer".
+7. The team completes the task and hands the device to the volunteer, who presses **Complete task**.
+   That creates a **claim** stamped with the server time and renders a QR containing the elapsed
+   time, team id, and task id.
+8. If the QR page is left with the back icon, the claim is voided, the QR disappears, and the team
+   returns to the riddle with the clock still running. The volunteer pressing Complete task again
+   creates a new claim with a new timestamp.
+9. The volunteer scans the QR with the volunteer app and enters the team's task points. The server
+   computes the final score from those points, the task's base points, and the claim timestamp.
+
+**The clock is a sum of server-timestamped intervals, never a local counter.** Opening or resuming
+starts an interval; the passcode ends it. Elapsed is the sum of closed intervals plus the open one,
+recomputed on every tick. Turning the device off, killing the app, or a wrong device clock cannot
+change it, because the only way to close an interval is a staff passcode or a finish. The scored
+time is `sum(intervals)`, where the final interval ends at `claim.created_at`.
+
+**The QR is not proof.** The volunteer's confirmation and point entry are. A claim made before the
+task was actually done is voided the moment the QR is dismissed, and the volunteer generates a new
+one at the real finish.
+
+### 2.2 Zone block
+
+The imposter selects up to **3 zones**. Every team inside is notified and cannot be awarded for
+tasks there for **5–10 minutes**. Only the imposter team and a team with an active Sabotage Shield
+may still score in those zones. Enforcement lives in the award RPC, not the UI.
+
+### 2.3 Reactor meltdown
+
+1. The imposter triggers it. Every team is pushed a notification and the app enters the `meltdown`
+   map state: normal layers are detached and exactly two red sites are shown.
+2. Each site carries a printed static QR. Scanning it on site opens a mini-game.
+3. Completing the mini-game marks that site green. Completion requires a fresh position fix within
+   the site proximity radius (value to be confirmed) and is recorded per team and per site.
+4. When both sites are green the meltdown resolves, clients return to the normal map, and the two
+   clearing teams are credited.
+5. If the **8-minute** clock expires first, the meltdown fails and the penalty applies.
+
+Two distinct teams and two distinct sites are enforced by unique constraints. A shield does not
+help: a global crisis is not cancellable by a purchase.
+
+---
+
+## 3. Stack
+
+### 3.1 Client — Flutter, two apps, three surfaces
+
+Two Flutter apps in one repository: `app_player` (team, Android) and `app_staff` (volunteer
+Android + admin web). They share no Dart code by design; the RPC surface in §5.3 plus the frozen
+JSON shapes in `split.md` §4 are the only interface. This is what allows two developers to work in
+parallel without touching the same files.
+
+| Concern | Package | Note |
+| --- | --- | --- |
+| State | `flutter_bloc` | Cubits for simple screens, Blocs for riddle sessions and awards |
+| Immutable state | `equatable`, `freezed` | Sealed state classes |
+| Routing | `go_router` | Deep links; guards block navigation out of an open riddle |
+| Backend SDK | `supabase_flutter` | Auth, RPC, Realtime |
+| Local cache | `drift` (SQLite) | Snapshot cache + outbound queue |
+| Map | `mapbox_maps_flutter` | Vector basemap, runtime GeoJSON layers |
+| Geometry | PostGIS at seed time, GeoJSON to client | Client never computes hexes |
+| Positioning | `geolocator` | Accuracy and heading |
+| AR fallback | `camera`, `sensors_plus`, `vector_math` | Bearing/tilt projection |
+| QR generate | `qr_flutter` | Finish-task code on the team device |
+| QR scan | `mobile_scanner` | Volunteer app scans the finish code |
+| 3D model | `model_viewer_plus` | Bundled `.glb`, no CDN |
+| Notifications | `firebase_messaging` | FCM free tier |
+| Audio/haptics | `audioplayers`, `flutter/services` | Sabotage alerts |
+
+State architecture: every screen owns a `Bloc` or `Cubit`; shared repositories are provided with
+`RepositoryProvider` at the app root. No service locator and no global mutable singletons. Each
+feature folder holds `bloc/` (events, states), `view/`, and `widgets/`, and `bloc_test` covers the
+session and scoring flows.
+
+### 3.2 Backend — Supabase Free, one project
+
+| Capability | Free limit | This project |
+| --- | --- | --- |
+| Postgres | 500 MB quota, 2 GB disk | well under; see §10.2 |
+| PostGIS | available extension | grid polygons and points |
+| Egress | 5 GB/mo | see §10.2 |
+| Realtime sockets | 200 concurrent | 15 player devices + one per volunteer + admin |
+| Realtime messages | 2M/mo, 100/s | state transitions only |
+| Edge Functions | 500k invokes | push dispatch and archive |
+| Auth MAU | 50k | teams + staff |
+| Storage | 1 GB | unused; assets ship in the APK |
+| Backups | none | hourly dumps during play |
+| Idle pause | after 7 days | Worker keep-alive |
+
+Two platform behaviours shape the design:
+
+- **No email delivery is usable** (the built-in sender is capped at 2 messages/hour). There is no
+  email flow at all: teams use anonymous sign-in plus a printed join code; staff accounts are
+  admin-created with synthetic addresses and `email_confirm = true`.
+- **The free tier restricts rather than bills.** Exceeding a quota degrades the project; it never
+  produces an invoice. That property is the reason this vendor is acceptable under a $0 mandate.
+
+### 3.3 Hosting, CI, distribution
+
+| Need | Service | Free allowance |
+| --- | --- | --- |
+| Admin web | Cloudflare Pages | unlimited requests, 500 builds/mo |
+| CI | GitHub Actions | unlimited for public repos, 2,000 min/mo private |
+| APK distribution | GitHub Releases | unlimited |
+| Keep-alive | Cloudflare Worker cron | 100k requests/day |
+| Error reporting | Sentry free (optional) | 5k errors/mo |
+| Domain | `*.pages.dev` | $0 |
+| Basemap tiles | Mapbox | 25,000 MAU/month on the free tier |
+
+### 3.4 Why this stack
+
+- **The rules are constraints.** Lootbox first-claim, two-distinct-team meltdown resolution,
+  one-award-per-task, one-open-session-per-team — each is a key or unique index, not application
+  code that can race.
+- **One free box does four jobs.** Postgres is the store, RLS is the authorization engine,
+  `pg_cron` is the scheduler, and triggers are the realtime source.
+- **One client language.** Team, volunteer, and admin surfaces are all Flutter. The two apps
+  duplicate a thin core on purpose so neither developer edits the other's files.
+- **Server-authoritative scoring.** Clients never write game state, so a modified APK cannot award
+  points or shorten a timer.
+
+---
+
+## 4. System architecture
+
+### 4.1 Context
+
+```mermaid
+flowchart LR
+    Team["Team app<br/>Flutter Android"] -->|"RPC + Realtime"| SB["Supabase<br/>Postgres / Auth / Realtime"]
+    Vol["Volunteer app<br/>Flutter Android"] -->|RPC| SB
+    Admin["Admin console<br/>Flutter Web"] -->|RPC| SB
+    SB -->|trigger| EF["Edge Function<br/>FCM dispatch"]
+    EF -->|"HTTP v1"| FCM["Firebase Cloud Messaging"]
+    FCM --> Team
+    FCM --> Vol
+    CRON["pg_cron<br/>phases, rotations, meltdowns"] --> SB
+    KA["Cloudflare Worker<br/>keep-alive"] --> SB
+    GH["GitHub Actions<br/>CI, releases, backups"] --> Pages["Cloudflare Pages<br/>admin web"]
+    GH --> SB
+    Team -->|"vector tiles"| MB["Mapbox"]
+    Admin -->|"vector tiles"| MB
+```
+
+### 4.2 Containers
+
+```mermaid
+flowchart TB
+    subgraph Player["app_player — Flutter Android"]
+        PA["team surface"]
+        PC["own rpc client, models, blocs, theme"]
+        PA --- PC
+    end
+
+    subgraph Staff["app_staff — Flutter"]
+        VP["volunteer entrypoint"]
+        AP["admin entrypoint"]
+        SC["own rpc client, models, blocs, theme"]
+        VP --- SC
+        AP --- SC
+    end
+
+    subgraph Supabase["Supabase Free"]
+        PG[("Postgres + PostGIS<br/>state and ledgers")]
+        AUTH["Auth<br/>anonymous teams<br/>password staff"]
+        RT["Realtime<br/>Broadcast topics"]
+        FNS["Edge Functions<br/>push, archive"]
+        CRON["pg_cron<br/>scheduler"]
+        PG --> RT
+        PG --> CRON
+        PG --> FNS
+    end
+
+    PC -->|"REST RPC (PostgREST)"| PG
+    SC -->|"REST RPC (PostgREST)"| PG
+    PC -->|"WebSocket"| RT
+    SC -->|"WebSocket"| RT
+    PC -->|"session"| AUTH
+    SC -->|"session"| AUTH
+```
+
+### 4.3 Connections
+
+One socket per device, opened after auth, closed when the app backgrounds, reopened with
+`rpc_event_snapshot(seq)` on resume. The count is `teams + volunteers + admin`, far inside the
+platform allowance. There is no lease scheme and no poll fallback.
+
+### 4.4 Realtime topics
+
+| Topic | Subscribers | Payload | Cadence |
+| --- | --- | --- | --- |
+| `ev:{eventId}:public` | all clients | sabotage start/resolve, meltdown phase change, rush start, rotation | on change |
+| `ev:{eventId}:team:{teamId}` | that team's device + its station volunteers | award, energy change, purchase, hint, penalty | on change |
+| `ev:{eventId}:staff` | volunteers + admin | claim redeemed, claim voided, fix confirmed | on change |
+
+Rules:
+
+- **No ticks.** Countdowns derive from `expires_at` plus a client clock offset measured by
+  `rpc_server_time()`. Only state transitions broadcast.
+- **No presence for players.** Position is one row per team, written on the configured interval;
+  it is never broadcast to other teams.
+- **One message per mutation.** A failed meltdown is one broadcast with a penalty percentage;
+  each team reads its own delta from the ledger.
+- **Leaderboard is pull.** Visible screens refresh on a fixed interval.
+- **Coalescing outbox.** Mutations write to `broadcast_outbox`; one trigger flushes per topic, so a
+  bulk award cannot fan out per row.
+- **Staff live map is pull.** `rpc_admin_positions(updated_since)`; no position fan-out.
+
+### 4.5 Event phases
+
+```mermaid
+stateDiagram-v2
+    [*] --> Lobby
+    Lobby --> Live: admin start / starts_at
+    Live --> Rush: rush window opens
+    Rush --> Frozen: ends_at
+    Frozen --> Published: admin publish
+    Published --> [*]
+    Live --> Paused: admin pause
+    Paused --> Live
+```
+
+`events.phase` is authoritative and cached by clients. Every RPC validates it, so a tampered clock
+cannot claim rewards after freeze. `pg_cron` advances phases; admin overrides are audited.
+
+---
+
+## 5. Data model
+
+Points and energy are **append-only ledgers**. Cached totals exist only for read speed and are
+maintained by trigger. Nothing executes `UPDATE teams SET points = ...`.
+
+### 5.1 Entity relationships
+
+```mermaid
+erDiagram
+    EVENTS ||--o{ ZONES : has
+    EVENTS ||--o{ TEAMS : has
+    EVENTS ||--o{ TASKS : has
+    EVENTS ||--o{ LOOTBOXES : has
+    EVENTS ||--o{ STAFF : has
+    EVENTS ||--o{ STATIONS : has
+    TEAMS ||--o{ TEAM_DEVICES : uses
+    TEAMS ||--o{ RIDDLE_SESSIONS : opens
+    TEAMS ||--o{ SCORE_LEDGER : earns
+    TEAMS ||--o{ ENERGY_LEDGER : earns
+    TEAMS ||--o{ CHECKINS : performs
+    TEAMS ||--o{ LOOTBOX_CLAIMS : claims
+    TEAMS ||--o{ TEAM_ITEMS : owns
+    TASKS ||--o{ RIDDLE_SESSIONS : opened_as
+    TASKS ||--o{ CHECKINS : awarded_by
+    STATIONS ||--o{ STAFF : assigned_to
+    RIDDLE_SESSIONS ||--o{ RIDDLE_INTERVALS : measures
+    RIDDLE_SESSIONS ||--o{ FINISH_CLAIMS : finishes_as
+    LOOTBOXES ||--o{ LOOTBOX_CLAIMS : claimed_by
+    SABOTAGES ||--o| MELTDOWNS : escalates_to
+    MELTDOWNS ||--o{ MELTDOWN_SITES : has
+    MELTDOWNS ||--o{ MELTDOWN_FIXES : resolved_by
+```
+
+### 5.2 Tables
+
+**Configuration and world**
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, event_passcode_hash` | one row per run or heat |
+| `game_config` | `event_id, key, value jsonb, version` | every tunable rule |
+| `zones` | `event_id, q, r, label, geom geometry(Polygon,4326), center geography(Point,4326), neighbors int[], ring smallint, blackout_until` | GiST on `geom`; adjacency precomputed |
+| `zone_blackouts` | `id, event_id, zone_ids int[], starts_at, ends_at, reason` | `reason ∈ rotation, sabotage` |
+| `tasks` | `id, event_id, zone_id, station_id, riddle_md, hint_md, base_points, lat, lng, arrival_radius_m, gate_id, hidden_until, max_awards` | coordinates never exposed before arrival |
+| `stations` | `id, event_id, name, lat, lng` | one per riddle in practice |
+
+**Teams and identity**
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `teams` | `id, event_id, name, join_code, color, points_cached, energy_cached, is_imposter, shield_until, created_at` | `join_code` is the real credential |
+| `team_devices` | `id, team_id, auth_uid, device_id, last_seen` | one device per team |
+| `staff` | `id, auth_uid, role, station_id, display_name, active` | `role ∈ admin, volunteer` |
+| `staff_devices` | `staff_id, device_id, first_seen, last_seen` | binds an account to one phone |
+
+**Riddle sessions and scoring**
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `riddle_sessions` | `id, event_id, team_id, task_id, state, entered_at, finished_at` | `state ∈ active, paused, finished, abandoned`; one **active** session per team, any number paused |
+| `riddle_intervals` | `id, session_id, started_at, ended_at, closed_by` | elapsed is the sum of these; `closed_by ∈ passcode, finish` |
+| `finish_claims` | `id, code unique, session_id, team_id, task_id, created_at, voided_at, redeemed_at, redeemed_by` | at most one live claim per session |
+| `checkins` | `id, event_id, team_id, task_id, station_id, session_id, elapsed_seconds, quality, volunteer_points, base_awarded, time_mult, rush_mult, created_at` | `unique(team_id, task_id)` |
+| `score_ledger` | `id, team_id, delta, reason, ref_table, ref_id, created_at` | append-only truth |
+| `energy_ledger` | `id, team_id, delta, reason, ref_id, created_at` | append-only truth |
+
+**Play**
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `task_reveals` | `team_id, task_id, revealed_at, gate_passed_at, source` | first riddle open; gate timestamp when a gate exists |
+| `lootboxes` | `id, event_id, zone_id, lat, lng, tier, status, drop_table jsonb` | `status ∈ dormant, available, looted` |
+| `lootbox_claims` | `lootbox_id PK, team_id, claimed_at, reward_kind, reward_amount` | PK enforces first-claim-wins |
+| `sabotages` | `id, event_id, kind, imposter_team_id, target_zone_ids, state, started_at, ends_at, resolved_at, meta` | `kind ∈ zone_lockout, reactor` |
+| `meltdowns` | `id, sabotage_id, started_at, expires_at, state, penalty_pct` | `state ∈ active, resolved, failed` |
+| `meltdown_sites` | `id, meltdown_id, label, lat, lng, qr_code unique, state, cleared_by_team_id, cleared_at` | two rows per meltdown |
+| `meltdown_fixes` | `meltdown_id, team_id, site_id, confirmed_at` | `unique(meltdown_id, team_id)` and `unique(meltdown_id, site_id)` |
+| `items` | `code, name, cost, purchase_limit, config jsonb` | catalog |
+| `team_items` | `team_id, item_code, qty, used_at` | |
+| `shop_purchases` | `id, team_id, item_code, cost, idempotency_key unique` | replay-safe |
+| `radar_scans` | `id, team_id, result jsonb, active, expires_at, created_at` | one active per team |
+| `positions` | `team_id PK, lat, lng, accuracy_m, heading_deg, speed_mps, zone_q, zone_r, source, updated_at, seq` | latest only |
+
+**Operational**
+
+| Table | Purpose |
+| --- | --- |
+| `broadcast_outbox` | coalesced realtime events awaiting flush |
+| `audit_log` | every staff mutation, override, void, phase change |
+| `push_tokens` | FCM registration per device |
+| `rate_limits` | per-team and per-device counters |
+
+### 5.3 RPC surface
+
+All functions are `security definer` with `search_path = ''`. Every mutating RPC takes an
+`idempotency_key` (ULID); a retry returns the original result instead of double-applying.
+
+| RPC | Caller | Guarantees |
+| --- | --- | --- |
+| `rpc_server_time()` | any | authoritative `now()` for clock offset |
+| `rpc_join_team(join_code, device_id)` | team | anonymous UID ↔ team binding, idempotent |
+| `rpc_event_snapshot(seq)` | any | full or delta resync after reconnect |
+| `rpc_report_positions(jsonb[])` | team | batched, throttled, server zone resolve, arrival reveal |
+| `rpc_zone_riddles(zone_id)` | team | riddle text only, no coordinates |
+| `rpc_gate_passed(task_id, elapsed_s)` | team | records a cleared gate; required before opening a gated riddle |
+| `rpc_open_riddle(task_id)` | team | opens a new session or resumes a paused one; starts an interval; refuses if another session is already active |
+| `rpc_unlock_riddle(session_id, passcode)` | team device, passcode from staff | verifies the event passcode, voids any live claim, closes the interval, pauses the session, unlocks the screen; rate-limited |
+| `rpc_complete_task(session_id)` | team device, pressed by staff | voids any live claim, creates a new claim stamped with server time, returns the QR payload; the interval keeps running until redemption |
+| `rpc_cancel_claim(claim_id)` | team | voids the claim so a dismissed QR cannot be redeemed; the interval keeps running |
+| `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the ledger; idempotent |
+| `rpc_claim_lookup(code)` | volunteer | returns team, task, elapsed, and claim state for a scanned QR |
+| `rpc_leaderboard()` | any | masked standings plus the caller's own rank and score |
+| `rpc_void_award(checkin_id, reason)` | admin | reverses the ledger entry, audited |
+| `rpc_open_lootbox(lootbox_id, idempotency_key)` | team | proximity, atomic claim, weighted roll |
+| `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use, broadcasts sabotage |
+| `rpc_confirm_meltdown_fix(site_qr)` | team | proximity, distinct team and site |
+| `rpc_resolve_meltdown(meltdown_id, outcome)` | server / cron | penalty math and redistribution |
+| `rpc_radar_scan()` | team | energy debit, frozen snapshot |
+| `rpc_purchase(item_code, idempotency_key)` | team | energy, limit, ledger |
+| `rpc_use_item(item_code, target)` | team | shield / hint effects |
+| `rpc_admin_*` | admin | every call audited |
+| `rpc_admin_positions(updated_since)` | admin | throttled live-map pull |
+
+---
+
+## 6. Game rules
+
+### 6.1 Configuration
+
+Every number lives in `game_config`; nothing is compiled in. Changes are versioned and snapshotted
+into the event so a dispute can be replayed against the rules that were live.
+
+### 6.2 Time decay
+
+The riddle's elapsed time is the sum of its active intervals:
+
+```
+elapsed = Σ (interval.ended_at − interval.started_at), last interval ending at claim.created_at
+mult    = clamp(1 - 0.10 × floor(elapsed / 5 min), 0.5, 1.0)
+total   = round(base_points × mult × rush_mult) + volunteer_points
+```
+
+- Every interval boundary is a server timestamp. There is no local counter. Turning the device
+  off or killing the app cannot close an interval, so it cannot shorten the clock.
+- Only two things close an interval: a staff passcode (pause) or redemption of a claim (finish).
+- The decay schedule (10% per 5 minutes, floor 50%) is the one in the specification.
+- Because the value is computed once at redemption, a frozen leaderboard needs no repricing.
+- Whether rush multiplies before or after the floor, and whether volunteer points decay, are open
+  items in `PRD.md` §8.
+
+### 6.3 Rotations and imposter lockout
+
+The rotation runs every 20 minutes. Selection is deterministic from `event_id + rotation_index` so
+every client agrees independently, weighted toward clusters with high task density.
+
+| Property | Rotation | Imposter lockout |
+| --- | --- | --- |
+| Trigger | cron | imposter choice |
+| Zones | to be confirmed | 1–3 |
+| Duration | to be confirmed | 5–10 min |
+| Shield exemption | no | **yes** |
+| Imposter exemption | no | **yes** |
+
+Blocked zones refuse new awards, stop arrival reveals, and notify every team inside.
+
+### 6.4 Reactor meltdown
+
+```
+penalty_pct = penalty_steps[min(floor(elapsed / 2 min), len - 1)]
+penalty_steps = [10, 15, 20, 25]
+```
+
+- Clients derive the live countdown from `started_at` and `expires_at`; only transitions broadcast.
+- **Failure:** every non-imposter team loses `round(points_at_failure × pct)`; the sum is credited
+  to the imposter in one ledger batch.
+- **Success:** the projected payout is computed at the resolution instant and split between the two
+  clearing teams. The exact split is an open item in `PRD.md` §8.
+- Two sites, two distinct teams, enforced by unique constraints. Shields never apply.
+- Site QRs are static and printed; presence is the credential. A photographed QR does nothing
+  without a valid position fix inside the site proximity radius.
+
+### 6.5 Lootboxes
+
+```sql
+insert into lootbox_claims (lootbox_id, team_id, ...)
+values (...)
+on conflict (lootbox_id) do nothing
+returning id;
+```
+
+No row returned means already looted; the RPC returns the holder and the client shows "Already
+Looted". The primary key is the concurrency control. Rewards are rolled server-side from weights
+the client never sees. The imposter power does not enter the pool before the configured unlock
+minute.
+
+Drop probabilities are qualitative in the specification (energy high, points very low, imposter
+power low); numeric weights are an open item.
+
+### 6.6 Leaderboard and Rush Fever
+
+A `leaderboard` view ranks by `points_cached` and filters `phase <> 'lobby'`. During `rush` it
+replaces the top three positions with rank bands while returning the viewer's own exact score.
+Masking is server-side; the view never sends the hidden values.
+
+Rush Fever (the final 30 minutes): task multiplier 1.5×, energy drops 2×, top 3 masked. Payouts
+already committed are unaffected.
+
+### 6.7 Location and radar
+
+| | Map (always on) | Radar (paid, temporary) |
+| --- | --- | --- |
+| Sees | own position, zones, riddles, flags, lootboxes, blackouts | **every team's position** |
+| Duration | continuous | a few seconds (value to be confirmed) |
+| Source | local GPS + server zone resolve | frozen server snapshot |
+| Cost | free | energy + cooldown (values to be confirmed) |
+
+The map never shows another team. That is enforced in the data layer: a team can read only its own
+`positions` row.
+
+**Ingestion.** `rpc_report_positions(jsonb[])` accepts buffered fixes in batches, throttled to one
+accepted fix per configured interval. The server resolves the zone with
+`ST_Contains(geom, ST_MakePoint(lng, lat))`. Reveals are **never backdated**: after an offline
+batch, only the newest fix can unlock a zone.
+
+**Accuracy.** A fix below the configured accuracy threshold is still accepted for display but does
+not trigger arrival or lootbox proximity. Spoofing is not modelled; scores come from volunteers.
+
+**Radar.** One transaction: verify energy, cooldown, and no active scan → read all current
+positions → persist in `radar_scans.result` with `expires_at` → return. A partial unique index
+(`where active`) enforces one live scan per team. Frozen at purchase, so re-opening the screen
+cannot buy fresher data for free.
+
+---
+
+## 7. Client architecture
+
+### 7.1 Repository layout
+
+Two Flutter apps, no shared Dart package. Each owns its `core`, `domain`, `data`, `features`, and
+`ui`. Duplication is deliberate: it is what keeps the two workstreams file-disjoint.
+
+```
+app_player/                 # team surface, Android
+  lib/
+    main.dart
+    core/                   # rpc client, clock sync, cache, queue, errors, tokens
+    domain/                 # entities, value objects, scoring math (pure Dart)
+    data/                   # repositories, drift DAOs, mappers
+    features/
+      auth/ map/ zones/ riddle/ session/ task/ gate/ lootbox/ ar/
+      sabotage/ meltdown/ shop/ leaderboard/ settings/
+    ui/                     # design tokens, primitives, layout
+  assets/                   # glb models, sfx, seed copy
+  test/
+
+app_staff/                  # volunteer + admin surfaces
+  lib/
+    main_volunteer.dart
+    main_admin.dart
+    core/                   # rpc client, clock sync, session, errors
+    domain/
+    data/
+    features/
+      auth/ scan/ award/ passcode/ admin/ map/ staff/ audit/
+    ui/
+  test/
+  web/
+```
+
+Layering inside each app is strict: `ui → features → domain ← data`. `domain` is pure Dart with no
+Flutter or network imports, so scoring and elapsed-time math is unit-testable in milliseconds.
+
+### 7.2 State and writes
+
+Every feature exposes a `Bloc` or `Cubit`; widgets never call repositories directly.
+
+```
+UI event → Bloc → optimistic state → outbound queue (drift) → RPC → new state
+```
+
+Commands carry a device-generated ULID. On failure they stay queued with backoff and a visible
+"pending" chip. Conflicts resolve to server truth with a specific message, never a generic error.
+
+Five rules are enforced by the riddle feature, not by a generic guard:
+
+- **Screen lock.** `go_router` guards plus `PopScope(canPop: false)` keep the team on the page. The
+  back gesture opens the passcode sheet; a staff member types the event passcode to leave. That
+  closes the interval and pauses the session. The guard sits on the riddle route only, so the map
+  route below it pops normally.
+- **Map is a pushed child route.** The floating button at the bottom pushes the map over the riddle
+  (`go_router` nested route). The riddle stays mounted, the session is untouched, and the clock
+  keeps running while the map is open.
+- **The clock is derived, never stored.** A one-second tick sums the closed intervals plus the open
+  one, using the measured clock offset. Nothing decrements, so a backgrounded app or a wrong
+  system clock cannot change the result.
+- **Paused riddles stay in the list.** Any number of sessions may be paused; only one can be
+  active, so opening another riddle requires leaving the current one first.
+- **Cancel on back.** Leaving the QR page calls `rpc_cancel_claim`, which voids the claim and
+  returns to the locked riddle. The interval keeps running, so a premature QR gains nothing.
+
+### 7.3 Offline behaviour
+
+| Data | Strategy |
+| --- | --- |
+| Riddle text, task copy, style, fonts | cached in `drift` / bundled |
+| Zones, flags, team state | cached; painted on cold start |
+| Basemap | **network required**; Mapbox manages its own tile cache |
+| Leaderboard | cached with `fetched_at`; stale badge |
+| Sabotage / meltdown | cached; countdown recomputed from `expires_at` |
+| Open session | server-owned; the client renders the timer from server timestamps |
+
+`rpc_event_snapshot(seq)` replaces the cache atomically after a reconnect, so a silently stale
+state cannot survive one.
+
+### 7.4 Map rendering
+
+`mapbox_maps_flutter` with a Mapbox style (Standard, or a custom style authored in Mapbox Studio)
+and a public access token supplied at build time. Hex zones, arrived-task pins, flags, radar
+markers, and the position puck are runtime GeoJSON sources and layers on top of the basemap.
+
+| Layer | Type | Notes |
+| --- | --- | --- |
+| Basemap | Mapbox vector tiles | roads, buildings, green space |
+| Zones | GeoJSON fill + line | normal, revealed, contains-unread-riddle, blacked out |
+| Arrived tasks | symbol | exact pin only after server-confirmed arrival |
+| Flags | symbol | permanent completed-task markers |
+| Radar | symbol + circle | mounted only while `expires_at > now()` |
+| Own position | circle + accuracy ring | ring from `accuracy_m` |
+
+Radar markers live in a separate GeoJSON source added and removed at runtime, so no code path can
+leave another team on screen. Mapbox attribution and logo stay visible; the token is rotated after
+the event and usage is monitored (§9.5).
+
+### 7.5 Map state machine
+
+```
+normal ──(meltdown active)──▶ meltdown ──(both green | timeout)──▶ normal
+```
+
+- The mode derives from server state (`meltdowns.state`), never a local flag, so reconnects and
+  cold starts land correctly.
+- In `meltdown`, normal sources are **detached**, not dimmed: zones, riddles, flags, lootboxes,
+  radar, and imposter cues all disappear. Only the basemap, own position, and two red sites remain.
+- Site markers carry their own state (`red` → `green`) so both teams see progress.
+- Exiting restores layers without a flicker.
+- Rush and blackouts are layer modifiers, not modes; only meltdown clears the map.
+
+### 7.6 Location acquisition
+
+`geolocator` uses the fused provider and falls back to the platform provider when Play Services is
+absent. Sampling is adaptive: high accuracy with a distance filter while the map is open, medium
+accuracy on other screens, stopped in the background, and a forced fresh fix before a lootbox or
+AR unlock. The concrete intervals and the accuracy threshold are open items in `PRD.md` §8.
+
+Fixes go to a bounded queue and flush in batches; the same queue draws the local "my track"
+polyline. A poor fix is shown as an uncertainty circle and the AR view is offered instead of
+asserting a wrong position.
+
+### 7.7 AR fallback
+
+The requirement is visual confirmation when GPS drifts, not ARCore. Baseline:
+
+1. Camera preview with heading from magnetometer/accelerometer fusion.
+2. Target bearing and distance from the last trusted fix.
+3. The `.glb` model is projected into the preview offset by `(bearing − heading)` and pitch, so it
+   drifts as the player turns.
+4. Scanning succeeds only when the reticle overlaps the model **and** a fresh fix exists inside the
+   claim radius.
+
+An `ArView` interface leaves room for an ARCore tier behind a flag, with no rewrite.
+
+### 7.8 Digital gates
+
+A `Gate` contract: `generate(seed)`, `validate(input)`, `difficulty`. Seeds derive from the task id
+so puzzles match across a team's device. Gates are client-side; the server records
+`gate_passed_at` and elapsed time through `rpc_gate_passed`. `tasks.gate_id` is nullable, and null
+means direct unlock. `rpc_open_riddle` refuses a gated task until its gate timestamp exists.
+
+Gate code and the three mini-games are owned by Dev B (see `split.md`); the riddle session that
+requires them is owned by Dev A. The interface is the gate record, not a shared widget.
+
+---
+
+## 8. Staff surfaces
+
+| Surface | Build | Why |
+| --- | --- | --- |
+| Volunteer | Android | scans the team's finish QR, enters points |
+| Admin | Flutter Web on Pages | large-screen map, bulk staff management, live ops |
+
+**Volunteer flow:** scan the team's finish QR → the app shows team, task, and elapsed → enter
+quality and performance points (the screen shows the computed total) → confirm → the leaderboard
+updates. A staff member may also type the event passcode on a team's device to let them leave a
+riddle; this pauses the clock and lets the team attempt another riddle while a station is crowded.
+
+Volunteers cannot close a session without a QR. A team whose device cannot produce one does not
+get scored — the volunteer has no override, by design.
+
+**Staffing model:** each riddle is a station staffed by three volunteers. The admin console
+bulk-creates accounts per station, so account provisioning and station scoping must be a batch
+operation, not one-at-a-time.
+
+**Admin console:** phase control, live map of team positions, manual imposter grant, sabotage
+injection and cancellation, meltdown force-resolve, point corrections with reasons, station and
+staff management, audit log, final standings export.
+
+---
+
+## 9. Security and fairness
+
+### 9.1 Trust boundaries
+
+The anon key is public by design. Therefore:
+
+- **RLS on every table, default deny.** Clients may read public map data and their own team's rows.
+  No client has insert or update on any game table.
+- All mutations go through `security definer` RPCs that re-check phase, identity, scope, rate, and
+  proximity.
+- `search_path = ''` everywhere; no dynamic SQL from client input.
+- Staff role comes from `app_metadata`, which users cannot edit. Station scope is a join on
+  `staff.station_id`, checked inside the RPC.
+
+### 9.2 Staff identity without email
+
+| Role | Credential | Provisioning |
+| --- | --- | --- |
+| Team device | anonymous session + printed `join_code` | card handed out at registration |
+| Volunteer | password, bound to one station | admin bulk-creates `vol<n>@taskops.example`, `email_confirm = true`, no mail sent |
+| Admin | password + TOTP seed | created at setup |
+
+Signups, confirmation, email change, and recovery are disabled. A forgotten password is an admin
+reset. Logging in from a second device is recorded in the audit log.
+
+### 9.3 Riddle sessions and finish claims
+
+- `rpc_open_riddle` starts a session and its first interval. Re-entering a paused session starts a
+  new interval and resumes the clock. A second session cannot be started while one is active.
+- Elapsed is **derived**: the sum of closed intervals plus the open one, recomputed every second
+  from the measured clock offset. It is never a stored countdown, so turning the device off,
+  killing the app, or changing the system clock does nothing.
+- `rpc_unlock_riddle(session_id, passcode)` verifies the event's hashed passcode, rate-limits
+  attempts, voids any live claim, closes the interval, pauses the session, and unlocks the screen.
+  Staff use it when a station is crowded so the team can leave and attempt another riddle; the
+  paused riddle does not decay while it is paused.
+- `rpc_complete_task(session_id)` voids any live claim and creates a new one stamped with
+  `created_at = now()`. It returns the QR payload
+  `TO5|<claim_id>|<team>|<task>|<elapsed>`. There is no signature: the claim id is the authority,
+  and the other fields exist for the volunteer to read.
+- `rpc_cancel_claim(claim_id)` voids the claim when the QR page is dismissed. A dismissed QR is
+  dead; a screenshot of it is useless. The interval keeps running, so nothing is gained by tapping
+  early.
+- `rpc_redeem_claim` ignores the printed elapsed, computes elapsed up to `claim.created_at`, closes
+  the open interval at that timestamp, and writes the ledger. A team cannot shorten its own time by
+  editing the QR.
+- Claims are single-use and bound to team and task. A second volunteer scanning the same QR gets
+  the existing result, not a second award. Redeeming a voided claim is refused.
+- Because a claim is only a timestamp carrier, the protection against a premature "complete task"
+  is the volunteer: they see the QR, they run the task, they enter the points. Cancelling on back
+  means a team that taps early gains nothing but a fresh timestamp.
+
+### 9.4 Fairness controls
+
+| Threat | Control |
+| --- | --- |
+| Device off or app killed to stop the timer | intervals open and close only on server calls; the device clock is never used |
+| Edited QR time | server computes elapsed from `claim.created_at` and the interval table |
+| Premature "complete task" | back voids the claim; the volunteer generates a new one and enters points |
+| Replayed claim | single-use claim id, voided claims refused, idempotent redemption |
+| Score tampering | no client writes; ledger only; server clock |
+| Double award | ULID idempotency + `unique(team_id, task_id)` |
+| Lootbox race | primary key on `lootbox_id` |
+| Meltdown collusion | unique team and unique site constraints |
+| Passcode guessing | hashed passcode and rate limiting |
+
+### 9.5 Backups, tokens, keep-alive
+
+- Hourly during play: `pg_dump --data-only` for ledgers, sessions, claims, and sabotages, uploaded
+  as a CI artifact.
+- Nightly: full schema and data dump.
+- After the event: export standings and ledger, then truncate play tables.
+- **Mapbox token:** public tokens cannot be URL-restricted for mobile, so the token is rotated
+  immediately after the event, and account usage is checked during it. A leaked token is the main
+  cost risk in the stack.
+- A Cloudflare Worker pings `/rest/v1/` every few hours to prevent the idle pause; GitHub Actions
+  runs a weekly check. The admin console shows the last successful ping.
+
+---
+
+## 10. Operations
+
+### 10.1 CI/CD
+
+```
+.github/workflows/
+  app-ci.yml        # analyze, test, build APK, build web
+  db-ci.yml         # supabase start, migrations, pgTAP: RLS, sessions, scoring
+  release.yml       # tag → signed APK, Pages deploy, changelog
+  backup.yml        # hourly dumps during the event window
+  keepalive.yml     # weekly health
+```
+
+PR → analyze, unit tests, RLS and session tests. Merge → admin web deploys, APK uploaded to a
+rolling prerelease. Tag → versioned APK in GitHub Releases plus a printed QR poster.
+
+Signing: one keystore, stored encrypted in the repo and offline with the organiser. Losing it
+forces every phone to uninstall and reinstall.
+
+### 10.2 Capacity
+
+Exact volumes depend on two values that are not confirmed (the position interval and the number of
+riddles), so only the formulas are fixed:
+
+| Flow | Volume |
+| --- | --- |
+| Position upserts | `teams × accepted fixes per run` |
+| Riddle sessions | `≤ teams × riddles` |
+| Check-ins | `≤ teams × riddles` |
+| Public broadcasts | `state changes × connected devices` |
+| Peak sockets | `teams + volunteers + 1` |
+
+For scale: the platform allows 200 concurrent sockets and 2M messages per month, and the database
+quota is 500 MB. Even with three volunteers per riddle, no line approaches those limits, so the
+remaining risk is operational rather than volumetric.
+
+### 10.3 Cost
+
+| Item | Cost | Ceiling |
+| --- | --- | --- |
+| Supabase Free | $0 | restricts, never bills |
+| Mapbox | $0 inside the free tier | 25,000 MAU/month |
+| Cloudflare Pages | $0 | 500 builds/mo |
+| Cloudflare Worker cron | $0 | 100k req/day |
+| GitHub Actions | $0 | 2,000 min/mo private, unlimited public |
+| GitHub Releases | $0 | — |
+| FCM | $0 | unlimited |
+| **Total** | **$0** | |
+
+The one way to break $0 is Mapbox usage or a leaked token; see §9.5.
+
+### 10.4 Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+| --- | --- | --- | --- |
+| Mapbox token extracted from the APK | Med | High | rotate after the event, monitor usage, alert thresholds |
+| Project paused before the event | Med | High | Worker + Actions keep-alive, unpause drill |
+| Cellular dead spot | Low | Med | read cache + write queue; volunteers as relays |
+| GPS drift indoors | High | Low | AR fallback, arrival confirmation, volunteer judgement |
+| Volunteer double-awards | Med | High | idempotency + `unique(team_id, task_id)` |
+| Volunteer picks the wrong team | Med | Med | team and task shown on scan; admin void |
+| Team keeps a riddle open for hours | Med | Med | session stays open, decay punishes, admin can abandon |
+| Phone battery | Low | Low | devices are charged and checked before the event |
+| Single-region outage | Low | High | accepted at $0; paper scores at stations |
+
+---
+
+## 11. Build order
+
+| Phase | Deliverable | Exit criterion |
+| --- | --- | --- |
+| **P0** | Repo, CI, auth/join, PostGIS grid, Mapbox + layers, position ingestion, admin skeleton | Two phones track themselves; zone resolve matches the polygon on screen; tiles load with the token |
+| **P1a** | Map complete: zones, self marker, proximity reveal, flags, rotation, riddle text | Entering a zone unlocks the right riddles |
+| **P1b** | Riddle sessions: lock screen, event passcode, interval clock, finish QR, volunteer redemption, decay, ledgers, leaderboard | Clock survives force-close; a dismissed QR is refused; edited time is ignored; retry does not double-award |
+| **P1c** | Sabotage: imposter grant, zone lockout with shield exemption, meltdown with sites and map state, FCM alerts | Two teams clear two sites; a lockout blocks scoring but not a shielded team |
+| **P1 exit** | Playable event: teams, volunteers, admin | A full dry run produces a defensible leaderboard |
+| **P2a** | Lootboxes: spawn, proximity claim, race, already-looted | concurrent claims → one winner |
+| **P2b** | Economy: energy, shop, shield, radar, hints | energy spent once per purchase; radar shows all teams then vanishes |
+| **P2c** | Rush Fever: mask, 1.5×, 2× energy, phase transitions | rush state reaches every client |
+| **P3** | Gate engine and three mini-games on selected riddles | gated riddle unreadable until passed |
+| **P4** | Pseudo-AR camera and scan | AR succeeds only with a fresh fix inside the radius |
+| **P5** | Hardening: load run, network-drop drill, rehearsals, restore test | budgets sane; reconnect without duplicate awards; restore succeeds |
+
+Dependencies and trims:
+
+- P1 is three phases because sabotage needs a score to take percentages of.
+- P2c is split out so Rush can be cut without touching lootboxes.
+- P3 and P4 touch nothing earlier: `gate_id` is nullable and AR only re-confirms a GPS claim.
+- If time runs short, cut **sabotage → rotation → lootbox tier variety**. Never cut scoring.
+
+---
+
+## 12. Appendix
+
+### 12.1 Hex grid
+
+The grid is generated once, offline, and queried spatially at runtime. The cell size is **not yet
+confirmed**; it determines how many zones exist and therefore how many zones an imposter may block.
+
+```
+pointy-top axial (q, r) → planar meters:
+  x = s * sqrt(3) * (q + r/2)
+  y = s * 3/2 * r
+→ scale/rotate/translate to WGS84 → geometry(Polygon, 4326)
+```
+
+```sql
+-- zone for a fix
+select id from zones where ST_Contains(geom, ST_SetSRID(ST_MakePoint(lng, lat), 4326));
+
+-- adjacency, computed once
+update zones
+set neighbors = (select array_agg(z2.id) from zones z2 where ST_Touches(zones.geom, z2.geom));
+```
+
+`ST_DWithin(center, point, meters)` replaces Haversine for proximity checks.
+
+### 12.2 Repository layout
+
+```
+taskops/
+  docs/
+    PRD.md                  # product spec and numbers
+    Rules.md                # working rules
+    ARCHITECTURE.md         # this file
+    Phases.md               # plan
+    Memory.md               # progress log
+    POTENTIAL_ISSUES.md     # risks
+    task_ops_5_draft_1_specification.md   # historical input
+  app_player/              # team app; A: shell, riddle, sabotage, scoring; B: map, lootbox, radar, gates
+  app_staff/               # volunteer + admin app (Dev B)
+  supabase/                # schema, RPCs, seeds, pgTAP (Dev B)
+    migrations/
+    functions/fcm-push/
+    seed/
+    tests/
+  .github/workflows/
+    player.yml             # Dev A
+    staff.yml              # Dev B
+    db.yml                 # Dev B
+  tools/
+    gen_hex_grid.py         # bbox → hex polygons → SQL seed
+    seed_riddles.py         # riddle text → tasks + stations
+    qr_apk.py               # prints the release QR poster
+    mapbox_style.md         # style ids and token rotation runbook
+  split.md                  # temporary parallel-work plan
+```
+
+---
+
+## 13. Configuration keys
+
+**Values are owned by `PRD.md`.** §6 of the PRD holds the confirmed numbers; §8 holds the open
+ones. The seed config below mirrors the confirmed values and leaves every undecided key `null` on
+purpose. A `null` must be filled at seed time or the RPC refuses to run; it is never defaulted in
+code.
+
+```jsonc
+{
+  "decay":     { "step_pct": 10, "step_minutes": 5, "floor": 0.5 },
+  "rush":      { "window_minutes": 30, "task_multiplier": 1.5, "energy_multiplier": 2.0, "mask_top_n": 3 },
+  "lootbox":   { "claim_radius_m": null, "weights": null },
+  "imposter":  { "unlock_minute": 20, "single_use": true },
+  "tasks":     { "arrival_radius_m": null, "reveal_radius_zones": null },
+  "lockout":   { "rotation_minutes": 20, "rotation_zones": null, "rotation_duration_minutes": null,
+                 "sabotage_zones_max": 3, "sabotage_minutes": { "min": 5, "max": 10 } },
+  "reactor":   { "countdown_minutes": 8, "sites": 2, "site_radius_m": null,
+                 "fix_teams_required": 2, "penalty_steps": [10, 15, 20, 25],
+                 "step_minutes": 2, "resolver_share": null },
+  "shop":      { "shield_cost": null, "radar_cost": null, "hint_cost": null,
+                 "shield_sabotage_immunity": true, "shield_meltdown_immunity": null },
+  "radar":     { "duration_seconds": null, "cooldown_seconds": null,
+                 "scope": "all", "show_identity": null },
+  "positions": { "min_seconds": null, "max_accuracy_m": null },
+  "limits":    { "max_teams": 15 }
+}
+```
+
+Every change to a rule is an `UPDATE game_config` with a version bump, snapshotted into the event so
+a dispute can be replayed against the rules that were live.

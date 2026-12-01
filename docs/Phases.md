@@ -1,0 +1,153 @@
+# Task Ops 5 — Phases
+
+**Role:** plan. Checkboxes, owners, and dependencies only.
+**Status:** Phase 0 not started. Documentation baseline complete.
+**Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
+
+Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
+reviewable in one sitting, split it before starting.
+
+**Critical path:** Dev B does not start coding until Phase 0.14 (Gate 0). Every B surface depends on
+A's schema, RPC stubs, shell, and position service.
+
+---
+
+## Documentation baseline
+
+- [x] Product spec (`docs/PRD.md`)
+- [x] Working rules (`docs/Rules.md`)
+- [x] Architecture (`docs/ARCHITECTURE.md`)
+- [x] Phase plan (`docs/Phases.md`)
+- [x] Progress log (`docs/Memory.md`)
+- [x] Risk list (`docs/POTENTIAL_ISSUES.md`)
+- [x] Parallel split (`split.md`)
+
+## Phase 0 — Core unblock (Dev A only)
+
+| # | Deliverable | Owner | Depends on |
+| --- | --- | --- | --- |
+| 0.1 | `app_player` scaffold: folders, router, theme, analyzer, first test | A | — |
+| 0.2 | `app_staff` skeleton that builds; B takes ownership after Gate 0 | A | 0.1 |
+| 0.3 | Player CI: analyze, test, build | A | 0.1 |
+| 0.4 | Supabase local stack and baseline schema migration | A | — |
+| 0.5 | RLS baseline and first pgTAP suite | A | 0.4 |
+| 0.6 | Seed skeleton, anonymous auth, staff auth, join code | A | 0.4 |
+| 0.7 | Contract RPC stubs returning fixtures; fixture files | A | 0.4 |
+| 0.8 | `rpc_event_snapshot` and realtime invalidation pipeline | A | 0.7 |
+| 0.9 | PostGIS grid generation, zones, tasks, stations seed | A | 0.5 |
+| 0.10 | Position report, zone resolve, arrival detection | A | 0.9 |
+| 0.11 | Player shell: clock sync, session bootstrap, error states | A | 0.1, 0.6 |
+| 0.12 | Core `LocationService` and outbound queue | A | 0.10, 0.11 |
+| 0.13 | `/map` route stub and `/map?mode=zone_pick` interface | A | 0.11 |
+| 0.14 | **Gate 0:** fixtures match the contract, interfaces exist, B screen designs handed over | A + B | all above |
+
+**Exit:** the player app runs end-to-end on fixtures; Dev B is unblocked.
+
+## Phase 1 — Playable core
+
+### Dev A
+
+| # | Deliverable | Depends on |
+| --- | --- | --- |
+| 1A.1 | Home and riddle list, zone sheet | 0.13 |
+| 1A.2 | Riddle open, session, timestamp clock | 1A.1 |
+| 1A.3 | Passcode pause, paused list, resume | 1A.2 |
+| 1A.4 | Complete task, claim, QR, cancel on back | 1A.2 |
+| 1A.5 | Claim lookup, redeem, ledger entries | 1A.4 |
+| 1A.6 | Decay and leaderboard | 1A.5 |
+| 1A.7 | Energy ledger, shop shell, hint purchase | 1A.5 |
+| 1A.8 | Imposter grant and zone block (server + UI) | 1A.6 |
+| 1A.9 | Meltdown server: state, sites, penalty, resolve | 1A.8 |
+| 1A.10 | Admin core RPCs: phase, grant, inject, correct, void | 1A.8 |
+| 1A.11 | Event ended and final standings | 1A.6 |
+
+### Dev B (starts at Gate 0)
+
+| # | Deliverable | Depends on |
+| --- | --- | --- |
+| 1B.1 | Map basemap, zones, own position, accuracy ring | 0.14 |
+| 1B.2 | Map markers: flags, lootboxes, blackouts | 1B.1 |
+| 1B.3 | Meltdown map mode and site QR scan | 1B.2, 1A.9 |
+| 1B.4 | Volunteer app: scan, lookup, points, passcode | 1A.5 |
+| 1B.5 | Admin console shell, phase control, live map | 1A.10 |
+| 1B.6 | Admin staff and station bulk management | 1B.5 |
+
+**Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
+event, then on the local database.
+
+## Phase 2 — Lootboxes, economy, radar
+
+### Dev A
+
+| # | Deliverable | Depends on |
+| --- | --- | --- |
+| 2A.1 | Shield purchase and effect | 1A.7 |
+| 2A.2 | Radar purchase and cooldown | 1A.7 |
+| 2A.3 | Rush phase, multipliers, leaderboard masking | 1A.6 |
+| 2A.4 | Point corrections and void flow | 1A.10 |
+
+### Dev B
+
+| # | Deliverable | Depends on |
+| --- | --- | --- |
+| 2B.1 | Lootbox tables, spawn, claim RPC, already-looted | 0.14 |
+| 2B.2 | Lootbox UI: proximity, open, reward reveal | 2B.1, 1B.1 |
+| 2B.3 | Radar RPC and table | 0.14 |
+| 2B.4 | Radar overlay with expiry | 2B.3, 1B.1 |
+| 2B.5 | Admin sabotage injection and cancellation UI | 1B.5, 1A.8 |
+| 2B.6 | Admin audit view and standings export | 1B.5 |
+
+**Exit:** a lootbox race yields one winner; radar reveals all teams and expires; energy is spent
+exactly once per purchase.
+
+## Phase 3 — Gates
+
+### Dev A
+
+| # | Deliverable | Depends on |
+| --- | --- | --- |
+| 3A.1 | `rpc_gate_passed` and gate guard in `rpc_open_riddle` | 1A.2 |
+
+### Dev B
+
+| # | Deliverable | Depends on |
+| --- | --- | --- |
+| 3B.1 | Gate engine: seed, route, result contract | 0.14 |
+| 3B.2 | Code-debugging mini-game | 3B.1 |
+| 3B.3 | Wire-routing mini-game | 3B.1 |
+| 3B.4 | Terminal-commands mini-game | 3B.1 |
+| 3B.5 | Gate integration in the riddle flow | 3B.2, 3A.1 |
+| 3B.6 | Gate integration in the lootbox flow | 3B.2, 2B.2 |
+
+**Exit:** a gated riddle cannot be opened until its gate passes; a gated lootbox cannot be claimed
+until its gate passes; seeds match across a team's device.
+
+## Phase 4 — AR
+
+| # | Deliverable | Owner | Depends on |
+| --- | --- | --- | --- |
+| 4.1 | Camera preview, heading fusion, projected marker | B | 2B.2 |
+| 4.2 | Scan confirmation with a fresh fix inside the radius | B | 4.1 |
+| 4.3 | Optional ARCore tier behind a flag | B | 4.2 |
+
+**Exit:** AR succeeds only inside the claim radius and is otherwise a visual fallback.
+
+## Phase 5 — Hardening
+
+| # | Deliverable | Owner | Depends on |
+| --- | --- | --- | --- |
+| 5.1 | G1: position to zone to riddle list | A + B | Phase 1 |
+| 5.2 | G2: riddle, gate, QR, score, leaderboard | A + B | Phase 3 |
+| 5.3 | G3: both sabotages end to end | A + B | Phase 2 |
+| 5.4 | G4: lootbox race, radar expiry | A + B | Phase 2 |
+| 5.5 | G5: full dry run on the real campus | A + B | 5.1–5.4 |
+| 5.6 | Backup and restore drill | A | 5.5 |
+| 5.7 | Load run with simulated devices | B | 5.5 |
+| 5.8 | Post-event archive and truncation | A | 5.5 |
+
+**Exit:** reconnect never duplicates an award; restore succeeds; the archive is written.
+
+## Cut order
+
+If time runs short: AR, then lootbox tier variety, then gates, then rotation. Never cut scoring or
+the riddle session.
