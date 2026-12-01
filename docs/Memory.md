@@ -7,13 +7,13 @@
 
 ## Latest change
 
-**2026-12-02** — Set the first admin, verified the team credential path end to end, and required an
-event id when creating a team.
+**2026-12-02** — Built the participant login flow against the credential RPCs; analyze and widget
+tests pass.
 
 ## Current state
 
-- `app_player` and `app_staff` exist and pass `flutter analyze` and their widget tests.
-- `app_player` is Android with application id `app.xynix.taskops`.
+- `app_player` has a login screen, auth cubit, repository, team header model, and an authenticated
+  home shell. `flutter analyze` is clean and 2 widget tests pass.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` runs format, analyze, test, and a debug APK build.
 - The Supabase project `TaskOps` (`dsgusfotdnfompcnbboj`, Tokyo, free tier) has 31 public tables,

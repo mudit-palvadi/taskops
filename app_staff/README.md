@@ -1,17 +1,34 @@
-# staff
+# app_staff
 
-A new Flutter project.
+Volunteer and admin surfaces. Both are web; there is no Android build.
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```bash
+# admin console
+flutter run -d chrome -t lib/main_admin.dart \
+  --dart-define=SUPABASE_URL=https://<project>.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=<publishable key>
 
-A few resources to get you started if this is your first Flutter project:
+# volunteer scanner
+flutter run -d chrome -t lib/main_volunteer.dart \
+  --dart-define=SUPABASE_URL=https://<project>.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=<publishable key>
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Build
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter build web -t lib/main_admin.dart
+flutter build web -t lib/main_volunteer.dart
+```
+
+The volunteer surface accepts a typed claim code when the browser camera is not
+available.
+
+## Check
+
+```bash
+flutter analyze
+flutter test
+```

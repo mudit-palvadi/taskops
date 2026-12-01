@@ -2,7 +2,7 @@
 
 An app-driven campus treasure hunt with a hexagonal zone map, riddles, lootboxes, and sabotage.
 
-**Status:** design complete; implementation not started.
+**Status:** Phase 0 in progress. The Supabase schema, team credential flow, and both Flutter shells exist; the game RPCs do not.
 
 ## Docs
 
