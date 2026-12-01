@@ -36,11 +36,15 @@ The product is three surfaces over one server-authoritative game state:
 
 ## 3. Player surface
 
-### 3.1 Join and identity
+### 3.1 Login and identity
 
-- A team joins with a printed join code on one device. There is no email, no password, and no
-  account recovery.
-- The team's device is its identity for the run. A second device does not replace the first.
+- The admin registers each team before the event. The team tells the admin its name and chosen
+  password; the admin creates the account.
+- The team logs in on **one device** with its team handle and password. There is no self-signup, no
+  email, and no anonymous account.
+- The first login binds the team to that device. A second device is refused until an admin unbinds
+  the team.
+- A forgotten password is reset by the admin, not by an email loop.
 
 ### 3.2 Map
 
@@ -221,6 +225,7 @@ install.
 ## 5. Admin surface
 
 - Start, pause, and end the event; force the rush phase.
+- Register a team from its name and password; reset a team's password; unbind a team's device.
 - Live map of all team positions.
 - Grant imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
 - Correct points with a reason; void an award.

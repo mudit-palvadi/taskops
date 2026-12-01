@@ -71,7 +71,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_join_team`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_bind_device`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award` |
 | Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
@@ -110,7 +110,8 @@ consumes the same snapshot.
 ### 4.1 Transport and auth
 
 - PostgREST RPC only, via `supabase_flutter`.
-- Player: `signInAnonymously()` then `rpc_join_team`. No email.
+- Player: `rpc_team_login_name(handle)` → `signInWithPassword(email, password)` → `rpc_bind_device`.
+  No email, no anonymous session.
 - Staff: email + password; role from `app_metadata.role`.
 
 ### 4.2 Envelope and errors
@@ -144,10 +145,25 @@ Only `claim_id` is authority. No signature.
 
 ### 4.5 Player-facing RPCs
 
-**`rpc_join_team(p_join_code, p_device_id)`**
+**`rpc_team_login_name(p_handle)`**
+
+Unauthenticated. Resolves the handle the admin registered to the synthetic email used by
+`signInWithPassword`. It never checks or returns a password.
 
 ```json
-{ "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5" }
+{ "login_email": "blue-falcons@teams.taskops.example" }
+```
+
+Errors: `team_not_found`.
+
+**`rpc_bind_device(p_device_id)`**
+
+Authenticated. Binds the team's first device and returns the team header. A different device gets
+`device_already_bound`.
+
+```json
+{ "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5",
+  "points": 0, "energy": 0, "is_imposter": false }
 ```
 
 **`rpc_event_snapshot(p_seq)`**

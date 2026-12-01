@@ -32,7 +32,7 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 0.4 | Baseline schema applied to the TaskOps project (MCP) | A | — |
 | [x] 0.5a | RLS enabled on every table, default deny | A | 0.4 |
 | [ ] 0.5b | First pgTAP suite; local stack once Docker is available | A | 0.5a |
-| [ ] 0.6 | Seed skeleton, anonymous auth, staff auth, join code | A | 0.4 |
+| [ ] 0.6 | Team credentials: handle → email lookup, device bind, admin create-team Edge Function, staff accounts, seed | A | 0.4 |
 | 0.7 | Contract RPC stubs returning fixtures; fixture files | A | 0.4 |
 | 0.8 | `rpc_event_snapshot` and realtime invalidation pipeline | A | 0.7 |
 | 0.9 | PostGIS grid generation, zones, tasks, stations seed | A | 0.5 |
@@ -72,6 +72,7 @@ A's schema, RPC stubs, shell, and position service.
 | 1B.4 | Volunteer web: scan or typed claim code, lookup, points, passcode | 1A.5 |
 | 1B.5 | Admin console shell, phase control, live map | 1A.10 |
 | 1B.6 | Admin staff and station bulk management | 1B.5 |
+| 1B.7 | Admin team registration, password reset, device unbind UI | 1B.5, 0.6 |
 
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
 event, then on the local database.
