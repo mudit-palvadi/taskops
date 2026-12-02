@@ -35,14 +35,17 @@ App signing → Upload key reset**; Google holds the actual app-signing key.
 
 ### 3. Codemagic
 
+This pipeline is only for `app_player`. The staff apps and the backend are not part of it.
+Codemagic discovers `codemagic.yaml` at the repository root; the workflow sets
+`working_directory: app_player`, so every script and artifact path is relative to the player app.
+
 1. Add the GitHub repository as an app in Codemagic and select the `codemagic.yaml` workflow.
 2. **Team settings → Code signing identities → Android keystores**: upload
    `upload-keystore.jks` with the reference name `taskops_upload`. Enter the alias and passwords
    from `key.properties`.
 3. Create the environment variable group `supabase`:
    - `SUPABASE_URL` — `https://dsgusfotdnfompcnbboj.supabase.co`
-   - `SUPABASE_ANON_KEY` — the project's publishable/anon key (secret)
-4. Create the Google Play service account:
+   - `SUPABASE_ANON_KEY` — the project's publishable/anon key (secret)4. Create the Google Play service account:
    - In Google Cloud, enable **Google Play Android Developer API** and create a service account.
    - Download its JSON key.
    - In Play Console **Users and permissions**, invite the service account with release

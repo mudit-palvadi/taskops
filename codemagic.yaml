@@ -1,4 +1,8 @@
-# Codemagic CI/CD — Android release.
+# Codemagic CI/CD — Android release for the player app only.
+#
+# Codemagic discovers codemagic.yaml at the repository root; every script,
+# artifact, and publishing path below runs with `working_directory: app_player`.
+# The staff apps and the backend are not built here.
 #
 # Setup is documented in docs/RELEASE.md. In short:
 #   - code signing identity `taskops_upload` (upload keystore)
@@ -6,14 +10,15 @@
 #   - variable group `google_play`  (GCLOUD_SERVICE_ACCOUNT_CREDENTIALS)
 #
 # A build is released by pushing a version tag:
-#   git tag v1.0.1 && git push origin v1.0.1
+#   git tag v0.0.2-alpha && git push origin v0.0.2-alpha
 #
 # The first AAB must be uploaded to Play Console manually. After that this
 # workflow builds and uploads every tagged version to the internal track.
 
 workflows:
   play-release:
-    name: Play Store release
+    name: Player — Play Store release
+    working_directory: app_player
     max_build_duration: 60
     instance_type: mac_mini_m2
 
@@ -51,7 +56,6 @@ workflows:
             echo "CM_KEYSTORE_PATH is empty. Check the android_signing reference."
             exit 1
           fi
-          cd app_player
           cat > android/key.properties <<EOF
           storePassword=$CM_KEYSTORE_PASSWORD
           keyPassword=$CM_KEY_PASSWORD
@@ -60,23 +64,22 @@ workflows:
           EOF
 
       - name: Get packages
-        script: cd app_player && flutter pub get
+        script: flutter pub get
 
       - name: Check formatting
-        script: cd app_player && dart format --output=none --set-exit-if-changed .
+        script: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
-        script: cd app_player && flutter analyze
+        script: flutter analyze
 
       - name: Test
-        script: cd app_player && flutter test
+        script: flutter test
 
       - name: Build app bundle
         script: |
           set -e
           : "${SUPABASE_URL:?SUPABASE_URL is not set}"
           : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY is not set}"
-          cd app_player
           flutter build appbundle --release \
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
@@ -84,7 +87,7 @@ workflows:
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
 
     artifacts:
-      - app_player/build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/bundle/release/*.aab
 
     publishing:
       google_play:
