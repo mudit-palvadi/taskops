@@ -7,7 +7,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/clock/server_clock.dart';
 import '../../core/format.dart';
+import '../../core/position/arrival_events.dart';
 import '../../core/riddle_clock.dart';
+import '../home/snapshot_repository.dart';
 import 'riddle_cubit.dart';
 import 'riddle_repository.dart';
 
@@ -59,17 +61,63 @@ class RiddleScreen extends StatefulWidget {
 class _RiddleScreenState extends State<RiddleScreen> {
   late final RiddleCubit _cubit;
   late final ServerClock _serverClock;
+  late final ArrivalEvents _arrivals;
+  late final SnapshotRepository _snapshots;
+  StreamSubscription<String>? _arrivalSubscription;
   DateTime? _baseTime;
+  late bool _arrived;
+  double? _lat;
+  double? _lng;
 
   @override
   void initState() {
     super.initState();
     _serverClock = context.read<ServerClock>();
+    _arrivals = context.read<ArrivalEvents>();
+    _snapshots = context.read<SnapshotRepository>();
+    _arrived = widget.arrived;
+    _lat = widget.lat;
+    _lng = widget.lng;
+
+    _arrivalSubscription = _arrivals.arrivals.listen(_onArrival);
+    if (_arrivals.hasArrived(widget.taskId)) {
+      _arrived = true;
+      if (_lat == null || _lng == null) {
+        unawaited(_loadCoordinates());
+      }
+    }
+
     _cubit = RiddleCubit(context.read<RiddleRepository>())..open(widget.taskId);
+  }
+
+  void _onArrival(String taskId) {
+    if (taskId != widget.taskId) return;
+    if (!_arrived) {
+      setState(() => _arrived = true);
+    }
+    if (_lat == null || _lng == null) {
+      unawaited(_loadCoordinates());
+    }
+  }
+
+  Future<void> _loadCoordinates() async {
+    try {
+      final snapshot = await _snapshots.fetch();
+      final task = snapshot.taskById(widget.taskId);
+      if (!mounted || task == null) return;
+      if (task.lat == null || task.lng == null) return;
+      setState(() {
+        _lat = task.lat;
+        _lng = task.lng;
+      });
+    } catch (_) {
+      // The banner is already visible; coordinates follow on the next snapshot.
+    }
   }
 
   @override
   void dispose() {
+    unawaited(_arrivalSubscription?.cancel());
     _cubit.close();
     super.dispose();
   }
@@ -138,9 +186,9 @@ class _RiddleScreenState extends State<RiddleScreen> {
                 RiddleActive(:final session) => _ActiveBody(
                   riddleMd: widget.riddleMd,
                   zoneLabel: widget.zoneLabel,
-                  arrived: widget.arrived,
-                  lat: widget.lat,
-                  lng: widget.lng,
+                  arrived: _arrived,
+                  lat: _lat,
+                  lng: _lng,
                   clock: RiddleClock(
                     baseElapsed: session.elapsedSeconds,
                     baseTime: _base,
@@ -154,9 +202,9 @@ class _RiddleScreenState extends State<RiddleScreen> {
                   _ActiveBody(
                     riddleMd: widget.riddleMd,
                     zoneLabel: widget.zoneLabel,
-                    arrived: widget.arrived,
-                    lat: widget.lat,
-                    lng: widget.lng,
+                    arrived: _arrived,
+                    lat: _lat,
+                    lng: _lng,
                     clock: RiddleClock(
                       baseElapsed: session.elapsedSeconds,
                       baseTime: _base,
