@@ -7,6 +7,8 @@
 
 ## Latest change
 
+**2026-12-02** — The riddle screen now reacts to live phase changes: a paused event shows a pause
+notice; frozen/published show a closed notice and disable Complete. 71 Flutter tests pass.
 **2026-12-02** — Admin award void: `rpc_admin_void_award` reverses a check-in's total with a
 negative ledger row, requires a reason, is idempotent, audits the actor, and broadcasts the team
 delta. 57 database assertions pass; Flutter is unchanged at 70 tests.
@@ -65,14 +67,15 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, and the zone sheet.
-  `flutter analyze` is clean and 70 tests pass.
+  `flutter analyze` is clean and 71 tests pass.
 - The home reacts to `event.phase`: lobby shows a start-soon state; paused blocks new/resumed
   riddles; frozen shows provisional standings; published shows final standings and the team result.
   The map FAB is hidden outside live/rush/paused.
 - The riddle screen shows its zone, a map shortcut, and — only when the snapshot says the task is
   `arrived` — the arrival banner with the task coordinates and “find the volunteer”. A
   server-confirmed arrival received while the screen is open updates it immediately; the app root
-  also provides the `ArrivalEvents` bus.
+  also provides the `ArrivalEvents` bus. Realtime phase broadcasts pause or close the riddle and
+  disable Complete.
 - The app root provides `RiddleRepository`; `TaskOpsPlayerApp` owns a router per instance so a new
   app (or test) starts at `/`.
 - Play writes are phase-gated in Postgres: `riddle_sessions` inserts/resumes, `finish_claims`

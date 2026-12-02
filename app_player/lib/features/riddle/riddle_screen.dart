@@ -8,7 +8,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/clock/server_clock.dart';
 import '../../core/format.dart';
 import '../../core/position/arrival_events.dart';
+import '../../core/realtime/snapshot_events.dart';
 import '../../core/riddle_clock.dart';
+import '../../domain/game_snapshot.dart';
 import '../home/snapshot_repository.dart';
 import 'riddle_cubit.dart';
 import 'riddle_repository.dart';
@@ -21,6 +23,9 @@ class RiddleRouteArgs {
     this.arrived = false,
     this.lat,
     this.lng,
+    this.eventId,
+    this.teamId,
+    this.phase,
   });
 
   final String riddleMd;
@@ -28,6 +33,9 @@ class RiddleRouteArgs {
   final bool arrived;
   final double? lat;
   final double? lng;
+  final String? eventId;
+  final String? teamId;
+  final String? phase;
 }
 
 /// The locked riddle screen: a running clock, the passcode pause, the finish
@@ -41,6 +49,9 @@ class RiddleScreen extends StatefulWidget {
     this.arrived = false,
     this.lat,
     this.lng,
+    this.eventId,
+    this.teamId,
+    this.phase,
     this.tickInterval = const Duration(seconds: 1),
   });
 
@@ -50,6 +61,9 @@ class RiddleScreen extends StatefulWidget {
   final bool arrived;
   final double? lat;
   final double? lng;
+  final String? eventId;
+  final String? teamId;
+  final String? phase;
 
   /// The display ticker. Tests pass `null` to keep the screen static.
   final Duration? tickInterval;
@@ -63,11 +77,14 @@ class _RiddleScreenState extends State<RiddleScreen> {
   late final ServerClock _serverClock;
   late final ArrivalEvents _arrivals;
   late final SnapshotRepository _snapshots;
+  late final SnapshotEvents _events;
   StreamSubscription<String>? _arrivalSubscription;
+  StreamSubscription<void>? _eventSubscription;
   DateTime? _baseTime;
   late bool _arrived;
   double? _lat;
   double? _lng;
+  String? _blockedMessage;
 
   @override
   void initState() {
@@ -75,9 +92,11 @@ class _RiddleScreenState extends State<RiddleScreen> {
     _serverClock = context.read<ServerClock>();
     _arrivals = context.read<ArrivalEvents>();
     _snapshots = context.read<SnapshotRepository>();
+    _events = context.read<SnapshotEvents>();
     _arrived = widget.arrived;
     _lat = widget.lat;
     _lng = widget.lng;
+    _blockedMessage = _messageForPhase(widget.phase);
 
     _arrivalSubscription = _arrivals.arrivals.listen(_onArrival);
     if (_arrivals.hasArrived(widget.taskId)) {
@@ -85,6 +104,14 @@ class _RiddleScreenState extends State<RiddleScreen> {
       if (_lat == null || _lng == null) {
         unawaited(_loadCoordinates());
       }
+    }
+
+    final eventId = widget.eventId;
+    final teamId = widget.teamId;
+    if (eventId != null && teamId != null) {
+      _eventSubscription = _events
+          .watch(eventId: eventId, teamId: teamId)
+          .listen((_) => unawaited(_refreshEventState()));
     }
 
     _cubit = RiddleCubit(context.read<RiddleRepository>())..open(widget.taskId);
@@ -115,9 +142,28 @@ class _RiddleScreenState extends State<RiddleScreen> {
     }
   }
 
+  Future<void> _refreshEventState() async {
+    try {
+      final snapshot = await _snapshots.fetch();
+      if (!mounted) return;
+      final task = snapshot.taskById(widget.taskId);
+      setState(() {
+        _blockedMessage = _messageForPhase(snapshot.event.phase);
+        if (task != null && task.state == TaskState.arrived) {
+          _arrived = true;
+          _lat = task.lat ?? _lat;
+          _lng = task.lng ?? _lng;
+        }
+      });
+    } catch (_) {
+      // Keep the current state; the next event retries.
+    }
+  }
+
   @override
   void dispose() {
     unawaited(_arrivalSubscription?.cancel());
+    unawaited(_eventSubscription?.cancel());
     _cubit.close();
     super.dispose();
   }
@@ -189,6 +235,7 @@ class _RiddleScreenState extends State<RiddleScreen> {
                   arrived: _arrived,
                   lat: _lat,
                   lng: _lng,
+                  blockedMessage: _blockedMessage,
                   clock: RiddleClock(
                     baseElapsed: session.elapsedSeconds,
                     baseTime: _base,
@@ -205,6 +252,7 @@ class _RiddleScreenState extends State<RiddleScreen> {
                     arrived: _arrived,
                     lat: _lat,
                     lng: _lng,
+                    blockedMessage: _blockedMessage,
                     clock: RiddleClock(
                       baseElapsed: session.elapsedSeconds,
                       baseTime: _base,
@@ -248,6 +296,7 @@ class _ActiveBody extends StatelessWidget {
     required this.arrived,
     required this.lat,
     required this.lng,
+    required this.blockedMessage,
     required this.clock,
     required this.now,
     required this.tickInterval,
@@ -261,6 +310,7 @@ class _ActiveBody extends StatelessWidget {
   final bool arrived;
   final double? lat;
   final double? lng;
+  final String? blockedMessage;
   final RiddleClock clock;
   final DateTime Function() now;
   final Duration? tickInterval;
@@ -331,6 +381,16 @@ class _ActiveBody extends StatelessWidget {
             ),
           ),
         ],
+        if (blockedMessage != null) ...[
+          const SizedBox(height: 12),
+          Card(
+            color: theme.colorScheme.errorContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(blockedMessage!, style: theme.textTheme.bodyMedium),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Card(
           color: theme.colorScheme.primaryContainer,
@@ -368,7 +428,7 @@ class _ActiveBody extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
-          onPressed: onComplete,
+          onPressed: blockedMessage == null ? onComplete : null,
           icon: const Icon(Icons.qr_code_2),
           label: const Text('Complete task'),
         ),
@@ -682,4 +742,12 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
       ),
     );
   }
+}
+
+String? _messageForPhase(String? phase) {
+  if (phase == null || phase == 'live' || phase == 'rush') return null;
+  if (phase == 'paused') {
+    return 'The event is paused. You cannot complete this task right now.';
+  }
+  return 'The event is closed. You can no longer complete this task.';
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player/core/clock/server_clock.dart';
 import 'package:player/core/position/arrival_events.dart';
+import 'package:player/core/realtime/snapshot_events.dart';
 import 'package:player/domain/finish_claim.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/riddle_session.dart';
@@ -52,8 +55,31 @@ class _FakeRepository implements RiddleRepository {
 }
 
 class _SnapshotFake implements SnapshotRepository {
+  _SnapshotFake({this.phase = 'live'});
+
+  final String phase;
+
   @override
-  Future<GameSnapshot> fetch() async => GameSnapshot.fromJson(snapshotJson());
+  Future<GameSnapshot> fetch() async {
+    final json = snapshotJson();
+    (json['event'] as Map)['phase'] = phase;
+    return GameSnapshot.fromJson(json);
+  }
+}
+
+class _FakeSnapshotEvents implements SnapshotEvents {
+  final controller = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> watch({required String eventId, required String teamId}) {
+    return controller.stream;
+  }
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
 }
 
 Widget _app(
@@ -63,13 +89,21 @@ Widget _app(
   double? lat,
   double? lng,
   ArrivalEvents? arrivals,
+  _SnapshotFake? snapshots,
+  _FakeSnapshotEvents? events,
+  String phase = 'live',
 }) {
   return MultiRepositoryProvider(
     providers: [
       RepositoryProvider<RiddleRepository>.value(value: repository),
-      RepositoryProvider<SnapshotRepository>.value(value: _SnapshotFake()),
+      RepositoryProvider<SnapshotRepository>.value(
+        value: snapshots ?? _SnapshotFake(),
+      ),
       RepositoryProvider<ArrivalEvents>.value(
         value: arrivals ?? ArrivalEvents(),
+      ),
+      RepositoryProvider<SnapshotEvents>.value(
+        value: events ?? _FakeSnapshotEvents(),
       ),
       RepositoryProvider<ServerClock>.value(
         value: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 9)),
@@ -89,6 +123,9 @@ Widget _app(
                     arrived: arrived,
                     lat: lat,
                     lng: lng,
+                    eventId: 'e1',
+                    teamId: 'team1',
+                    phase: phase,
                     tickInterval: null,
                   ),
                 ),
@@ -110,6 +147,9 @@ Future<void> _open(
   double? lat,
   double? lng,
   ArrivalEvents? arrivals,
+  _SnapshotFake? snapshots,
+  _FakeSnapshotEvents? events,
+  String phase = 'live',
 }) async {
   await tester.pumpWidget(
     _app(
@@ -119,6 +159,9 @@ Future<void> _open(
       lat: lat,
       lng: lng,
       arrivals: arrivals,
+      snapshots: snapshots,
+      events: events,
+      phase: phase,
     ),
   );
   await tester.tap(find.text('open riddle'));
@@ -175,6 +218,27 @@ void main() {
 
     expect(find.text("You're here"), findsOneWidget);
     expect(find.textContaining('12.97160, 77.59460'), findsOneWidget);
+  });
+
+  testWidgets('an event close disables completing the riddle', (tester) async {
+    final events = _FakeSnapshotEvents();
+    await _open(
+      tester,
+      _FakeRepository(),
+      events: events,
+      snapshots: _SnapshotFake(phase: 'frozen'),
+    );
+
+    final button = find.widgetWithText(FilledButton, 'Complete task');
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+
+    events.controller.add(null);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('The event is closed'), findsOneWidget);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+
+    await events.controller.close();
   });
 
   testWidgets('complete task shows the QR and claim code', (tester) async {

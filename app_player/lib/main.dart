@@ -79,6 +79,9 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
             arrived: args?.arrived ?? false,
             lat: args?.lat,
             lng: args?.lng,
+            eventId: args?.eventId,
+            teamId: args?.teamId,
+            phase: args?.phase,
           );
         },
       ),
