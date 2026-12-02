@@ -17,6 +17,7 @@ class HomeScreen extends StatelessWidget {
       builder: (context, state) {
         final snapshot = state is HomeReady ? state.snapshot : null;
         final showMap = snapshot != null && _showsMap(snapshot.event.phase);
+        final stale = snapshot?.stale ?? false;
 
         return Scaffold(
           appBar: AppBar(
@@ -46,11 +47,42 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
           ),
-          body: switch (state) {
-            HomeReady(:final snapshot) => _ReadyBody(snapshot: snapshot),
-            HomeError(:final message) => _ErrorBody(message: message),
-            _ => const Center(child: CircularProgressIndicator()),
-          },
+          body: Column(
+            children: [
+              if (stale)
+                Material(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.cloud_off,
+                          size: 18,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text('Offline — showing the last update.'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: switch (state) {
+                  HomeReady(:final snapshot) => _ReadyBody(snapshot: snapshot),
+                  HomeError(:final message) => _ErrorBody(message: message),
+                  _ => const Center(child: CircularProgressIndicator()),
+                },
+              ),
+            ],
+          ),
           floatingActionButton: showMap
               ? FloatingActionButton(
                   tooltip: 'Map',

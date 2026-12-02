@@ -175,6 +175,8 @@ class GameSnapshot {
     required this.zones,
     required this.tasks,
     required this.leaderboard,
+    this.raw,
+    this.stale = false,
   });
 
   final EventInfo event;
@@ -184,6 +186,26 @@ class GameSnapshot {
   final List<ZoneView> zones;
   final List<TaskView> tasks;
   final Leaderboard leaderboard;
+
+  /// The server JSON, kept so the last snapshot can be cached locally.
+  final Map<String, dynamic>? raw;
+
+  /// True when this snapshot came from the local cache instead of the server.
+  final bool stale;
+
+  GameSnapshot copyWith({bool? stale}) {
+    return GameSnapshot(
+      event: event,
+      team: team,
+      session: session,
+      pausedSessions: pausedSessions,
+      zones: zones,
+      tasks: tasks,
+      leaderboard: leaderboard,
+      raw: raw,
+      stale: stale ?? this.stale,
+    );
+  }
 
   factory GameSnapshot.fromJson(Map<String, dynamic> json) {
     final sessionJson = json['session'];
@@ -214,6 +236,7 @@ class GameSnapshot {
       leaderboard: Leaderboard.fromJson(
         (json['leaderboard'] as Map).cast<String, dynamic>(),
       ),
+      raw: json,
     );
   }
 
