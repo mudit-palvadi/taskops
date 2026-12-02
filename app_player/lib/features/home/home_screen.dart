@@ -29,6 +29,11 @@ class HomeScreen extends StatelessWidget {
                       icon: const Icon(Icons.leaderboard_outlined),
                       onPressed: () => context.push('/leaderboard'),
                     ),
+                    IconButton(
+                      tooltip: 'Settings',
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed: () => context.push('/settings'),
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(right: 16),
                       child: Center(

@@ -7,6 +7,8 @@
 
 ## Latest change
 
+**2026-12-02** — Settings screen with the privacy policy and sign-out; the session clears and
+returns to the login route. The home settings entry is in place. 78 Flutter tests pass.
 **2026-12-02** — Demo event seeded: `generate_zone_grid` (12 hex zones), 3 placeholder tasks and
 stations, Demo Team and a demo volunteer with verified remote logins, and the demo run book in
 `docs/DEMO_EVENT.md`. Run length is 3–4 hours; the real grid/campus content is still open.
@@ -73,8 +75,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Current state
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
-  a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, and the zone sheet.
-  `flutter analyze` is clean and 75 tests pass.
+  a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, the zone sheet, and
+  settings with sign-out. `flutter analyze` is clean and 78 tests pass.
 - The home reacts to `event.phase`: lobby shows a start-soon state; paused blocks new/resumed
   riddles; frozen shows provisional standings; published shows final standings and the team result.
   The map FAB is hidden outside live/rush/paused.

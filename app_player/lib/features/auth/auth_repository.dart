@@ -18,6 +18,8 @@ abstract class AuthRepository {
   Future<void> signIn({required String email, required String password});
 
   Future<TeamHeader> fetchTeam();
+
+  Future<void> signOut();
 }
 
 class SupabaseAuthRepository implements AuthRepository {
@@ -64,5 +66,10 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       throw const AuthFailure('Could not load your team. Try again.');
     }
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _client.auth.signOut();
   }
 }

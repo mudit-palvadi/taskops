@@ -19,6 +19,7 @@ import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/map/map_screen.dart';
 import 'features/riddle/riddle_repository.dart';
 import 'features/riddle/riddle_screen.dart';
+import 'features/settings/settings_screen.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -69,6 +70,10 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
       GoRoute(
         path: '/leaderboard',
         builder: (context, state) => const LeaderboardScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
         path: '/riddle/:taskId',

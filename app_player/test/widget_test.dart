@@ -35,6 +35,9 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> signOut() async {}
+
+  @override
   Future<TeamHeader> fetchTeam() async {
     return const TeamHeader(
       id: 'team-1',
@@ -201,5 +204,35 @@ void main() {
 
     expect(find.text('No team with that name.'), findsOneWidget);
     expect(find.text('Find the red door.'), findsNothing);
+  });
+
+  testWidgets('a team signs out from settings', (tester) async {
+    await tester.pumpWidget(
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(),
+        snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
+        locationPermissions: FakeLocationPermissions(),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('team-name')), 'Blue Falcons');
+    await tester.enterText(find.byKey(const Key('password')), 'secret123');
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('team-name')), findsOneWidget);
+    expect(find.text('Blue Falcons'), findsNothing);
   });
 }
