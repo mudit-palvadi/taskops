@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/clock/server_clock.dart';
 import 'package:player/core/position/arrival_events.dart';
+import 'package:player/core/position/location_permissions.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/core/realtime/snapshot_events.dart';
@@ -58,6 +59,27 @@ class _FakePositionRepository implements PositionRepository {
   }
 }
 
+class _FakePermissions implements LocationPermissions {
+  _FakePermissions([this.access = LocationAccess.granted]);
+
+  LocationAccess access;
+  int opens = 0;
+
+  @override
+  Future<LocationAccess> check() async => access;
+
+  @override
+  Future<LocationAccess> request() async {
+    access = LocationAccess.granted;
+    return access;
+  }
+
+  @override
+  Future<void> openSettings() async {
+    opens += 1;
+  }
+}
+
 class _FakeSnapshotEvents implements SnapshotEvents {
   final controller = StreamController<void>.broadcast();
   String? eventId;
@@ -89,6 +111,7 @@ Widget _home({
   required _FakePositionRepository positions,
   required _FakeSnapshotEvents events,
   required ArrivalEvents arrivals,
+  required LocationPermissions permissions,
   required ServerClock clock,
 }) {
   return MultiRepositoryProvider(
@@ -97,6 +120,7 @@ Widget _home({
       RepositoryProvider<PositionSource>.value(value: source),
       RepositoryProvider<PositionRepository>.value(value: positions),
       RepositoryProvider<ArrivalEvents>.value(value: arrivals),
+      RepositoryProvider<LocationPermissions>.value(value: permissions),
       RepositoryProvider<ServerClock>.value(value: clock),
       RepositoryProvider<ClockRepository>.value(value: _FakeClockRepository()),
       RepositoryProvider<SnapshotEvents>.value(value: events),
@@ -120,6 +144,7 @@ void main() {
         positions: positions,
         events: events,
         arrivals: ArrivalEvents(),
+        permissions: _FakePermissions(),
         clock: clock,
       ),
     );
@@ -161,6 +186,7 @@ void main() {
         positions: _FakePositionRepository(),
         events: events,
         arrivals: ArrivalEvents(),
+        permissions: _FakePermissions(),
         clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
       ),
     );
@@ -193,6 +219,7 @@ void main() {
         positions: _FakePositionRepository(),
         events: events,
         arrivals: ArrivalEvents(),
+        permissions: _FakePermissions(),
         clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
       ),
     );
@@ -226,6 +253,7 @@ void main() {
         positions: positions,
         events: events,
         arrivals: arrivals,
+        permissions: _FakePermissions(),
         clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
       ),
     );
@@ -243,6 +271,82 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(arrivals.hasArrived('t1'), isTrue);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('denied location gates the home and can be granted', (
+    tester,
+  ) async {
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+    final positions = _FakePositionRepository();
+    final permissions = _FakePermissions(LocationAccess.denied);
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: _FakeSnapshotRepository(),
+        source: source,
+        positions: positions,
+        events: events,
+        arrivals: ArrivalEvents(),
+        permissions: permissions,
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Location is required'), findsOneWidget);
+    expect(find.text('Riddle in progress'), findsNothing);
+
+    await tester.tap(find.text('Allow location'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Riddle in progress'), findsOneWidget);
+
+    for (var i = 0; i < 10; i++) {
+      source.controller.add(
+        PositionFix(
+          lat: 12.9716,
+          lng: 77.5946,
+          recordedAt: DateTime.utc(2026, 12, 2, 9),
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
+
+    expect(positions.reports, 1);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('permanently denied location opens settings', (tester) async {
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+    final permissions = _FakePermissions(LocationAccess.deniedForever);
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: _FakeSnapshotRepository(),
+        source: source,
+        positions: _FakePositionRepository(),
+        events: events,
+        arrivals: ArrivalEvents(),
+        permissions: permissions,
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Location is blocked'), findsOneWidget);
+
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+
+    expect(permissions.opens, 1);
+    expect(find.text('Location is required'), findsOneWidget);
 
     await source.controller.close();
     await events.controller.close();
