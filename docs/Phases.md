@@ -46,6 +46,9 @@ A's schema, RPC stubs, shell, and position service.
 
 **Exit:** the player app runs end-to-end on fixtures; Dev B is unblocked.
 
+*0.6b/0.9 currently cover the demo placeholders. The real campus, grid, station locations, and
+12–15 riddles are still pending; see `docs/DEMO_EVENT.md`.*
+
 ## Phase 1 — Playable core
 
 ### Dev A
@@ -56,13 +59,16 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 1A.2 | Riddle open, session, timestamp clock | 1A.1 |
 | [x] 1A.3 | Passcode pause, paused list, resume | 1A.2 |
 | [x] 1A.4 | Complete task, claim, QR, cancel on back | 1A.2 |
-| 1A.5 | Claim lookup, redeem, ledger entries | 1A.4 |
+| [x] 1A.5 | Claim lookup, redeem, ledger entries | 1A.4 |
 | [x] 1A.6 | Decay and leaderboard | 1A.5 |
 | 1A.7 | Energy ledger, shop shell, hint purchase | 1A.5 |
 | 1A.8 | Imposter grant and zone block (server + UI) | 1A.6 |
 | 1A.9 | Meltdown server: state, sites, penalty, resolve | 1A.8 |
 | 1A.10 | Admin core RPCs: phase, grant, inject, correct, void | 1A.8 |
 | [x] 1A.11 | Event ended and final standings | 1A.6 |
+
+**Notes:** 1A.5's server side (lookup, redeem, ledger) is complete; the volunteer UI is 1B.4.
+1A.10 is partial — phase, grant, correct, and void are live; `inject` remains.
 
 ### Dev B (starts at Gate 0)
 

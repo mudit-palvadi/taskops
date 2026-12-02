@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-02** — Gate 0 map interface: `LocationService` gives the map a shared `fixes`/`latest`
+feed without its own GPS; `GameSnapshot` now exposes `zones[].geom`, `blackouts`, `meltdown`,
+`lootboxes`, `shop`, and `TeamHeader.shieldUntil`; the handoff and remaining blockers are in
+`docs/B_HANDOFF.md`. 88 Flutter tests pass.
 **2026-12-02** — Scheduled event phases: `advance_event_phases` plus the `taskops-advance-phases`
 pg_cron job (every minute) advances lobby → live → rush → frozen from the event times; each change
 is audited and broadcast. Published stays admin-only; paused is left alone. The demo has no end
@@ -83,7 +87,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, the zone sheet, and
-  settings with sign-out. `flutter analyze` is clean and 85 tests pass.
+  settings with sign-out. `flutter analyze` is clean and 88 tests pass.
+- A single app-scoped `LocationService` shares the position stream and latest fix; the map reads it
+  and never opens its own GPS stream. `GameSnapshot` exposes the zone geometry, blackouts, meltdown,
+  lootboxes, shop, and the team shield time.
 - Snapshots are cached locally (`shared_preferences`): a successful fetch replaces the cache; an
   offline fetch returns the last snapshot marked stale; the home shows an offline banner; sign-out
   clears the cache.
