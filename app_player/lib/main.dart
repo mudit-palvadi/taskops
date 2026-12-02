@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/cache/snapshot_cache.dart';
 import 'core/clock/clock_repository.dart';
 import 'core/clock/server_clock.dart';
 import 'core/position/arrival_events.dart';
@@ -14,6 +15,7 @@ import 'core/supabase_bootstrap.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/home/caching_snapshot_repository.dart';
 import 'features/home/snapshot_repository.dart';
 import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/map/map_screen.dart';
@@ -40,6 +42,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
     this.snapshotEvents,
     this.riddleRepository,
     this.locationPermissions,
+    this.snapshotCache,
   });
 
   /// Injected by tests. Production uses the Supabase implementations.
@@ -52,6 +55,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
   final SnapshotEvents? snapshotEvents;
   final RiddleRepository? riddleRepository;
   final LocationPermissions? locationPermissions;
+  final SnapshotCache? snapshotCache;
 
   @override
   State<TaskOpsPlayerApp> createState() => _TaskOpsPlayerAppState();
@@ -113,7 +117,10 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     }
 
     final auth = widget.authRepository ?? SupabaseAuthRepository();
-    final snapshot = widget.snapshotRepository ?? SupabaseSnapshotRepository();
+    final cache = widget.snapshotCache ?? PreferencesSnapshotCache();
+    final snapshot =
+        widget.snapshotRepository ??
+        CachingSnapshotRepository(SupabaseSnapshotRepository(), cache);
     final source = widget.positionSource ?? GeolocatorPositionSource();
     final positions = widget.positionRepository ?? SupabasePositionRepository();
     final clock = widget.serverClock ?? ServerClock();
@@ -126,6 +133,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
       providers: [
         RepositoryProvider<AuthRepository>.value(value: auth),
         RepositoryProvider<SnapshotRepository>.value(value: snapshot),
+        RepositoryProvider<SnapshotCache>.value(value: cache),
         RepositoryProvider<PositionSource>.value(value: source),
         RepositoryProvider<PositionRepository>.value(value: positions),
         RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
