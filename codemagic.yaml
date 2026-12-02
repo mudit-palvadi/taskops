@@ -1,0 +1,92 @@
+# Codemagic CI/CD — Android release.
+#
+# Setup is documented in docs/RELEASE.md. In short:
+#   - code signing identity `taskops_upload` (upload keystore)
+#   - variable group `supabase`     (SUPABASE_URL, SUPABASE_ANON_KEY)
+#   - variable group `google_play`  (GCLOUD_SERVICE_ACCOUNT_CREDENTIALS)
+#
+# A build is released by pushing a version tag:
+#   git tag v1.0.1 && git push origin v1.0.1
+#
+# The first AAB must be uploaded to Play Console manually. After that this
+# workflow builds and uploads every tagged version to the internal track.
+
+workflows:
+  play-release:
+    name: Play Store release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.47.8
+      java: 17
+      groups:
+        - supabase
+        - google_play
+      android_signing:
+        - taskops_upload
+
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+          include: true
+
+    scripts:
+      - name: Resolve version from tag
+        script: |
+          set -e
+          if [ -z "$CM_TAG" ]; then
+            echo "This workflow must be started from a v* tag."
+            exit 1
+          fi
+          echo "VERSION_NAME=${CM_TAG#v}" >> "$CM_ENV"
+          echo "VERSION_CODE=$((1000 + BUILD_NUMBER))" >> "$CM_ENV"
+
+      - name: Configure Android signing
+        script: |
+          set -e
+          if [ -z "$CM_KEYSTORE_PATH" ]; then
+            echo "CM_KEYSTORE_PATH is empty. Check the android_signing reference."
+            exit 1
+          fi
+          cd app_player
+          cat > android/key.properties <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+
+      - name: Get packages
+        script: cd app_player && flutter pub get
+
+      - name: Check formatting
+        script: cd app_player && dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        script: cd app_player && flutter analyze
+
+      - name: Test
+        script: cd app_player && flutter test
+
+      - name: Build app bundle
+        script: |
+          set -e
+          : "${SUPABASE_URL:?SUPABASE_URL is not set}"
+          : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY is not set}"
+          cd app_player
+          flutter build appbundle --release \
+            --build-name="$VERSION_NAME" \
+            --build-number="$VERSION_CODE" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+    artifacts:
+      - app_player/build/app/outputs/bundle/release/*.aab
+
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
