@@ -1,64 +1,276 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../domain/team_header.dart';
+import '../../domain/game_snapshot.dart';
+import 'home_cubit.dart';
 
-/// Placeholder for the participant home. Screen design arrives in Phase 1.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.team});
+  const HomeScreen({super.key});
 
-  final TeamHeader team;
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<HomeCubit, HomeState>(
+      builder: (context, state) {
+        final snapshot = state is HomeReady ? state.snapshot : null;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(snapshot?.team.name ?? 'Task Ops 5'),
+            actions: snapshot == null
+                ? null
+                : [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Center(
+                        child: Text(
+                          '${snapshot.team.points} pts · '
+                          '${snapshot.team.energy} energy',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                    ),
+                  ],
+          ),
+          body: switch (state) {
+            HomeReady(:final snapshot) => _ReadyBody(snapshot: snapshot),
+            HomeError(:final message) => _ErrorBody(message: message),
+            _ => const Center(child: CircularProgressIndicator()),
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ReadyBody extends StatelessWidget {
+  const _ReadyBody({required this.snapshot});
+
+  final GameSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTask = snapshot.session == null
+        ? null
+        : snapshot.taskById(snapshot.session!.taskId);
+
+    final paused = snapshot.pausedSessions
+        .map(
+          (session) =>
+              (session: session, task: snapshot.taskById(session.taskId)),
+        )
+        .where((entry) => entry.task != null)
+        .toList();
+
+    final zonesWithTasks =
+        snapshot.zones
+            .where((zone) => snapshot.tasksForZone(zone.id).isNotEmpty)
+            .toList()
+          ..sort((a, b) => a.label.compareTo(b.label));
+
+    if (snapshot.session == null && paused.isEmpty && zonesWithTasks.isEmpty) {
+      return const _EmptyBody();
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (snapshot.session != null)
+          _ActiveCard(session: snapshot.session!, task: activeTask),
+        if (paused.isNotEmpty) ...[
+          const _SectionHeader('Paused riddles'),
+          for (final entry in paused)
+            _PausedTile(session: entry.session, task: entry.task!),
+        ],
+        for (final zone in zonesWithTasks)
+          _ZoneSection(zone: zone, tasks: snapshot.tasksForZone(zone.id)),
+      ],
+    );
+  }
+}
+
+class _ActiveCard extends StatelessWidget {
+  const _ActiveCard({required this.session, required this.task});
+
+  final SessionInfo session;
+  final TaskView? task;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(team.name),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text(
-                '${team.points} pts · ${team.energy} energy',
-                style: theme.textTheme.labelLarge,
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.travel_explore,
-                size: 56,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text('Phase 0 scaffold', style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(
-                'Signed in as ${team.name}. The participant surface is wired '
-                'to the router, theme, and credential flow.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              ),
-              if (team.isImposter) ...[
-                const SizedBox(height: 12),
-                Chip(
-                  avatar: const Icon(Icons.theater_comedy, size: 18),
-                  label: const Text('Imposter'),
-                  backgroundColor: theme.colorScheme.errorContainer,
+    return Card(
+      color: theme.colorScheme.primaryContainer,
+      margin: const EdgeInsets.only(bottom: 20),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.timer_outlined, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Text('Riddle in progress', style: theme.textTheme.titleMedium),
+                const Spacer(),
+                Text(
+                  _elapsed(session.elapsedSeconds),
+                  style: theme.textTheme.titleMedium,
                 ),
               ],
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            Text(task?.riddleMd ?? 'Return to your current riddle.'),
+          ],
         ),
       ),
     );
   }
+}
+
+class _PausedTile extends StatelessWidget {
+  const _PausedTile({required this.session, required this.task});
+
+  final SessionInfo session;
+  final TaskView task;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: const Icon(Icons.pause_circle_outline),
+        title: Text(task.riddleMd),
+        subtitle: Text('Paused · ${_elapsed(session.elapsedSeconds)}'),
+      ),
+    );
+  }
+}
+
+class _ZoneSection extends StatelessWidget {
+  const _ZoneSection({required this.zone, required this.tasks});
+
+  final ZoneView zone;
+  final List<TaskView> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('Zone ${zone.label}', style: theme.textTheme.titleMedium),
+              const SizedBox(width: 8),
+              if (zone.blackedOut)
+                Chip(
+                  label: const Text('Blacked out'),
+                  backgroundColor: theme.colorScheme.errorContainer,
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final task in tasks)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                title: Text(task.riddleMd),
+                subtitle: Text(_stateLabel(task.state)),
+                trailing: task.gateRequired && !task.gatePassed
+                    ? const Chip(label: Text('Gate'))
+                    : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+    );
+  }
+}
+
+class _EmptyBody extends StatelessWidget {
+  const _EmptyBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.travel_explore,
+              size: 56,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Move into a zone to unlock riddles.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorBody extends StatelessWidget {
+  const _ErrorBody({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => context.read<HomeCubit>().load(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _elapsed(int seconds) {
+  final minutes = seconds ~/ 60;
+  final rest = seconds % 60;
+  return '$minutes:${rest.toString().padLeft(2, '0')}';
+}
+
+String _stateLabel(TaskState state) {
+  return switch (state) {
+    TaskState.unlocked => 'Unlocked',
+    TaskState.arrived => 'Arrived',
+    TaskState.completed => 'Completed',
+  };
 }

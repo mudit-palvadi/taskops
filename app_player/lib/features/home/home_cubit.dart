@@ -1,0 +1,55 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../domain/game_snapshot.dart';
+import 'snapshot_repository.dart';
+
+sealed class HomeState extends Equatable {
+  const HomeState();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class HomeIdle extends HomeState {
+  const HomeIdle();
+}
+
+class HomeLoading extends HomeState {
+  const HomeLoading();
+}
+
+class HomeReady extends HomeState {
+  const HomeReady(this.snapshot);
+
+  final GameSnapshot snapshot;
+
+  @override
+  List<Object?> get props => [snapshot.team.id, snapshot.tasks.length];
+}
+
+class HomeError extends HomeState {
+  const HomeError(this.message);
+
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
+}
+
+class HomeCubit extends Cubit<HomeState> {
+  HomeCubit(this._repository) : super(const HomeIdle());
+
+  final SnapshotRepository _repository;
+
+  Future<void> load() async {
+    emit(const HomeLoading());
+    try {
+      emit(HomeReady(await _repository.fetch()));
+    } on SnapshotFailure catch (error) {
+      emit(HomeError(error.message));
+    } catch (_) {
+      emit(const HomeError('Could not load the game. Try again.'));
+    }
+  }
+}
