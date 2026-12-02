@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(8);
+select plan(12);
 
 create temp table admin_ids (
   admin_uid uuid,
@@ -118,14 +118,100 @@ select ok((
   where id = (select team_id from admin_ids)
 ), 'grant marks the imposter');
 
+-- award void -------------------------------------------------------------
+insert into public.stations (event_id, name, geom)
+select event_id, 'Admin Station',
+       extensions.st_point(77.5946, 12.9716)::extensions.geography
+from admin_ids;
+
+insert into public.zones (event_id, q, r, label, geom, center)
+select event_id, 0, 0, 'A1',
+  extensions.st_geomfromtext(
+    'POLYGON((77.5930 12.9705, 77.5962 12.9705, 77.5962 12.9727, 77.5930 12.9727, 77.5930 12.9705))',
+    4326
+  ),
+  extensions.st_point(77.5946, 12.9716)::extensions.geography
+from admin_ids;
+
+insert into public.tasks (
+  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m
+)
+select event_id,
+  (select id from public.zones where label = 'A1'),
+  (select id from public.stations where name = 'Admin Station'),
+  'Admin Task', 100,
+  extensions.st_point(77.5946, 12.9716)::extensions.geography, 50
+from admin_ids;
+
+insert into public.riddle_sessions (event_id, team_id, task_id, state)
+select event_id, team_id,
+  (select id from public.tasks where riddle_md = 'Admin Task'),
+  'finished'
+from admin_ids;
+
+create temp table void_checkin (id uuid) on commit drop;
+
+with inserted as (
+  insert into public.checkins (
+    event_id, team_id, task_id, station_id, session_id,
+    elapsed_seconds, quality, volunteer_points, base_awarded, time_mult, rush_mult
+  )
+  select event_id, team_id,
+    (select id from public.tasks where riddle_md = 'Admin Task'),
+    (select id from public.stations where name = 'Admin Station'),
+    (select id from public.riddle_sessions where task_id =
+      (select id from public.tasks where riddle_md = 'Admin Task')),
+    600, 'good', 20, 100, 1.0, 1.0
+  from admin_ids
+  returning id
+)
+insert into void_checkin select id from inserted;
+
+insert into public.score_ledger (team_id, delta, reason, ref_table, ref_id)
+select team_id, 120, 'task_complete', 'checkins', (select id from void_checkin)
+from admin_ids;
+
+update public.teams
+set points_cached = points_cached + 120
+where id = (select team_id from admin_ids);
+
+create temp table void1 as
+select public.rpc_admin_void_award(
+  (select id from void_checkin), 'wrong station'
+) as j;
+
+select is((
+  select points_cached from public.teams
+  where id = (select team_id from admin_ids)
+), 50, 'void reverses the cache');
+
+select is((
+  select delta from public.score_ledger
+  where reason = 'admin_void'
+    and ref_id = (select id from void_checkin)
+), -120, 'void writes a negative ledger row');
+
+create temp table void2 as
+select public.rpc_admin_void_award(
+  (select id from void_checkin), 'again'
+) as j;
+
+select is((select j ->> 'changed' from void2), 'false',
+  'a second void is idempotent');
+
+select is((
+  select count(*)::int from public.checkins
+  where id = (select id from void_checkin)
+), 1, 'the check-in remains');
+
 select is((
   select count(*)::int from public.audit_log where action like 'admin.%'
-), 3, 'admin calls are audited');
+), 4, 'admin calls are audited');
 
 select is((
   select count(*)::int from public.broadcast_outbox
   where event_id = (select event_id from admin_ids)
-), 4, 'phase and team changes broadcast');
+), 5, 'phase, team, and award changes broadcast');
 
 select * from finish();
 rollback;
