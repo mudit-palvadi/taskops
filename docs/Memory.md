@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-02** — Android release setup: upload-key signing, the `INTERNET` permission, the new
+adaptive app icon, a player-only `codemagic.yaml` for tag-driven Play internal uploads, and
+`docs/RELEASE.md`. The app version is **0.0.1-alpha** (version code 1). The first AAB is built
+locally; later releases are tagged (`v0.0.2-alpha` …) and uploaded by Codemagic.
 **2026-12-02** — Admin core RPCs are live: `rpc_admin_set_phase` (audited, broadcasts to the
 public and team topics), `rpc_admin_correct_points` (ledger + cache + audit), and
 `rpc_admin_grant_imposter`. `inject_sabotage` and `void_award` remain in 1A.10. 53 database
@@ -74,7 +78,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   location permissions are declared. A reveal or arrival reloads the snapshot.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
-  APK build.
+  APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
+  Play internal track; setup is in `docs/RELEASE.md`.
+- The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
+  the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
 - Fifteen migrations are applied remotely, latest `20261202073813_admin_core`.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
