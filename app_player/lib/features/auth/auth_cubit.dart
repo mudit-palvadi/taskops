@@ -64,4 +64,17 @@ class AuthCubit extends Cubit<AuthState> {
       _busy = false;
     }
   }
+
+  Future<void> signOut() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await _repository.signOut();
+    } catch (_) {
+      // Return to the login screen regardless; the next sign-in retries.
+    } finally {
+      _busy = false;
+      emit(const AuthIdle());
+    }
+  }
 }
