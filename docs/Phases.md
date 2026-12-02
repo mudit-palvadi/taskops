@@ -62,7 +62,7 @@ A's schema, RPC stubs, shell, and position service.
 | 1A.8 | Imposter grant and zone block (server + UI) | 1A.6 |
 | 1A.9 | Meltdown server: state, sites, penalty, resolve | 1A.8 |
 | 1A.10 | Admin core RPCs: phase, grant, inject, correct, void | 1A.8 |
-| 1A.11 | Event ended and final standings | 1A.6 |
+| [x] 1A.11 | Event ended and final standings | 1A.6 |
 
 ### Dev B (starts at Gate 0)
 

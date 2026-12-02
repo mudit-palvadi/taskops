@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — The home is phase-aware: lobby, paused, results-freeze, and published states.
+Published/frozen show the standings and the team's own result, the map is hidden, and paused play
+cannot start or resume riddles. 64 Flutter tests pass.
 **2026-12-02** — Android release setup: upload-key signing, the `INTERNET` permission, the new
 adaptive app icon, a player-only `codemagic.yaml` for tag-driven Play internal uploads, and
 `docs/RELEASE.md`. The app version is **0.0.1-alpha** (version code 1). The first AAB is built
@@ -53,7 +56,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, the riddle screen, and a leaderboard screen.
-  `flutter analyze` is clean and 60 tests pass.
+  `flutter analyze` is clean and 64 tests pass.
+- The home reacts to `event.phase`: lobby shows a start-soon state; paused blocks new/resumed
+  riddles; frozen shows provisional standings; published shows final standings and the team result.
+  The map FAB is hidden outside live/rush/paused.
 - The riddle screen shows its zone, a map shortcut, and — only when the snapshot says the task is
   `arrived` — the arrival banner with the task coordinates and “find the volunteer”. Opening a
   riddle from home passes that server state; live arrival while the screen is open still needs the

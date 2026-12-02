@@ -15,6 +15,7 @@ class HomeScreen extends StatelessWidget {
     return BlocBuilder<HomeCubit, HomeState>(
       builder: (context, state) {
         final snapshot = state is HomeReady ? state.snapshot : null;
+        final showMap = snapshot != null && _showsMap(snapshot.event.phase);
 
         return Scaffold(
           appBar: AppBar(
@@ -44,11 +45,13 @@ class HomeScreen extends StatelessWidget {
             HomeError(:final message) => _ErrorBody(message: message),
             _ => const Center(child: CircularProgressIndicator()),
           },
-          floatingActionButton: FloatingActionButton(
-            tooltip: 'Map',
-            onPressed: () => context.push('/map'),
-            child: const Icon(Icons.map_outlined),
-          ),
+          floatingActionButton: showMap
+              ? FloatingActionButton(
+                  tooltip: 'Map',
+                  onPressed: () => context.push('/map'),
+                  child: const Icon(Icons.map_outlined),
+                )
+              : null,
         );
       },
     );
@@ -62,6 +65,32 @@ class _ReadyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phase = snapshot.event.phase;
+
+    if (phase == 'lobby') {
+      return const _LobbyBody();
+    }
+
+    if (phase == 'published' || phase == 'frozen') {
+      return _EndedBody(
+        snapshot: snapshot,
+        finalStandings: phase == 'published',
+      );
+    }
+
+    return _PlayBody(snapshot: snapshot, eventPaused: phase == 'paused');
+  }
+}
+
+class _PlayBody extends StatelessWidget {
+  const _PlayBody({required this.snapshot, required this.eventPaused});
+
+  final GameSnapshot snapshot;
+  final bool eventPaused;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final activeTask = snapshot.session == null
         ? null
         : snapshot.taskById(snapshot.session!.taskId);
@@ -94,6 +123,19 @@ class _ReadyBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (eventPaused)
+          Card(
+            color: theme.colorScheme.errorContainer,
+            margin: const EdgeInsets.only(bottom: 16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'The event is paused. You cannot start or resume riddles '
+                'until it resumes.',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ),
         if (snapshot.session != null)
           _ActiveCard(
             session: snapshot.session!,
@@ -107,10 +149,15 @@ class _ReadyBody extends StatelessWidget {
               session: entry.session,
               task: entry.task!,
               zoneLabel: entry.zone?.label,
+              enabled: !eventPaused,
             ),
         ],
         for (final zone in zonesWithTasks)
-          _ZoneSection(zone: zone, tasks: snapshot.tasksForZone(zone.id)),
+          _ZoneSection(
+            zone: zone,
+            tasks: snapshot.tasksForZone(zone.id),
+            enabled: !eventPaused,
+          ),
       ],
     );
   }
@@ -174,31 +221,41 @@ class _PausedTile extends StatelessWidget {
     required this.session,
     required this.task,
     required this.zoneLabel,
+    required this.enabled,
   });
 
   final SessionInfo session;
   final TaskView task;
   final String? zoneLabel;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        enabled: enabled,
         leading: const Icon(Icons.pause_circle_outline),
         title: Text(task.riddleMd),
         subtitle: Text('Paused · ${formatElapsed(session.elapsedSeconds)}'),
-        onTap: () => _openRiddle(context, task, zoneLabel: zoneLabel),
+        onTap: enabled
+            ? () => _openRiddle(context, task, zoneLabel: zoneLabel)
+            : null,
       ),
     );
   }
 }
 
 class _ZoneSection extends StatelessWidget {
-  const _ZoneSection({required this.zone, required this.tasks});
+  const _ZoneSection({
+    required this.zone,
+    required this.tasks,
+    required this.enabled,
+  });
 
   final ZoneView zone;
   final List<TaskView> tasks;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +288,8 @@ class _ZoneSection extends StatelessWidget {
                     ? const Chip(label: Text('Gate'))
                     : null,
                 onTap:
-                    task.state == TaskState.completed ||
+                    !enabled ||
+                        task.state == TaskState.completed ||
                         (task.gateRequired && !task.gatePassed)
                     ? null
                     : () => _openRiddle(context, task, zoneLabel: zone.label),
@@ -253,6 +311,115 @@ class _SectionHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+    );
+  }
+}
+
+class _LobbyBody extends StatelessWidget {
+  const _LobbyBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.hourglass_empty,
+              size: 56,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'The event starts soon',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Riddles open when the organiser starts the event.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EndedBody extends StatelessWidget {
+  const _EndedBody({required this.snapshot, required this.finalStandings});
+
+  final GameSnapshot snapshot;
+  final bool finalStandings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final board = snapshot.leaderboard;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SizedBox(height: 12),
+        Icon(
+          Icons.emoji_events_outlined,
+          size: 56,
+          color: theme.colorScheme.primary,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          finalStandings ? 'Event ended' : 'Play closed',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          finalStandings
+              ? 'The event is over. These are the final standings.'
+              : 'The results freeze is in progress. Standings are provisional.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge,
+        ),
+        if (board.selfRank > 0) ...[
+          const SizedBox(height: 16),
+          Card(
+            color: theme.colorScheme.primaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'You finished #${board.selfRank} with '
+                '${board.selfPoints} pts',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 20),
+        _SectionHeader(
+          finalStandings ? 'Final standings' : 'Provisional standings',
+        ),
+        if (board.top.isEmpty)
+          Text('Standings will appear here.', style: theme.textTheme.bodyMedium)
+        else
+          for (final entry in board.top)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: CircleAvatar(radius: 16, child: Text('${entry.rank}')),
+                title: Text(entry.name),
+                trailing: Text(
+                  entry.points == null ? '—' : '${entry.points} pts',
+                ),
+              ),
+            ),
+      ],
     );
   }
 }
@@ -320,6 +487,10 @@ String _stateLabel(TaskState state) {
     TaskState.arrived => 'Arrived',
     TaskState.completed => 'Completed',
   };
+}
+
+bool _showsMap(String phase) {
+  return phase == 'live' || phase == 'rush' || phase == 'paused';
 }
 
 Future<void> _openRiddle(
