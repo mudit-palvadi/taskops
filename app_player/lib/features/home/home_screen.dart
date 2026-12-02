@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../domain/game_snapshot.dart';
 import 'home_cubit.dart';
@@ -36,6 +37,11 @@ class HomeScreen extends StatelessWidget {
             HomeError(:final message) => _ErrorBody(message: message),
             _ => const Center(child: CircularProgressIndicator()),
           },
+          floatingActionButton: FloatingActionButton(
+            tooltip: 'Map',
+            onPressed: () => context.push('/map'),
+            child: const Icon(Icons.map_outlined),
+          ),
         );
       },
     );
