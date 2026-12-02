@@ -2,15 +2,15 @@ import 'dart:async';
 
 import '../../domain/position_fix.dart';
 import '../../domain/position_report.dart';
+import 'location_service.dart';
 import 'position_batcher.dart';
 import 'position_repository.dart';
-import 'position_source.dart';
 
-/// Subscribes to the device location feed, batches fixes, reports them, and
+/// Subscribes to the shared location feed, batches fixes, reports them, and
 /// forwards the server's reveal/arrival result to the app.
 class LocationTracker {
   LocationTracker({
-    required this.source,
+    required this.service,
     required PositionRepository repository,
     required void Function(PositionReport report) onReported,
     this.onError,
@@ -25,13 +25,13 @@ class LocationTracker {
     );
   }
 
-  final PositionSource source;
+  final LocationService service;
   final void Function(Object error)? onError;
   late final PositionBatcher _batcher;
   StreamSubscription<PositionFix>? _subscription;
 
   void start() {
-    _subscription ??= source.watch().listen((fix) {
+    _subscription ??= service.fixes.listen((fix) {
       unawaited(
         _batcher.add(fix).catchError((Object error) {
           onError?.call(error);

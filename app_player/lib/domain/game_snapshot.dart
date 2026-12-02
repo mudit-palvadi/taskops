@@ -56,6 +56,7 @@ class ZoneView {
     required this.label,
     required this.blackedOut,
     required this.hasUnreadRiddle,
+    this.geom,
   });
 
   final String id;
@@ -64,6 +65,7 @@ class ZoneView {
   final String label;
   final bool blackedOut;
   final bool hasUnreadRiddle;
+  final Map<String, dynamic>? geom;
 
   factory ZoneView.fromJson(Map<String, dynamic> json) {
     return ZoneView(
@@ -73,6 +75,7 @@ class ZoneView {
       label: json['label'] as String? ?? '',
       blackedOut: json['state'] == 'blacked_out',
       hasUnreadRiddle: json['has_unread_riddle'] as bool? ?? false,
+      geom: (json['geom'] as Map?)?.cast<String, dynamic>(),
     );
   }
 }
@@ -166,6 +169,166 @@ class Leaderboard {
   }
 }
 
+class BlackoutView {
+  const BlackoutView({
+    required this.zoneIds,
+    required this.endsAt,
+    required this.reason,
+  });
+
+  final List<String> zoneIds;
+  final DateTime? endsAt;
+  final String? reason;
+
+  factory BlackoutView.fromJson(Map<String, dynamic> json) {
+    return BlackoutView(
+      zoneIds: ((json['zone_ids'] as List?) ?? [])
+          .map((id) => id as String)
+          .toList(),
+      endsAt: _date(json['ends_at']),
+      reason: json['reason'] as String?,
+    );
+  }
+}
+
+class MeltdownSiteView {
+  const MeltdownSiteView({
+    required this.id,
+    required this.label,
+    required this.state,
+    required this.lat,
+    required this.lng,
+  });
+
+  final String id;
+  final String label;
+  final String state;
+  final double? lat;
+  final double? lng;
+
+  factory MeltdownSiteView.fromJson(Map<String, dynamic> json) {
+    return MeltdownSiteView(
+      id: json['id'] as String,
+      label: json['label'] as String? ?? '',
+      state: json['state'] as String? ?? 'red',
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+    );
+  }
+}
+
+class MeltdownView {
+  const MeltdownView({
+    required this.id,
+    required this.state,
+    required this.expiresAt,
+    required this.penaltyPct,
+    required this.sites,
+  });
+
+  final String id;
+  final String state;
+  final DateTime? expiresAt;
+  final int? penaltyPct;
+  final List<MeltdownSiteView> sites;
+
+  factory MeltdownView.fromJson(Map<String, dynamic> json) {
+    return MeltdownView(
+      id: json['id'] as String,
+      state: json['state'] as String? ?? 'active',
+      expiresAt: _date(json['expires_at']),
+      penaltyPct: json['penalty_pct'] == null
+          ? null
+          : _int(json['penalty_pct']),
+      sites: ((json['sites'] as List?) ?? [])
+          .map(
+            (site) => MeltdownSiteView.fromJson(
+              (site as Map).cast<String, dynamic>(),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class LootboxView {
+  const LootboxView({
+    required this.id,
+    required this.status,
+    required this.lat,
+    required this.lng,
+  });
+
+  final String id;
+  final String status;
+  final double? lat;
+  final double? lng;
+
+  factory LootboxView.fromJson(Map<String, dynamic> json) {
+    return LootboxView(
+      id: json['id'] as String,
+      status: json['status'] as String? ?? 'available',
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+    );
+  }
+}
+
+class ShopItemView {
+  const ShopItemView({
+    required this.code,
+    required this.name,
+    required this.cost,
+  });
+
+  final String code;
+  final String name;
+  final int? cost;
+
+  factory ShopItemView.fromJson(Map<String, dynamic> json) {
+    return ShopItemView(
+      code: json['code'] as String,
+      name: json['name'] as String? ?? '',
+      cost: json['cost'] == null ? null : _int(json['cost']),
+    );
+  }
+}
+
+class OwnedItemView {
+  const OwnedItemView({required this.code, required this.qty});
+
+  final String code;
+  final int qty;
+
+  factory OwnedItemView.fromJson(Map<String, dynamic> json) {
+    return OwnedItemView(code: json['code'] as String, qty: _int(json['qty']));
+  }
+}
+
+class ShopView {
+  const ShopView({required this.items, required this.owned});
+
+  final List<ShopItemView> items;
+  final List<OwnedItemView> owned;
+
+  factory ShopView.fromJson(Map<String, dynamic> json) {
+    return ShopView(
+      items: ((json['items'] as List?) ?? [])
+          .map(
+            (item) =>
+                ShopItemView.fromJson((item as Map).cast<String, dynamic>()),
+          )
+          .toList(),
+      owned: ((json['owned'] as List?) ?? [])
+          .map(
+            (item) =>
+                OwnedItemView.fromJson((item as Map).cast<String, dynamic>()),
+          )
+          .toList(),
+    );
+  }
+}
+
 class GameSnapshot {
   const GameSnapshot({
     required this.event,
@@ -175,6 +338,10 @@ class GameSnapshot {
     required this.zones,
     required this.tasks,
     required this.leaderboard,
+    required this.blackouts,
+    required this.meltdown,
+    required this.lootboxes,
+    required this.shop,
     this.raw,
     this.stale = false,
   });
@@ -186,6 +353,10 @@ class GameSnapshot {
   final List<ZoneView> zones;
   final List<TaskView> tasks;
   final Leaderboard leaderboard;
+  final List<BlackoutView> blackouts;
+  final MeltdownView? meltdown;
+  final List<LootboxView> lootboxes;
+  final ShopView shop;
 
   /// The server JSON, kept so the last snapshot can be cached locally.
   final Map<String, dynamic>? raw;
@@ -202,6 +373,10 @@ class GameSnapshot {
       zones: zones,
       tasks: tasks,
       leaderboard: leaderboard,
+      blackouts: blackouts,
+      meltdown: meltdown,
+      lootboxes: lootboxes,
+      shop: shop,
       raw: raw,
       stale: stale ?? this.stale,
     );
@@ -235,6 +410,26 @@ class GameSnapshot {
           .toList(),
       leaderboard: Leaderboard.fromJson(
         (json['leaderboard'] as Map).cast<String, dynamic>(),
+      ),
+      blackouts: ((json['blackouts'] as List?) ?? [])
+          .map(
+            (entry) =>
+                BlackoutView.fromJson((entry as Map).cast<String, dynamic>()),
+          )
+          .toList(),
+      meltdown: json['meltdown'] == null
+          ? null
+          : MeltdownView.fromJson(
+              (json['meltdown'] as Map).cast<String, dynamic>(),
+            ),
+      lootboxes: ((json['lootboxes'] as List?) ?? [])
+          .map(
+            (entry) =>
+                LootboxView.fromJson((entry as Map).cast<String, dynamic>()),
+          )
+          .toList(),
+      shop: ShopView.fromJson(
+        (json['shop'] as Map?)?.cast<String, dynamic>() ?? const {},
       ),
       raw: json,
     );
