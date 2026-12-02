@@ -7,6 +7,8 @@
 
 ## Latest change
 
+**2026-12-02** — Added `rpc_report_positions` test-first and fixed the two player CI failures
+(missing format, unpinned Flutter).
 **2026-12-02** — Added `docs/PRIVACY_POLICY.md`, covering team and staff accounts, precise location,
 radar visibility, third-party providers, retention, and participant rights; linked it from the
 README docs table. The organiser name and privacy contact are placeholders pending confirmation.
@@ -16,13 +18,13 @@ README docs table. The organiser name and privacy contact are placeholders pendi
 - `app_player` has a login screen, auth cubit, repository, team header model, and an authenticated
   home shell. `flutter analyze` is clean and 2 widget tests pass.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
-- `.github/workflows/player.yml` runs format, analyze, test, and a debug APK build.
+- `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
+  APK build.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Nine migrations are applied remotely, latest `20261202040225_snapshot_riddles`.
-- `rpc_event_snapshot` and `rpc_zone_riddles` are live. Tested end to end with a temporary event and
-  team: the snapshot returns the team, zones, revealed riddle text, and a task with `lat/lng: null`
-  while far; moving the position inside the arrival radius flips the state to `arrived` and exposes
-  the coordinates. Test data was deleted afterwards.
+- Ten migrations are applied remotely, latest `20261202041503_report_positions`.
+- `rpc_event_snapshot`, `rpc_zone_riddles`, and `rpc_report_positions` are live.
+- Positions were built test-first (`supabase/tests/002_positions.sql`, 8 assertions): zone resolve,
+  reveal, position upsert, and arrival. The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
 - Docker is stopped after the environment restart. The local database and pgTAP are unavailable

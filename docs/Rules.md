@@ -70,6 +70,14 @@
 - Every migration that adds a table adds its RLS policies and its indexes.
 - No `SELECT *` in RPCs that return rows to a client; name the columns.
 
+## 7a. Test-driven development
+
+- Write the failing test first: `pgTAP` for every RPC or constraint, Dart tests for every cubit and
+  screen flow.
+- Watch it fail for the right reason, then implement, then watch it pass.
+- A task is not done until the test that failed first is green. Do not add a test after the
+  implementation just to raise coverage.
+
 ## 8. Docs
 
 - Update `Memory.md` after every change, including small ones. One dated latest-change line at the
