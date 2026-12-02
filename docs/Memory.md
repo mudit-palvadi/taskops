@@ -7,8 +7,8 @@
 
 ## Latest change
 
-**2026-12-02** — Added `rpc_report_positions` test-first and fixed the two player CI failures
-(missing format, unpinned Flutter).
+**2026-12-02** — `rpc_report_positions` is green test-first; the local stack now runs all 10
+migrations and 16 pgTAP assertions pass. Player CI is pinned and builds with a Gradle retry.
 **2026-12-02** — Added `docs/PRIVACY_POLICY.md`, covering team and staff accounts, precise location,
 radar visibility, third-party providers, retention, and participant rights; linked it from the
 README docs table. The organiser name and privacy contact are placeholders pending confirmation.
@@ -27,9 +27,9 @@ README docs table. The organiser name and privacy contact are placeholders pendi
   reveal, position upsert, and arrival. The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is stopped after the environment restart. The local database and pgTAP are unavailable
-  until `docker desktop start`; remote verification used the Supabase MCP.
-- No session, claim, or position RPC exists yet.
+- Docker is running. The local stack is migrated through all 10 migrations and `supabase test db`
+  passes 16 assertions across `001_schema.sql` and `002_positions.sql`.
+- No session or claim RPC exists yet.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
 ## Decisions and notes
