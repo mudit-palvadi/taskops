@@ -13,6 +13,7 @@ import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/home/snapshot_repository.dart';
+import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/map/map_screen.dart';
 import 'features/riddle/riddle_screen.dart';
 import 'ui/theme.dart';
@@ -51,6 +52,10 @@ class TaskOpsPlayerApp extends StatelessWidget {
         path: '/map',
         builder: (context, state) =>
             MapScreen(mode: state.uri.queryParameters['mode']),
+      ),
+      GoRoute(
+        path: '/leaderboard',
+        builder: (context, state) => const LeaderboardScreen(),
       ),
       GoRoute(
         path: '/riddle/:taskId',

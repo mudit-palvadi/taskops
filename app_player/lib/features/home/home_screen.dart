@@ -22,6 +22,11 @@ class HomeScreen extends StatelessWidget {
             actions: snapshot == null
                 ? null
                 : [
+                    IconButton(
+                      tooltip: 'Leaderboard',
+                      icon: const Icon(Icons.leaderboard_outlined),
+                      onPressed: () => context.push('/leaderboard'),
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(right: 16),
                       child: Center(
