@@ -16,6 +16,8 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
   `GoRouterState`. The reusable `ZoneSheet` is in `app_player/lib/features/home/zone_sheet.dart`.
 - **Volunteer web server side:** `rpc_claim_lookup` and `rpc_redeem_claim` are live and tested.
   The `admin-teams` Edge Function is at v3 (create team, reset password).
+- **Gate pass:** `rpc_gate_passed(task_id, elapsed_s)` is live; the gate mini-games can record
+  their result and `rpc_open_riddle` will accept the task.
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, and `rpc_admin_void_award` are documented in `split.md` §4.8.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
@@ -29,7 +31,6 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 | --- | --- | --- |
 | Mapbox package + token | A + B | B provides the public token; A adds `mapbox_maps_flutter` to `app_player/pubspec.yaml` and the Codemagic/`--dart-define` wiring. B must not edit `pubspec.yaml`. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over designs. Agree whether A hands them over or B designs and A approves. |
-| `rpc_gate_passed` | A | 3A.1; needed for 3B.5/3B.6. The gate engine and mini-games can start before it. |
 | Shop/items, imposter, meltdown | A + product | `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and meltdown RPCs are not implemented. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs. See `PRD.md` §8. |
 | B CI/deploy | B | `staff.yml`/`db.yml` are not in `.github/workflows`; the staff web deploy is not documented. |
@@ -41,8 +42,8 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
    available; `rpc_admin_positions` is B-owned.
 3. Map (1B.1/1B.2): position and snapshot layers are ready; wait for the Mapbox package/token and
    the seven-screen design handoff.
-4. Gates/lootboxes/radar: start the engines; integration waits for A's gate/shop RPCs and the open
-   product values.
+4. Gates/lootboxes/radar: gate integration is ready (`rpc_gate_passed`); lootboxes/radar still wait
+   for the reward/radar values and A's shop RPCs.
 
 ## Coordination
 

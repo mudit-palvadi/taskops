@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-03** — Gate pass RPC: `rpc_gate_passed(task_id, elapsed_s)` records the server-side
+unlock idempotently; the existing `rpc_open_riddle` guard now has its writer. 76 database
+assertions pass; Flutter is unchanged at 88 tests.
 **2026-12-03** — Admin read surface: `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
 `rpc_admin_standings`, and `rpc_admin_audit` are live, admin-guarded, and documented in
 `split.md` §4.8. The admin console can list events, teams, check-ins, standings, and audit rows.
@@ -135,8 +138,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Nineteen migrations are applied remotely, latest `20261202183213_admin_reads`.
-  The previous one is `20261202173311_phase_cron`.
+- Twenty migrations are applied remotely, latest `20261202183600_gate_passed`.
+  The previous one is `20261202183213_admin_reads`.
   The previous two are `20261202140405_zone_grid` and `20261202100802_admin_void`.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
@@ -161,12 +164,13 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
   clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
   (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), `008_phases.sql` covers
-  the scheduled phases (6 assertions), and `009_admin_reads.sql` covers the admin reads
-  (6 assertions). The snapshot still hides task coordinates until arrival.
+  the scheduled phases (6 assertions), `009_admin_reads.sql` covers the admin reads
+  (6 assertions), and `010_gate.sql` covers the gate pass (4 assertions). The snapshot still hides
+  task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 19 migrations and `supabase test db`
-  passes 72 assertions across `001`–`009`.
+- Docker is running. The local stack is migrated through all 20 migrations and `supabase test db`
+  passes 76 assertions across `001`–`010`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
