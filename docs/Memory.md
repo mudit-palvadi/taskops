@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — Leaderboard screen added: ranks, the team row highlighted, the top three masked
+in rush, a self row outside the top, and a 30 s pull refresh from the home action. 54 Flutter tests
+pass.
 **2026-12-02** — Realtime invalidation is wired: an outbox trigger broadcasts a sequence to the
 event/team topic, and the app subscribes after login, refreshes silently on events, and
 pauses/resumes with the app lifecycle. 45 Flutter tests and 40 database assertions pass.
@@ -34,8 +37,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Current state
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
-  a server clock, a `/map` route stub, and the riddle screen. `flutter analyze` is clean and
-  45 tests pass.
+  a server clock, a `/map` route stub, the riddle screen, and a leaderboard screen.
+  `flutter analyze` is clean and 54 tests pass.
+- The leaderboard is pull, not push: it refetches the snapshot when opened and every 30 s while
+  visible. Decay is already applied by `rpc_redeem_claim` on the summed active time.
 - Realtime invalidation: `SnapshotEvents` subscribes to `ev:{eventId}:team:{teamId}` after the
   first snapshot, reloads silently on `outbox` broadcasts, pauses on background, and catches up on
   resume. The broadcast payload is only `{seq}`; all game data stays behind the snapshot RPC.
