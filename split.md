@@ -177,12 +177,14 @@ an app check.
   "seq": 42,
   "server_time": "2026-12-01T14:05:00Z",
   "event": { "id": "uuid", "phase": "live", "starts_at": "...", "ends_at": "..." },
-  "team": { "id": "uuid", "name": "Team 7", "color": "#3FA9F5",
+  "team": { "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5",
             "points": 430, "energy": 120, "is_imposter": false, "shield_until": null },
-  "session": { "id": "uuid", "task_id": "uuid", "state": "active", "elapsed_seconds": 93 },
-  "paused_sessions": [ { "id": "uuid", "task_id": "uuid", "elapsed_seconds": 240 } ],
+  "session": { "session_id": "uuid", "task_id": "uuid", "state": "active", "elapsed_seconds": 93 },
+  "paused_sessions": [ { "session_id": "uuid", "task_id": "uuid",
+                         "state": "paused", "elapsed_seconds": 240 } ],
   "zones": [ { "id": "uuid", "q": 1, "r": 0, "label": "A3",
-               "state": "normal", "has_unread_riddle": true, "geom": { } } ],
+               "state": "normal", "has_unread_riddle": true,
+               "geom": { "type": "Polygon", "coordinates": [] } } ],
   "tasks": [ { "id": "uuid", "zone_id": "uuid", "state": "unlocked",
                "riddle_md": "...", "base_points": 100,
                "lat": null, "lng": null,
@@ -196,6 +198,18 @@ an app check.
                    "self": { "rank": 4, "points": 430 } }
 }
 ```
+
+When a meltdown is active, `meltdown` is:
+
+```json
+{ "id": "uuid", "state": "active", "expires_at": "...", "penalty_pct": 15,
+  "sites": [ { "id": "uuid", "label": "North", "state": "red",
+               "lat": 0.0, "lng": 0.0 } ] }
+```
+
+`zones[].geom` is a GeoJSON geometry. The player model exposes it as
+`ZoneView.geom`; `GameSnapshot` exposes `blackouts`, `meltdown`, `lootboxes`, `shop`, and
+`TeamHeader.shieldUntil`.
 
 **`rpc_report_positions(p_fixes)`**
 
@@ -353,6 +367,29 @@ Success returns `{ "team": { "id", "name", "login_name", "login_email", "color" 
 `{ "ok": true }` for reset. Errors are stable codes: `invalid_input`, `team_exists`,
 `auth_user_failed`, `team_insert_failed`, `team_not_found`, `password_update_failed`, `not_admin`.
 
+### 4.8 Admin RPC payloads (A)
+
+These mutating calls are implemented. The admin **read** RPCs for events, teams, check-ins, audit,
+and standings are still pending; B should not build those lists yet.
+
+```
+rpc_admin_set_phase(p_event_id uuid, p_phase event_phase, p_reason text default null)
+{ event_id, phase, previous, changed }
+
+rpc_admin_correct_points(p_team_id uuid, p_delta integer, p_reason text)
+{ team_id, delta, team_total }
+
+rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
+{ team_id, is_imposter, changed }
+
+rpc_admin_void_award(p_checkin_id uuid, p_reason text)
+{ checkin_id, team_id, delta, team_total, changed }
+```
+
+Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_found`,
+`checkin_not_found`, and `points_below_zero`. Phase corrections/voids are audited and broadcast on
+the team topic; phase changes publish to the public and every team topic.
+
 ## 5. Map interface
 
 The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
@@ -364,6 +401,10 @@ The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
 - **Meltdown mode:** derived from `snapshot.meltdown`; no call from A to B.
 - **Radar overlay:** derived from the active `radar_scans` result; no call from A to B.
 - **Position:** read from the core `LocationService` owned by A. B never starts its own GPS stream.
+  The map reads `LocationService.latest` for the current fix and may listen to
+  `LocationService.fixes` for updates; the tracker and map share the same feed.
+- **LocationService:** `Stream<PositionFix> fixes`, `PositionFix? latest`, `start()`, `stop()`,
+  `dispose()`. It is provided at the app root and starts after the location permission is granted.
 - **Lootbox markers:** rendered from `snapshot.lootboxes`; the claim bottom sheet is B's.
 
 ## 6. Participant app screens
@@ -374,8 +415,8 @@ P-14, P-18, P-19, P-23) to Dev B at Gate 0. Implementation owner is the last col
 | ID | Screen | Purpose | Owner |
 | --- | --- | --- | --- |
 | P-01 | Splash / bootstrap | restore session, clock sync, first snapshot | A |
-| P-02 | Join | join code, team name and colour preview | A |
-| P-03 | Permissions | location, camera, notifications rationale | A |
+| P-02 | Team login | team name and password, submit | wrong name or password; no email or join code | A |
+| P-03 | Permissions | location rationale for the player; camera only on B's scan surfaces | granted, denied, permanently denied with "open settings" | A |
 | P-04 | Home / riddle list | team header, riddles grouped by zone, paused sessions, FABs | A |
 | P-05 | Map | Mapbox basemap, zones, self, flags, lootboxes, blackouts | B |
 | P-06 | Zone sheet | riddles in a zone with locked/unlocked state | A |
@@ -454,6 +495,7 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | --- | --- | --- |
 | 2026-12-01 | Contract v1 frozen | A + B |
 | 2026-12-01 | Feature split adopted; DB shared; gates added; contract v2 frozen | A + B |
+| 2026-12-02 | Snapshot team/session field names aligned; map layers and `LocationService` typed; admin mutating payloads documented; run length 3–4 h | A |
 
 ## 11. When to delete this file
 

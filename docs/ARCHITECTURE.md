@@ -229,7 +229,7 @@ Two platform behaviours shape the design:
 ```mermaid
 flowchart LR
     Team["Team app<br/>Flutter Android"] -->|"RPC + Realtime"| SB["Supabase<br/>Postgres / Auth / Realtime"]
-    Vol["Volunteer app<br/>Flutter Android"] -->|RPC| SB
+    Vol["Volunteer web<br/>Flutter Web"] -->|RPC| SB
     Admin["Admin console<br/>Flutter Web"] -->|RPC| SB
     SB -->|trigger| EF["Edge Function<br/>FCM dispatch"]
     EF -->|"HTTP v1"| FCM["Firebase Cloud Messaging"]
@@ -658,6 +658,10 @@ markers, and the position puck are runtime GeoJSON sources and layers on top of 
 Radar markers live in a separate GeoJSON source added and removed at runtime, so no code path can
 leave another team on screen. Mapbox attribution and logo stay visible; the token is rotated after
 the event and usage is monitored (§9.5).
+
+The map reads the app-scoped `LocationService` (`fixes` stream and `latest` fix); it never opens its
+own GPS stream. `snapshot.zones[].geom` supplies the zone GeoJSON, and
+`snapshot.blackouts`/`meltdown`/`lootboxes` supply the dynamic layers.
 
 ### 7.5 Map state machine
 
