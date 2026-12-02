@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:player/core/cache/snapshot_cache.dart';
 import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_cubit.dart';
 import 'package:player/features/auth/auth_repository.dart';
@@ -38,10 +39,26 @@ class _FakeAuthRepository implements AuthRepository {
   }
 }
 
+class _FakeCache implements SnapshotCache {
+  int clears = 0;
+
+  @override
+  Future<Map<String, dynamic>?> read() async => null;
+
+  @override
+  Future<void> write(Map<String, dynamic> data) async {}
+
+  @override
+  Future<void> clear() async {
+    clears += 1;
+  }
+}
+
 void main() {
   testWidgets('sign out returns to the login route', (tester) async {
     final repository = _FakeAuthRepository();
     final cubit = AuthCubit(repository);
+    final cache = _FakeCache();
     final router = GoRouter(
       initialLocation: '/settings',
       routes: [
@@ -57,9 +74,15 @@ void main() {
     );
 
     await tester.pumpWidget(
-      BlocProvider<AuthCubit>.value(
-        value: cubit,
-        child: MaterialApp.router(theme: buildAppTheme(), routerConfig: router),
+      RepositoryProvider<SnapshotCache>.value(
+        value: cache,
+        child: BlocProvider<AuthCubit>.value(
+          value: cubit,
+          child: MaterialApp.router(
+            theme: buildAppTheme(),
+            routerConfig: router,
+          ),
+        ),
       ),
     );
 
@@ -68,6 +91,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.signOuts, 1);
+    expect(cache.clears, 1);
     expect(find.text('login'), findsOneWidget);
   });
 }

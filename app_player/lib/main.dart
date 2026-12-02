@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/cache/snapshot_cache.dart';
 import 'core/clock/clock_repository.dart';
 import 'core/clock/server_clock.dart';
 import 'core/position/arrival_events.dart';
 import 'core/position/geolocator_position_source.dart';
 import 'core/position/location_permissions.dart';
+import 'core/position/location_service.dart';
 import 'core/position/position_repository.dart';
 import 'core/position/position_source.dart';
 import 'core/realtime/snapshot_events.dart';
@@ -14,6 +18,7 @@ import 'core/supabase_bootstrap.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/home/caching_snapshot_repository.dart';
 import 'features/home/snapshot_repository.dart';
 import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/map/map_screen.dart';
@@ -40,6 +45,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
     this.snapshotEvents,
     this.riddleRepository,
     this.locationPermissions,
+    this.snapshotCache,
   });
 
   /// Injected by tests. Production uses the Supabase implementations.
@@ -52,6 +58,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
   final SnapshotEvents? snapshotEvents;
   final RiddleRepository? riddleRepository;
   final LocationPermissions? locationPermissions;
+  final SnapshotCache? snapshotCache;
 
   @override
   State<TaskOpsPlayerApp> createState() => _TaskOpsPlayerAppState();
@@ -59,6 +66,12 @@ class TaskOpsPlayerApp extends StatefulWidget {
 
 class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
   // One router per app instance, so tests and a restart start at the root.
+  late final PositionSource _positionSource =
+      widget.positionSource ?? GeolocatorPositionSource();
+  late final LocationService _locationService = SharedLocationService(
+    _positionSource,
+  );
+
   late final GoRouter _router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (context, state) => const AuthGate()),
@@ -97,6 +110,12 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
   );
 
   @override
+  void dispose() {
+    unawaited(_locationService.dispose());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final hasInjectedRepository =
         widget.authRepository != null ||
@@ -113,8 +132,10 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     }
 
     final auth = widget.authRepository ?? SupabaseAuthRepository();
-    final snapshot = widget.snapshotRepository ?? SupabaseSnapshotRepository();
-    final source = widget.positionSource ?? GeolocatorPositionSource();
+    final cache = widget.snapshotCache ?? PreferencesSnapshotCache();
+    final snapshot =
+        widget.snapshotRepository ??
+        CachingSnapshotRepository(SupabaseSnapshotRepository(), cache);
     final positions = widget.positionRepository ?? SupabasePositionRepository();
     final clock = widget.serverClock ?? ServerClock();
     final clockRepo = widget.clockRepository ?? SupabaseClockRepository();
@@ -126,7 +147,8 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
       providers: [
         RepositoryProvider<AuthRepository>.value(value: auth),
         RepositoryProvider<SnapshotRepository>.value(value: snapshot),
-        RepositoryProvider<PositionSource>.value(value: source),
+        RepositoryProvider<SnapshotCache>.value(value: cache),
+        RepositoryProvider<LocationService>.value(value: _locationService),
         RepositoryProvider<PositionRepository>.value(value: positions),
         RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
         RepositoryProvider<ServerClock>.value(value: clock),

@@ -7,9 +7,10 @@ import '../../core/clock/clock_repository.dart';
 import '../../core/clock/server_clock.dart';
 import '../../core/position/arrival_events.dart';
 import '../../core/position/location_permissions.dart';
+import '../../core/position/location_service.dart';
 import '../../core/position/location_tracker.dart';
 import '../../core/position/position_repository.dart';
-import '../../core/position/position_source.dart';
+
 import '../../core/realtime/snapshot_events.dart';
 import '../permissions/location_permission_screen.dart';
 import 'home_cubit.dart';
@@ -29,6 +30,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     with WidgetsBindingObserver {
   late final HomeCubit _home;
   late final LocationTracker _tracker;
+  late final LocationService _location;
   late final ServerClock _clock;
   late final SnapshotEvents _events;
   late final ArrivalEvents _arrivals;
@@ -58,8 +60,9 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     _homeSubscription = _home.stream.listen(_onHomeState);
     unawaited(_home.load());
 
+    _location = context.read<LocationService>();
     _tracker = LocationTracker(
-      source: context.read<PositionSource>(),
+      service: _location,
       repository: context.read<PositionRepository>(),
       onReported: (report) {
         if (!mounted) return;
@@ -110,6 +113,8 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     setState(() => _access = access);
     if (access == LocationAccess.granted) {
       unawaited(_startTracker());
+    } else {
+      unawaited(_location.stop());
     }
   }
 
@@ -122,6 +127,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
       return;
     }
     _tracker.start();
+    _location.start();
   }
 
   void _onHomeState(HomeState state) {
@@ -186,6 +192,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     unawaited(_eventSubscription?.cancel());
     unawaited(_events.pause());
     unawaited(_tracker.stop().catchError((Object _) {}));
+    unawaited(_location.stop());
     _home.close();
     super.dispose();
   }

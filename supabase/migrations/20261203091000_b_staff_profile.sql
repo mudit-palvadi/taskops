@@ -1,4 +1,4 @@
--- 0018 — staff profile for the web auth gate
+-- 0022 — staff profile for the web auth gate
 -- Returns the caller's active staff row and station. The staff and station
 -- tables stay RLS-denied; the app reads them only through this RPC.
 

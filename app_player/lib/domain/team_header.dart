@@ -6,6 +6,7 @@ class TeamHeader {
     required this.points,
     required this.energy,
     required this.isImposter,
+    this.shieldUntil,
   });
 
   final String id;
@@ -14,6 +15,7 @@ class TeamHeader {
   final int points;
   final int energy;
   final bool isImposter;
+  final DateTime? shieldUntil;
 
   factory TeamHeader.fromJson(Map<String, dynamic> json) {
     return TeamHeader(
@@ -23,6 +25,12 @@ class TeamHeader {
       points: (json['points'] as num).toInt(),
       energy: (json['energy'] as num).toInt(),
       isImposter: json['is_imposter'] as bool? ?? false,
+      shieldUntil: _date(json['shield_until']),
     );
   }
+}
+
+DateTime? _date(Object? value) {
+  if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
+  return null;
 }

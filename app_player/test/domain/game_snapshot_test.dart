@@ -19,6 +19,71 @@ void main() {
     expect(snapshot.taskById('t2')?.gateRequired, isTrue);
     expect(snapshot.taskById('t1')?.lat, 12.9716);
     expect(snapshot.leaderboard.selfRank, 1);
+    expect(snapshot.raw, isNotNull);
+    expect(snapshot.stale, isFalse);
+    expect(snapshot.zoneById('z1')?.geom, isNotNull);
+    expect(snapshot.blackouts, isEmpty);
+    expect(snapshot.meltdown, isNull);
+    expect(snapshot.lootboxes, isEmpty);
+    expect(snapshot.shop.items, isEmpty);
+    expect(snapshot.team.shieldUntil, isNull);
+  });
+
+  test('parses the map layers, shop, and shield', () {
+    final json = snapshotJson();
+    (json['team'] as Map)['shield_until'] = '2026-12-02T10:00:00Z';
+    (json['zones'] as List)[0]['geom'] = {'type': 'Polygon', 'coordinates': []};
+    json['blackouts'] = [
+      {
+        'zone_ids': ['z1'],
+        'ends_at': '2026-12-02T10:00:00Z',
+        'reason': 'rotation',
+      },
+    ];
+    json['meltdown'] = {
+      'id': 'm1',
+      'state': 'active',
+      'expires_at': '2026-12-02T10:08:00Z',
+      'penalty_pct': 15,
+      'sites': [
+        {'id': 's1', 'label': 'North', 'state': 'red', 'lat': 1.5, 'lng': 2.5},
+      ],
+    };
+    json['lootboxes'] = [
+      {'id': 'l1', 'status': 'available', 'lat': 1.6, 'lng': 2.6},
+    ];
+    json['shop'] = {
+      'items': [
+        {'code': 'radar', 'name': 'Radar', 'cost': null},
+      ],
+      'owned': [
+        {'code': 'shield', 'qty': 1},
+      ],
+    };
+
+    final snapshot = GameSnapshot.fromJson(json);
+
+    expect(snapshot.team.shieldUntil, DateTime.utc(2026, 12, 2, 10));
+    expect(snapshot.zoneById('z1')?.geom?['type'], 'Polygon');
+    expect(snapshot.blackouts.single.zoneIds, ['z1']);
+    expect(snapshot.meltdown?.penaltyPct, 15);
+    expect(snapshot.meltdown?.sites.single.label, 'North');
+    expect(snapshot.lootboxes.single.status, 'available');
+    expect(snapshot.lootboxes.single.lat, 1.6);
+    expect(snapshot.shop.items.single.code, 'radar');
+    expect(snapshot.shop.items.single.cost, isNull);
+    expect(snapshot.shop.owned.single.qty, 1);
+  });
+
+  test('a cached snapshot can be marked stale', () {
+    final snapshot = GameSnapshot.fromJson(snapshotJson());
+
+    final stale = snapshot.copyWith(stale: true);
+
+    expect(stale.stale, isTrue);
+    expect(stale.raw, isNotNull);
+    expect(stale.team.name, snapshot.team.name);
+    expect(stale.tasks.length, snapshot.tasks.length);
   });
 
   test('masks leaderboard points when the server sends null', () {

@@ -26,7 +26,7 @@ begin
     'Campus Demo (placeholders)',
     'live',
     now(),
-    now() + interval '4 hours',
+    null,
     'Asia/Kolkata',
     extensions.crypt('taskops', extensions.gen_salt('bf'))
   )

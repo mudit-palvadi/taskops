@@ -7,6 +7,7 @@ import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/clock/server_clock.dart';
 import 'package:player/core/position/arrival_events.dart';
 import 'package:player/core/position/location_permissions.dart';
+import 'package:player/core/position/location_service.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/core/realtime/snapshot_events.dart';
@@ -114,10 +115,12 @@ Widget _home({
   required LocationPermissions permissions,
   required ServerClock clock,
 }) {
+  final service = SharedLocationService(source);
+
   return MultiRepositoryProvider(
     providers: [
       RepositoryProvider<SnapshotRepository>.value(value: snapshots),
-      RepositoryProvider<PositionSource>.value(value: source),
+      RepositoryProvider<LocationService>.value(value: service),
       RepositoryProvider<PositionRepository>.value(value: positions),
       RepositoryProvider<ArrivalEvents>.value(value: arrivals),
       RepositoryProvider<LocationPermissions>.value(value: permissions),

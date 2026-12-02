@@ -73,7 +73,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
 | Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_staff_me`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
@@ -185,12 +185,14 @@ an app check.
   "seq": 42,
   "server_time": "2026-12-01T14:05:00Z",
   "event": { "id": "uuid", "phase": "live", "starts_at": "...", "ends_at": "..." },
-  "team": { "id": "uuid", "name": "Team 7", "color": "#3FA9F5",
+  "team": { "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5",
             "points": 430, "energy": 120, "is_imposter": false, "shield_until": null },
-  "session": { "id": "uuid", "task_id": "uuid", "state": "active", "elapsed_seconds": 93 },
-  "paused_sessions": [ { "id": "uuid", "task_id": "uuid", "elapsed_seconds": 240 } ],
+  "session": { "session_id": "uuid", "task_id": "uuid", "state": "active", "elapsed_seconds": 93 },
+  "paused_sessions": [ { "session_id": "uuid", "task_id": "uuid",
+                         "state": "paused", "elapsed_seconds": 240 } ],
   "zones": [ { "id": "uuid", "q": 1, "r": 0, "label": "A3",
-               "state": "normal", "has_unread_riddle": true, "geom": { } } ],
+               "state": "normal", "has_unread_riddle": true,
+               "geom": { "type": "Polygon", "coordinates": [] } } ],
   "tasks": [ { "id": "uuid", "zone_id": "uuid", "state": "unlocked",
                "riddle_md": "...", "base_points": 100,
                "lat": null, "lng": null,
@@ -204,6 +206,18 @@ an app check.
                    "self": { "rank": 4, "points": 430 } }
 }
 ```
+
+When a meltdown is active, `meltdown` is:
+
+```json
+{ "id": "uuid", "state": "active", "expires_at": "...", "penalty_pct": 15,
+  "sites": [ { "id": "uuid", "label": "North", "state": "red",
+               "lat": 0.0, "lng": 0.0 } ] }
+```
+
+`zones[].geom` is a GeoJSON geometry. The player model exposes it as
+`ZoneView.geom`; `GameSnapshot` exposes `blackouts`, `meltdown`, `lootboxes`, `shop`, and
+`TeamHeader.shieldUntil`.
 
 **`rpc_report_positions(p_fixes)`**
 
@@ -361,7 +375,48 @@ Success returns `{ "team": { "id", "name", "login_name", "login_email", "color" 
 `{ "ok": true }` for reset. Errors are stable codes: `invalid_input`, `team_exists`,
 `auth_user_failed`, `team_insert_failed`, `team_not_found`, `password_update_failed`, `not_admin`.
 
-### 4.8 Staff passcode (additive)
+### 4.8 Admin RPC payloads (A)
+
+These mutating calls are implemented. The admin **read** calls below are also implemented; they are
+not audited (they are polls).
+
+```
+rpc_admin_set_phase(p_event_id uuid, p_phase event_phase, p_reason text default null)
+{ event_id, phase, previous, changed }
+
+rpc_admin_correct_points(p_team_id uuid, p_delta integer, p_reason text)
+{ team_id, delta, team_total }
+
+rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
+{ team_id, is_imposter, changed }
+
+rpc_admin_void_award(p_checkin_id uuid, p_reason text)
+{ checkin_id, team_id, delta, team_total, changed }
+
+rpc_admin_events()
+[ { id, name, phase, starts_at, ends_at, timezone, campus_bbox } ]
+
+rpc_admin_teams(p_event_id uuid)
+[ { id, event_id, name, color, points, energy, is_imposter, shield_until,
+    login_name, created_at } ]
+
+rpc_admin_checkins(p_event_id uuid)
+[ { id, team_id, team_name, task_id, riddle_md, station_id, station_name,
+    elapsed_seconds, quality, volunteer_points, base_awarded, time_mult,
+    rush_mult, total, created_at, voided } ]
+
+rpc_admin_standings(p_event_id uuid)
+[ { rank, team_id, name, color, points, energy, is_imposter } ]
+
+rpc_admin_audit(p_limit integer default 100)
+[ { id, actor_uid, action, payload, created_at } ]
+```
+
+Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_found`,
+`checkin_not_found`, `points_below_zero`, and `invalid_limit`. Phase corrections/voids are audited
+and broadcast on the team topic; phase changes publish to the public and every team topic.
+
+### 4.9 Staff passcode (additive)
 
 `rpc_staff_passcode()` — active staff only. Returns the caller's **own personal** rotating
 passcode. The code never appears in `rpc_event_snapshot`, and an admin cannot read another
@@ -378,7 +433,7 @@ volunteer's code.
 volunteer code is rejected outside that volunteer's station; an admin code works at any station.
 The pause is audited. Grace and format are open in `PRD.md` §8.
 
-### 4.9 Staff provisioning
+### 4.10 Staff provisioning
 
 Volunteer accounts are admin-created. `admin-staff` is an Edge Function that verifies the admin JWT
 before using `service_role`; `admin-teams` covers teams only. Owner: **Dev B** (approved by A + B).
@@ -386,7 +441,7 @@ Actions: `create_volunteer` (returns a one-time password), `reset_volunteer_pass
 new one), `bulk_create_volunteers`, `assign_station`, `deactivate_volunteer`. A volunteer belongs to
 one station; a station can have several volunteers.
 
-### 4.10 Staff profile (additive)
+### 4.11 Staff profile (additive)
 
 `rpc_staff_me()` — authenticated staff. Returns the caller's active staff row and station; the
 staff and station tables stay RLS-denied.
@@ -411,6 +466,10 @@ The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
 - **Meltdown mode:** derived from `snapshot.meltdown`; no call from A to B.
 - **Radar overlay:** derived from the active `radar_scans` result; no call from A to B.
 - **Position:** read from the core `LocationService` owned by A. B never starts its own GPS stream.
+  The map reads `LocationService.latest` for the current fix and may listen to
+  `LocationService.fixes` for updates; the tracker and map share the same feed.
+- **LocationService:** `Stream<PositionFix> fixes`, `PositionFix? latest`, `start()`, `stop()`,
+  `dispose()`. It is provided at the app root and starts after the location permission is granted.
 - **Lootbox markers:** rendered from `snapshot.lootboxes`; the claim bottom sheet is B's.
 
 ## 6. Participant app screens
@@ -421,8 +480,8 @@ P-14, P-18, P-19, P-23) to Dev B at Gate 0. Implementation owner is the last col
 | ID | Screen | Purpose | Owner |
 | --- | --- | --- | --- |
 | P-01 | Splash / bootstrap | restore session, clock sync, first snapshot | A |
-| P-02 | Join | join code, team name and colour preview | A |
-| P-03 | Permissions | location, camera, notifications rationale | A |
+| P-02 | Team login | team name and password, submit | wrong name or password; no email or join code | A |
+| P-03 | Permissions | location rationale for the player; camera only on B's scan surfaces | granted, denied, permanently denied with "open settings" | A |
 | P-04 | Home / riddle list | team header, riddles grouped by zone, paused sessions, FABs | A |
 | P-05 | Map | Mapbox basemap, zones, self, flags, lootboxes, blackouts | B |
 | P-06 | Zone sheet | riddles in a zone with locked/unlocked state | A |
@@ -502,6 +561,7 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-01 | Contract v1 frozen | A + B |
 | 2026-12-01 | Feature split adopted; DB shared; gates added; contract v2 frozen | A + B |
 | 2026-12-02 | Staff decisions approved: per-volunteer rotating passcode, station-scoped volunteer code, admin code any station, pause audit, one station per volunteer, many volunteers per station, admin creates/assigns/deactivates, typed claim fallback; `rpc_staff_passcode` + `rpc_admin_rotate_passcode` added to A; `admin-staff` to B | A + B |
+| 2026-12-02 | Snapshot team/session field names aligned; map layers and `LocationService` typed; admin mutating payloads documented; run length 3–4 h | A |
 | 2026-12-03 | `rpc_staff_me` added to B for the auth gate: active staff row, role, display name, and station; `not_staff` for inactive or team accounts | A + B |
 | 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
 

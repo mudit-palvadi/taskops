@@ -1,4 +1,4 @@
--- 0019 — volunteer station invariant (A-owned table, authored by B for review)
+-- 0021 — volunteer station invariant (A-owned table, authored by B for review)
 -- Every volunteer must belong to a station. Without this, a NULL station makes
 -- the `task.station_id <> staff.station_id` guards evaluate to NULL and fail
 -- open, letting an unassigned volunteer look up or redeem any claim.
