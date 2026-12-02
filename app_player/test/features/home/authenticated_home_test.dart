@@ -7,6 +7,7 @@ import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/clock/server_clock.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
+import 'package:player/core/realtime/snapshot_events.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/position_fix.dart';
 import 'package:player/domain/position_report.dart';
@@ -53,25 +54,66 @@ class _FakePositionRepository implements PositionRepository {
   }
 }
 
+class _FakeSnapshotEvents implements SnapshotEvents {
+  final controller = StreamController<void>.broadcast();
+  String? eventId;
+  String? teamId;
+  int pauses = 0;
+  int resumes = 0;
+
+  @override
+  Stream<void> watch({required String eventId, required String teamId}) {
+    this.eventId = eventId;
+    this.teamId = teamId;
+    return controller.stream;
+  }
+
+  @override
+  Future<void> pause() async {
+    pauses += 1;
+  }
+
+  @override
+  Future<void> resume() async {
+    resumes += 1;
+  }
+}
+
+Widget _home({
+  required _FakeSnapshotRepository snapshots,
+  required _FakeSource source,
+  required _FakePositionRepository positions,
+  required _FakeSnapshotEvents events,
+  required ServerClock clock,
+}) {
+  return MultiRepositoryProvider(
+    providers: [
+      RepositoryProvider<SnapshotRepository>.value(value: snapshots),
+      RepositoryProvider<PositionSource>.value(value: source),
+      RepositoryProvider<PositionRepository>.value(value: positions),
+      RepositoryProvider<ServerClock>.value(value: clock),
+      RepositoryProvider<ClockRepository>.value(value: _FakeClockRepository()),
+      RepositoryProvider<SnapshotEvents>.value(value: events),
+    ],
+    child: const MaterialApp(home: AuthenticatedHome()),
+  );
+}
+
 void main() {
   testWidgets('a reveal report reloads the snapshot', (tester) async {
     final snapshots = _FakeSnapshotRepository();
     final source = _FakeSource();
     final positions = _FakePositionRepository();
+    final events = _FakeSnapshotEvents();
     final clock = ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8));
 
     await tester.pumpWidget(
-      MultiRepositoryProvider(
-        providers: [
-          RepositoryProvider<SnapshotRepository>.value(value: snapshots),
-          RepositoryProvider<PositionSource>.value(value: source),
-          RepositoryProvider<PositionRepository>.value(value: positions),
-          RepositoryProvider<ServerClock>.value(value: clock),
-          RepositoryProvider<ClockRepository>.value(
-            value: _FakeClockRepository(),
-          ),
-        ],
-        child: const MaterialApp(home: AuthenticatedHome()),
+      _home(
+        snapshots: snapshots,
+        source: source,
+        positions: positions,
+        events: events,
+        clock: clock,
       ),
     );
     await tester.pumpAndSettle();
@@ -95,5 +137,69 @@ void main() {
     expect(snapshots.fetches, 2);
 
     await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('watches the event team topic and refreshes on an event', (
+    tester,
+  ) async {
+    final snapshots = _FakeSnapshotRepository();
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: snapshots,
+        source: source,
+        positions: _FakePositionRepository(),
+        events: events,
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(events.eventId, 'e1');
+    expect(events.teamId, 'team1');
+    expect(snapshots.fetches, 1);
+
+    events.controller.add(null);
+    await tester.pumpAndSettle();
+
+    expect(snapshots.fetches, 2);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('backgrounding pauses realtime and resuming catches up', (
+    tester,
+  ) async {
+    final snapshots = _FakeSnapshotRepository();
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: snapshots,
+        source: source,
+        positions: _FakePositionRepository(),
+        events: events,
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(snapshots.fetches, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(events.pauses, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(events.resumes, 1);
+    expect(snapshots.fetches, 2);
+
+    await source.controller.close();
+    await events.controller.close();
   });
 }
