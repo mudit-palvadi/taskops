@@ -42,7 +42,7 @@ stations, open shared lootboxes, and deploy sabotages against each other.
 | Network | every device on its own strong cellular data; campus wifi is not assumed |
 | Grid size | **not yet confirmed** |
 | Run length | **not yet confirmed** |
-| Number of riddles | **not yet confirmed** (it determines staffing) |
+| Number of riddles | 12–15 (may change; staff = 3×) |
 
 Every capacity limit on the chosen platform is far above this load. The architecture is therefore
 optimized for **correctness and operability**, not throughput.

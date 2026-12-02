@@ -39,9 +39,9 @@ A's schema, RPC stubs, shell, and position service.
 | [ ] 0.8b | Realtime invalidation pipeline | A | 0.8a |
 | [ ] 0.9 | PostGIS grid generation, zones, tasks, stations seed | A | 0.5 |
 | [x] 0.10 | Position report, zone resolve, arrival detection | A | 0.5a |
-| 0.11 | Player shell: clock sync, session bootstrap, error states | A | 0.1, 0.6 |
-| 0.12 | Core `LocationService` and outbound queue | A | 0.10, 0.11 |
-| 0.13 | `/map` route stub and `/map?mode=zone_pick` interface | A | 0.11 |
+| [x] 0.11 | Player shell: clock sync, session bootstrap, error states | A | 0.1, 0.6 |
+| [x] 0.12 | Core `LocationService` and outbound queue | A | 0.10, 0.11 |
+| [x] 0.13 | `/map` route stub and `/map?mode=zone_pick` interface | A | 0.11 |
 | 0.14 | **Gate 0:** fixtures match the contract, interfaces exist, B screen designs handed over | A + B | all above |
 
 **Exit:** the player app runs end-to-end on fixtures; Dev B is unblocked.

@@ -32,7 +32,7 @@ The product is three surfaces over one server-authoritative game state:
 | Campus wifi | not assumed, not required |
 | Grid size | **open** (§8) |
 | Run length | **open** (§8) |
-| Number of riddles | **open** (§8) |
+| Number of riddles | 12–15 (may change) |
 
 ## 3. Player surface
 
@@ -239,6 +239,7 @@ install.
 | Teams per run | 12–15 | product |
 | Devices per team | 1 | product |
 | Staff | 3 × riddles | product |
+| Riddles per run | 12–15 (may change) | product |
 | Zone block size | 1–3 zones | product |
 | Zone block duration | 5–10 minutes | product |
 | Rotating blackout interval | every 20 minutes | spec |
@@ -269,7 +270,7 @@ install.
 These are undecided. No value is assumed anywhere in the docs or code. The owner is this section.
 
 1. **Grid size** — number of hex zones, or hex edge length.
-2. **Number of riddles** — also sets staffing (3×) and station count.
+2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it.
 3. **Run length and heat structure** — one run, or heats as separate events.
 4. **Decay basis** — does the 10%-per-5-minutes schedule run on the summed active time?
 5. **Rush ordering** — before or after the 50% floor clamp.

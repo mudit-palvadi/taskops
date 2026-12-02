@@ -7,6 +7,8 @@
 
 ## Latest change
 
+**2026-12-02** — Server clock and the `/map` route stub are in: RPC `rpc_server_time`, offset
+model, home map button, and the route. 23 Flutter tests and 37 database assertions pass.
 **2026-12-02** — Location tracking is wired: `GeolocatorPositionSource`, Android foreground
 permissions, the tracker starts after login, and a reveal/arrival report reloads the snapshot.
 20 Flutter tests pass.
@@ -23,8 +25,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Current state
 
-- `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, and a riddle-list home.
-  `flutter analyze` is clean and 20 tests pass.
+- `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
+  a server clock, and a `/map` route stub. `flutter analyze` is clean and 23 tests pass.
 - The location tracker starts after login from `GeolocatorPositionSource` (high accuracy, 10 m
   distance filter — provisional until the PRD position interval is confirmed). Android foreground
   location permissions are declared. A reveal or arrival reloads the snapshot.
@@ -32,17 +34,16 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Eleven migrations are applied remotely, latest `20261202043418_sessions_claims`.
-- `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`, `rpc_open_riddle`,
-  `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_claim_lookup`, and
-  `rpc_redeem_claim` are live.
-- Positions were built test-first (`002_positions.sql`, 8 assertions). Sessions and claims are
-  covered by `003_sessions.sql` (19 assertions). The snapshot still hides task coordinates until
-  arrival.
+- Twelve migrations are applied remotely, latest `20261202054059_server_time`.
+- `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
+  `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
+  `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
+- Sessions and claims are covered by `003_sessions.sql` (19 assertions); `004_time.sql` covers the
+  clock. The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 11 migrations and `supabase test db`
-  passes 35 assertions across `001`, `002`, and `003`.
+- Docker is running. The local stack is migrated through all 12 migrations and `supabase test db`
+  passes 37 assertions across `001`–`004`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
@@ -50,6 +51,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - Player application id is `app.xynix.taskops`; the Kotlin package path moved to
   `app/xynix/taskops`. The volunteer surface is a web app, not Android.
+- Riddle count is **12–15** (may change); staffing is 3× that. Run length is still open.
 - **Team identity:** the admin registers each team with its name and password. The app resolves the
   name through `rpc_team_login_name` to a synthetic email, signs in with `signInWithPassword`, then
   reads the header with `rpc_team_me`. Anonymous auth and join codes are no longer used. One device

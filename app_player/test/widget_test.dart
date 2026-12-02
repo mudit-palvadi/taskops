@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/domain/game_snapshot.dart';
@@ -64,6 +65,11 @@ class FakePositionRepository implements PositionRepository {
   }
 }
 
+class FakeClockRepository implements ClockRepository {
+  @override
+  Future<DateTime> serverTime() async => DateTime.utc(2026, 12, 2, 9);
+}
+
 void main() {
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
@@ -72,6 +78,7 @@ void main() {
         snapshotRepository: FakeSnapshotRepository(),
         positionSource: EmptyPositionSource(),
         positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
       ),
     );
 
@@ -94,6 +101,7 @@ void main() {
         snapshotRepository: FakeSnapshotRepository(),
         positionSource: EmptyPositionSource(),
         positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
       ),
     );
 
