@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:player/core/position/position_repository.dart';
+import 'package:player/core/position/position_source.dart';
 import 'package:player/domain/game_snapshot.dart';
+import 'package:player/domain/position_fix.dart';
+import 'package:player/domain/position_report.dart';
 import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_repository.dart';
 import 'package:player/features/home/snapshot_repository.dart';
@@ -42,12 +46,32 @@ class FakeSnapshotRepository implements SnapshotRepository {
   Future<GameSnapshot> fetch() async => buildSnapshot();
 }
 
+class EmptyPositionSource implements PositionSource {
+  @override
+  Stream<PositionFix> watch() => const Stream.empty();
+}
+
+class FakePositionRepository implements PositionRepository {
+  @override
+  Future<PositionReport> report(List<PositionFix> fixes) async {
+    return PositionReport(
+      accepted: fixes.length,
+      zoneId: null,
+      unlockedTaskIds: const [],
+      arrivedTaskIds: const [],
+      sessionElapsedSeconds: null,
+    );
+  }
+}
+
 void main() {
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
       TaskOpsPlayerApp(
         authRepository: FakeAuthRepository(),
         snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
       ),
     );
 
@@ -68,6 +92,8 @@ void main() {
       TaskOpsPlayerApp(
         authRepository: FakeAuthRepository(fail: true),
         snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
       ),
     );
 

@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — Location tracking is wired: `GeolocatorPositionSource`, Android foreground
+permissions, the tracker starts after login, and a reveal/arrival report reloads the snapshot.
+20 Flutter tests pass.
 **2026-12-02** — Location pipeline added: position batcher, tracker, and Supabase reporter with
 8 new tests. Not wired into the app yet; the geolocator source is next.
 **2026-12-02** — The participant app now loads the snapshot: home shows the team, the active
@@ -21,9 +24,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Current state
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, and a riddle-list home.
-  `flutter analyze` is clean and 17 tests pass.
-- `app_player` also has the position batcher, location tracker, and Supabase reporter. The tracker
-  is not started by the app yet.
+  `flutter analyze` is clean and 20 tests pass.
+- The location tracker starts after login from `GeolocatorPositionSource` (high accuracy, 10 m
+  distance filter — provisional until the PRD position interval is confirmed). Android foreground
+  location permissions are declared. A reveal or arrival reloads the snapshot.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.

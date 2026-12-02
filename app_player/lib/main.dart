@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/position/geolocator_position_source.dart';
+import 'core/position/position_repository.dart';
+import 'core/position/position_source.dart';
 import 'core/supabase_bootstrap.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
@@ -20,11 +23,15 @@ class TaskOpsPlayerApp extends StatelessWidget {
     super.key,
     this.authRepository,
     this.snapshotRepository,
+    this.positionSource,
+    this.positionRepository,
   });
 
   /// Injected by tests. Production uses the Supabase implementations.
   final AuthRepository? authRepository;
   final SnapshotRepository? snapshotRepository;
+  final PositionSource? positionSource;
+  final PositionRepository? positionRepository;
 
   static final GoRouter _router = GoRouter(
     routes: [GoRoute(path: '/', builder: (context, state) => const AuthGate())],
@@ -32,19 +39,27 @@ class TaskOpsPlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (authRepository == null &&
-        snapshotRepository == null &&
-        !isSupabaseConfigured) {
+    final hasInjectedRepository =
+        authRepository != null ||
+        snapshotRepository != null ||
+        positionSource != null ||
+        positionRepository != null;
+
+    if (!hasInjectedRepository && !isSupabaseConfigured) {
       return const MissingConfigApp();
     }
 
     final auth = authRepository ?? SupabaseAuthRepository();
     final snapshot = snapshotRepository ?? SupabaseSnapshotRepository();
+    final source = positionSource ?? GeolocatorPositionSource();
+    final positions = positionRepository ?? SupabasePositionRepository();
 
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>.value(value: auth),
         RepositoryProvider<SnapshotRepository>.value(value: snapshot),
+        RepositoryProvider<PositionSource>.value(value: source),
+        RepositoryProvider<PositionRepository>.value(value: positions),
       ],
       child: BlocProvider(
         create: (_) => AuthCubit(auth),
