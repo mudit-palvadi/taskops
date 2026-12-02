@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:player/domain/game_snapshot.dart';
+import 'package:player/features/home/zone_sheet.dart';
+import 'package:player/ui/theme.dart';
+
+import '../../support/fixtures.dart';
+
+void main() {
+  testWidgets('lists the zone riddles and opens a playable task', (
+    tester,
+  ) async {
+    final snapshot = buildSnapshot();
+    final zone = snapshot.zoneById('z1')!;
+    TaskView? opened;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: ZoneSheet(
+            zone: zone,
+            tasks: snapshot.tasksForZone('z1'),
+            onOpen: (task) => opened = task,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Zone A1'), findsOneWidget);
+    expect(find.text('Riddles in this zone'), findsOneWidget);
+    expect(find.text('Find the red door.'), findsOneWidget);
+    expect(find.text('Arrived'), findsOneWidget);
+    expect(find.textContaining('12.9716'), findsNothing);
+
+    await tester.tap(find.text('Find the red door.'));
+    expect(opened?.id, 't1');
+  });
+
+  testWidgets('a gate-locked task explains what blocks it', (tester) async {
+    final snapshot = buildSnapshot();
+    final zone = snapshot.zoneById('z2')!;
+    TaskView? opened;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: ZoneSheet(
+            zone: zone,
+            tasks: snapshot.tasksForZone('z2'),
+            onOpen: (task) => opened = task,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Clear the gate first.'), findsOneWidget);
+    expect(find.text('Gate'), findsOneWidget);
+
+    await tester.tap(find.text('Find the blue door.'));
+    expect(opened, isNull);
+  });
+
+  testWidgets('a completed riddle cannot be opened', (tester) async {
+    const task = TaskView(
+      id: 't3',
+      zoneId: 'z1',
+      riddleMd: 'Find the green door.',
+      state: TaskState.completed,
+      basePoints: 50,
+      lat: null,
+      lng: null,
+      gateRequired: false,
+      gatePassed: false,
+    );
+    final snapshot = buildSnapshot();
+    final zone = snapshot.zoneById('z1')!;
+    TaskView? opened;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Scaffold(
+          body: ZoneSheet(
+            zone: zone,
+            tasks: const [task],
+            onOpen: (task) => opened = task,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Completed'), findsOneWidget);
+
+    await tester.tap(find.text('Find the green door.'));
+    expect(opened, isNull);
+  });
+}

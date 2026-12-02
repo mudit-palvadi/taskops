@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../domain/game_snapshot.dart';
 import '../riddle/riddle_screen.dart';
 import 'home_cubit.dart';
+import 'zone_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -257,6 +258,22 @@ class _ZoneSection extends StatelessWidget {
   final List<TaskView> tasks;
   final bool enabled;
 
+  void _openSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => ZoneSheet(
+        zone: zone,
+        tasks: tasks,
+        enabled: enabled,
+        onOpen: (task) {
+          Navigator.of(sheetContext).pop();
+          _openRiddle(context, task, zoneLabel: zone.label);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -266,16 +283,31 @@ class _ZoneSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text('Zone ${zone.label}', style: theme.textTheme.titleMedium),
-              const SizedBox(width: 8),
-              if (zone.blackedOut)
-                Chip(
-                  label: const Text('Blacked out'),
-                  backgroundColor: theme.colorScheme.errorContainer,
-                ),
-            ],
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _openSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Text(
+                    'Zone ${zone.label}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(width: 8),
+                  if (zone.blackedOut)
+                    Chip(
+                      label: const Text('Blacked out'),
+                      backgroundColor: theme.colorScheme.errorContainer,
+                    ),
+                  const Spacer(),
+                  Icon(
+                    Icons.chevron_right,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           for (final task in tasks)

@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/game_snapshot.dart';
+
+/// P-06 zone sheet: the riddles in one zone, their state, and the gate rule.
+///
+/// Reused by the map once Dev B wires zone taps; the home opens it from a zone
+/// header today. Coordinates are never shown here.
+class ZoneSheet extends StatelessWidget {
+  const ZoneSheet({
+    super.key,
+    required this.zone,
+    required this.tasks,
+    required this.onOpen,
+    this.enabled = true,
+  });
+
+  final ZoneView zone;
+  final List<TaskView> tasks;
+  final ValueChanged<TaskView> onOpen;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text('Zone ${zone.label}', style: theme.textTheme.titleLarge),
+                const SizedBox(width: 8),
+                if (zone.blackedOut)
+                  Chip(
+                    label: const Text('Blacked out'),
+                    backgroundColor: theme.colorScheme.errorContainer,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text('Riddles in this zone', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 8),
+            for (final task in tasks)
+              _ZoneTaskTile(task: task, enabled: enabled, onOpen: onOpen),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ZoneTaskTile extends StatelessWidget {
+  const _ZoneTaskTile({
+    required this.task,
+    required this.enabled,
+    required this.onOpen,
+  });
+
+  final TaskView task;
+  final bool enabled;
+  final ValueChanged<TaskView> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final locked = task.gateRequired && !task.gatePassed;
+    final completed = task.state == TaskState.completed;
+    final canOpen = enabled && !locked && !completed;
+
+    final icon = switch (task.state) {
+      TaskState.completed => Icons.check_circle_outline,
+      _ when locked => Icons.lock_outline,
+      TaskState.arrived => Icons.location_on_outlined,
+      TaskState.unlocked => Icons.travel_explore,
+    };
+
+    final subtitle = switch (task.state) {
+      TaskState.completed => 'Completed',
+      _ when locked => 'Clear the gate first.',
+      TaskState.arrived => 'Arrived',
+      TaskState.unlocked => 'Unlocked',
+    };
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(icon, color: theme.colorScheme.primary),
+        title: Text(task.riddleMd),
+        subtitle: Text(subtitle),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (locked) const Chip(label: Text('Gate')),
+            if (canOpen)
+              Icon(
+                Icons.chevron_right,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+          ],
+        ),
+        onTap: canOpen ? () => onOpen(task) : null,
+      ),
+    );
+  }
+}
