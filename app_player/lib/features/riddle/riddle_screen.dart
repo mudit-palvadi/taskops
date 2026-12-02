@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/clock/server_clock.dart';
@@ -12,9 +13,19 @@ import 'riddle_repository.dart';
 
 /// Extra data the home screen hands to the riddle route.
 class RiddleRouteArgs {
-  const RiddleRouteArgs({required this.riddleMd});
+  const RiddleRouteArgs({
+    required this.riddleMd,
+    this.zoneLabel,
+    this.arrived = false,
+    this.lat,
+    this.lng,
+  });
 
   final String riddleMd;
+  final String? zoneLabel;
+  final bool arrived;
+  final double? lat;
+  final double? lng;
 }
 
 /// The locked riddle screen: a running clock, the passcode pause, the finish
@@ -24,11 +35,19 @@ class RiddleScreen extends StatefulWidget {
     super.key,
     required this.taskId,
     required this.riddleMd,
+    this.zoneLabel,
+    this.arrived = false,
+    this.lat,
+    this.lng,
     this.tickInterval = const Duration(seconds: 1),
   });
 
   final String taskId;
   final String riddleMd;
+  final String? zoneLabel;
+  final bool arrived;
+  final double? lat;
+  final double? lng;
 
   /// The display ticker. Tests pass `null` to keep the screen static.
   final Duration? tickInterval;
@@ -92,6 +111,8 @@ class _RiddleScreenState extends State<RiddleScreen> {
               state is RiddleFinished ||
               state is RiddleError;
 
+          final showMap = state is RiddleActive || state is RiddleUnlockFailed;
+
           return PopScope(
             canPop: canPop,
             onPopInvokedWithResult: (didPop, result) async {
@@ -106,9 +127,20 @@ class _RiddleScreenState extends State<RiddleScreen> {
             },
             child: Scaffold(
               appBar: AppBar(title: const Text('Riddle')),
+              floatingActionButton: showMap
+                  ? FloatingActionButton.small(
+                      tooltip: 'Map',
+                      onPressed: () => context.push('/map'),
+                      child: const Icon(Icons.map_outlined),
+                    )
+                  : null,
               body: switch (state) {
                 RiddleActive(:final session) => _ActiveBody(
                   riddleMd: widget.riddleMd,
+                  zoneLabel: widget.zoneLabel,
+                  arrived: widget.arrived,
+                  lat: widget.lat,
+                  lng: widget.lng,
                   clock: RiddleClock(
                     baseElapsed: session.elapsedSeconds,
                     baseTime: _base,
@@ -121,6 +153,10 @@ class _RiddleScreenState extends State<RiddleScreen> {
                 RiddleUnlockFailed(:final session, :final message) =>
                   _ActiveBody(
                     riddleMd: widget.riddleMd,
+                    zoneLabel: widget.zoneLabel,
+                    arrived: widget.arrived,
+                    lat: widget.lat,
+                    lng: widget.lng,
                     clock: RiddleClock(
                       baseElapsed: session.elapsedSeconds,
                       baseTime: _base,
@@ -160,6 +196,10 @@ class _RiddleScreenState extends State<RiddleScreen> {
 class _ActiveBody extends StatelessWidget {
   const _ActiveBody({
     required this.riddleMd,
+    required this.zoneLabel,
+    required this.arrived,
+    required this.lat,
+    required this.lng,
     required this.clock,
     required this.now,
     required this.tickInterval,
@@ -169,6 +209,10 @@ class _ActiveBody extends StatelessWidget {
   });
 
   final String riddleMd;
+  final String? zoneLabel;
+  final bool arrived;
+  final double? lat;
+  final double? lng;
   final RiddleClock clock;
   final DateTime Function() now;
   final Duration? tickInterval;
@@ -176,14 +220,28 @@ class _ActiveBody extends StatelessWidget {
   final VoidCallback onPause;
   final String? error;
 
+  String? get _coordinates {
+    if (lat == null || lng == null) return null;
+    return '${lat!.toStringAsFixed(5)}, ${lng!.toStringAsFixed(5)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final coordinates = _coordinates;
 
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text('Your riddle', style: theme.textTheme.labelLarge),
+        Row(
+          children: [
+            Text('Your riddle', style: theme.textTheme.labelLarge),
+            if (zoneLabel != null && zoneLabel!.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Chip(label: Text('Zone $zoneLabel')),
+            ],
+          ],
+        ),
         const SizedBox(height: 8),
         Card(
           child: Padding(
@@ -191,6 +249,40 @@ class _ActiveBody extends StatelessWidget {
             child: Text(riddleMd, style: theme.textTheme.titleLarge),
           ),
         ),
+        if (arrived) ...[
+          const SizedBox(height: 12),
+          Card(
+            color: theme.colorScheme.tertiaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.location_on,
+                    color: theme.colorScheme.onTertiaryContainer,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("You're here", style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(
+                          coordinates == null
+                              ? 'Find the volunteer.'
+                              : '$coordinates · Find the volunteer.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         Card(
           color: theme.colorScheme.primaryContainer,
