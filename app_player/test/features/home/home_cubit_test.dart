@@ -17,6 +17,18 @@ class FakeSnapshotRepository implements SnapshotRepository {
   }
 }
 
+class SequenceSnapshotRepository implements SnapshotRepository {
+  int calls = 0;
+
+  @override
+  Future<GameSnapshot> fetch() async {
+    calls += 1;
+    final json = snapshotJson();
+    (json['team'] as Map)['points'] = calls == 1 ? 430 : 500;
+    return GameSnapshot.fromJson(json);
+  }
+}
+
 void main() {
   test('loads the snapshot after loading', () async {
     final cubit = HomeCubit(FakeSnapshotRepository());
@@ -28,6 +40,15 @@ void main() {
 
     await cubit.load();
     expect(cubit.state, isA<HomeReady>());
+  });
+
+  test('a reload with new points emits a new state', () async {
+    final cubit = HomeCubit(SequenceSnapshotRepository());
+
+    await cubit.load();
+    await cubit.load();
+
+    expect((cubit.state as HomeReady).snapshot.team.points, 500);
   });
 
   test('turns a repository failure into an error state', () async {

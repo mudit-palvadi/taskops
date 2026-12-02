@@ -24,8 +24,10 @@ class HomeReady extends HomeState {
 
   final GameSnapshot snapshot;
 
+  // Identity comparison: every fetched snapshot is a new state, even when the
+  // team id and task count are unchanged.
   @override
-  List<Object?> get props => [snapshot.team.id, snapshot.tasks.length];
+  List<Object?> get props => [snapshot];
 }
 
 class HomeError extends HomeState {
