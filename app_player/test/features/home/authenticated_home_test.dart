@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/clock/server_clock.dart';
+import 'package:player/core/position/arrival_events.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/core/realtime/snapshot_events.dart';
@@ -39,6 +40,9 @@ class _FakeSource implements PositionSource {
 }
 
 class _FakePositionRepository implements PositionRepository {
+  _FakePositionRepository({this.arrivedTaskId});
+
+  final String? arrivedTaskId;
   int reports = 0;
 
   @override
@@ -48,7 +52,7 @@ class _FakePositionRepository implements PositionRepository {
       accepted: fixes.length,
       zoneId: 'z1',
       unlockedTaskIds: const ['t1'],
-      arrivedTaskIds: const [],
+      arrivedTaskIds: arrivedTaskId == null ? const [] : [arrivedTaskId!],
       sessionElapsedSeconds: null,
     );
   }
@@ -84,6 +88,7 @@ Widget _home({
   required _FakeSource source,
   required _FakePositionRepository positions,
   required _FakeSnapshotEvents events,
+  required ArrivalEvents arrivals,
   required ServerClock clock,
 }) {
   return MultiRepositoryProvider(
@@ -91,6 +96,7 @@ Widget _home({
       RepositoryProvider<SnapshotRepository>.value(value: snapshots),
       RepositoryProvider<PositionSource>.value(value: source),
       RepositoryProvider<PositionRepository>.value(value: positions),
+      RepositoryProvider<ArrivalEvents>.value(value: arrivals),
       RepositoryProvider<ServerClock>.value(value: clock),
       RepositoryProvider<ClockRepository>.value(value: _FakeClockRepository()),
       RepositoryProvider<SnapshotEvents>.value(value: events),
@@ -113,6 +119,7 @@ void main() {
         source: source,
         positions: positions,
         events: events,
+        arrivals: ArrivalEvents(),
         clock: clock,
       ),
     );
@@ -153,6 +160,7 @@ void main() {
         source: source,
         positions: _FakePositionRepository(),
         events: events,
+        arrivals: ArrivalEvents(),
         clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
       ),
     );
@@ -184,6 +192,7 @@ void main() {
         source: source,
         positions: _FakePositionRepository(),
         events: events,
+        arrivals: ArrivalEvents(),
         clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
       ),
     );
@@ -198,6 +207,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(events.resumes, 1);
     expect(snapshots.fetches, 2);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('an arrival report reaches the arrival bus', (tester) async {
+    final snapshots = _FakeSnapshotRepository();
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+    final arrivals = ArrivalEvents();
+    final positions = _FakePositionRepository(arrivedTaskId: 't1');
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: snapshots,
+        source: source,
+        positions: positions,
+        events: events,
+        arrivals: arrivals,
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 10; i++) {
+      source.controller.add(
+        PositionFix(
+          lat: 12.9716,
+          lng: 77.5946,
+          recordedAt: DateTime.utc(2026, 12, 2, 9),
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
+
+    expect(arrivals.hasArrived('t1'), isTrue);
 
     await source.controller.close();
     await events.controller.close();
