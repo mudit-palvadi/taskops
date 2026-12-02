@@ -122,4 +122,14 @@ void main() {
     expect(pausedTile, findsOneWidget);
     expect(tester.widget<ListTile>(pausedTile).onTap, isNull);
   });
+
+  testWidgets('a zone header opens the zone sheet', (tester) async {
+    await _pump(tester, snapshotJson());
+
+    await tester.tap(find.text('Zone A1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Riddles in this zone'), findsOneWidget);
+    expect(find.text('Zone A1'), findsNWidgets(2));
+  });
 }
