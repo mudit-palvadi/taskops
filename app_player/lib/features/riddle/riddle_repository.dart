@@ -86,8 +86,8 @@ class SupabaseRiddleRepository implements RiddleRepository {
   }
 }
 
-Never _throwFor(PostgrestException error) {
-  throw RiddleFailure(switch (error.message) {
+String riddleFailureMessage(String code) {
+  return switch (code) {
     'another_session_active' => 'Finish or pause your current riddle first.',
     'task_not_revealed' => 'This riddle is not unlocked yet.',
     'gate_required' => 'Clear the gate before opening this riddle.',
@@ -97,8 +97,13 @@ Never _throwFor(PostgrestException error) {
     'passcode_not_configured' => 'The event passcode is not set.',
     'claim_not_found' => 'This claim no longer exists.',
     'claim_voided' => 'This claim was cancelled.',
+    'event_not_live' => 'The event is not open for play right now.',
     'not_authenticated' => 'Your session expired. Sign in again.',
     'team_not_found' => 'This account is not linked to a team.',
     _ => 'Something went wrong. Try again.',
-  });
+  };
+}
+
+Never _throwFor(PostgrestException error) {
+  throw RiddleFailure(riddleFailureMessage(error.message));
 }
