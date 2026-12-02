@@ -6,6 +6,7 @@ import 'core/supabase_bootstrap.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/home/snapshot_repository.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -15,10 +16,15 @@ Future<void> main() async {
 }
 
 class TaskOpsPlayerApp extends StatelessWidget {
-  const TaskOpsPlayerApp({super.key, this.authRepository});
+  const TaskOpsPlayerApp({
+    super.key,
+    this.authRepository,
+    this.snapshotRepository,
+  });
 
-  /// Injected by tests. Production uses the Supabase implementation.
+  /// Injected by tests. Production uses the Supabase implementations.
   final AuthRepository? authRepository;
+  final SnapshotRepository? snapshotRepository;
 
   static final GoRouter _router = GoRouter(
     routes: [GoRoute(path: '/', builder: (context, state) => const AuthGate())],
@@ -26,18 +32,28 @@ class TaskOpsPlayerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = authRepository;
-    if (repository == null && !isSupabaseConfigured) {
+    if (authRepository == null &&
+        snapshotRepository == null &&
+        !isSupabaseConfigured) {
       return const MissingConfigApp();
     }
 
-    return BlocProvider(
-      create: (_) => AuthCubit(repository ?? SupabaseAuthRepository()),
-      child: MaterialApp.router(
-        title: 'Task Ops 5',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        routerConfig: _router,
+    final auth = authRepository ?? SupabaseAuthRepository();
+    final snapshot = snapshotRepository ?? SupabaseSnapshotRepository();
+
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>.value(value: auth),
+        RepositoryProvider<SnapshotRepository>.value(value: snapshot),
+      ],
+      child: BlocProvider(
+        create: (_) => AuthCubit(auth),
+        child: MaterialApp.router(
+          title: 'Task Ops 5',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          routerConfig: _router,
+        ),
       ),
     );
   }
