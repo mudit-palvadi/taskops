@@ -51,6 +51,7 @@ void main() {
 
     expect(find.byKey(const Key('volunteer_home')), findsOneWidget);
     expect(find.text('Your staff passcode'), findsOneWidget);
+    expect(find.text('Demo Station 1'), findsOneWidget);
     expect(find.text('Scan claim QR'), findsOneWidget);
     expect(find.byKey(const Key('admin_home')), findsNothing);
   });
@@ -143,6 +144,19 @@ void main() {
 
     expect(find.byKey(const Key('volunteer_home')), findsOneWidget);
     expect(find.byKey(const Key('admin_home')), findsNothing);
+  });
+
+  testWidgets('an external sign-out returns to the login screen', (
+    tester,
+  ) async {
+    final repository = FakeStaffAuthRepository(identity: adminIdentity);
+    await pumpApp(tester, repository);
+    await submitCredentials(tester, email: adminIdentity.email);
+
+    repository.emitSignedOut();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Staff sign in'), findsOneWidget);
   });
 
   testWidgets('an admin cannot open the volunteer route', (tester) async {

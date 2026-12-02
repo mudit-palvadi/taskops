@@ -79,6 +79,67 @@ void main() {
     expect(repository.signOutCalls, 1);
   });
 
+  test('an external sign-out clears the session', () async {
+    final repository = FakeStaffAuthRepository(identity: adminIdentity);
+    final cubit = StaffAuthCubit(repository);
+    addTearDown(cubit.close);
+    await cubit.signIn(email: adminIdentity.email, password: 'secret');
+
+    repository.emitSignedOut();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state, isA<StaffSignedOut>());
+  });
+
+  test('an external sign-out during sign-in wins', () async {
+    final gate = Completer<StaffIdentity>();
+    final repository = FakeStaffAuthRepository(identity: adminIdentity)
+      ..gate = gate;
+    final cubit = StaffAuthCubit(repository);
+    addTearDown(cubit.close);
+
+    final pending = cubit.signIn(
+      email: adminIdentity.email,
+      password: 'secret',
+    );
+    repository.emitSignedOut();
+    gate.complete(adminIdentity);
+    await pending;
+
+    expect(cubit.state, isA<StaffSignedOut>());
+  });
+
+  test('an external sign-out during restore wins', () async {
+    final gate = Completer<StaffIdentity?>();
+    final repository = FakeStaffAuthRepository()..currentGate = gate;
+    final cubit = StaffAuthCubit(repository);
+    addTearDown(cubit.close);
+
+    final pending = cubit.restore();
+    repository.emitSignedOut();
+    gate.complete(adminIdentity);
+    await pending;
+
+    expect(cubit.state, isA<StaffSignedOut>());
+  });
+
+  test('a non-staff cleanup still shows its error', () async {
+    const failure = StaffAuthFailure(
+      'This account is not an active staff account.',
+      code: 'not_staff',
+    );
+    final repository = FakeStaffAuthRepository(error: failure)
+      ..signOutOnError = true;
+    final cubit = StaffAuthCubit(repository);
+    addTearDown(cubit.close);
+
+    await cubit.signIn(email: 'team@example.com', password: 'secret');
+
+    final state = cubit.state;
+    expect(state, isA<StaffAuthError>());
+    expect((state as StaffAuthError).message, contains('active staff'));
+  });
+
   test('a second signIn while one is pending is ignored', () async {
     final gate = Completer<StaffIdentity>();
     final repository = FakeStaffAuthRepository(identity: adminIdentity)

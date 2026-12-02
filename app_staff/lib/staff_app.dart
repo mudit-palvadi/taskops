@@ -13,8 +13,8 @@ import 'features/home/admin_home_screen.dart';
 import 'features/home/volunteer_home_screen.dart';
 import 'ui/theme.dart';
 
-/// Hosts both staff surfaces. The role comes from the signed-in user's
-/// `app_metadata.role`, so the volunteer and admin entrypoints share one gate.
+/// Hosts both staff surfaces. The role comes from the active staff row loaded
+/// after auth, so the volunteer and admin entrypoints share one gate.
 class StaffApp extends StatefulWidget {
   const StaffApp({super.key, this.authRepository});
 
@@ -76,6 +76,7 @@ class _StaffAppState extends State<StaffApp> {
             }
             return VolunteerHomeScreen(
               displayName: current.identity.displayName,
+              stationName: current.identity.stationName,
               onSignOut: () => auth.signOut(),
             );
           },

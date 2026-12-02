@@ -6,10 +6,12 @@ class VolunteerHomeScreen extends StatelessWidget {
   const VolunteerHomeScreen({
     super.key,
     required this.displayName,
+    this.stationName,
     this.onSignOut,
   });
 
   final String displayName;
+  final String? stationName;
   final VoidCallback? onSignOut;
 
   @override
@@ -47,8 +49,9 @@ class VolunteerHomeScreen extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.place_outlined),
               title: const Text('Your station'),
-              subtitle: const Text(
-                'Assigned by an admin; the server enforces station scope.',
+              subtitle: Text(
+                stationName ??
+                    'Assigned by an admin; the server enforces station scope.',
               ),
             ),
           ),

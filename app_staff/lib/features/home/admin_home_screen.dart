@@ -14,6 +14,7 @@ class AdminHomeScreen extends StatelessWidget {
     (Icons.groups_outlined, 'Teams', 'Register and reset team passwords'),
     (Icons.badge_outlined, 'Volunteers', 'Create, assign, deactivate'),
     (Icons.place_outlined, 'Stations', 'Create and assign tasks'),
+    (Icons.qr_code_scanner, 'Claim scan / score', 'Any station'),
     (Icons.password_outlined, 'Staff passcode', 'Your code and force rotation'),
     (
       Icons.warning_amber_outlined,
