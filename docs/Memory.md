@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — Riddle P-07/P-08 states are in: the zone label, the server-confirmed arrival
+banner with coordinates, and a map shortcut. The app root now provides `RiddleRepository` (it was
+missing) and scopes the router per app instance. 60 Flutter tests pass.
 **2026-12-02** — Play writes are phase-gated at the data layer: new or resumed riddle sessions,
 finish claims, and check-ins require `live` or `rush`; pausing, voiding, lookup, and snapshots
 still work after the freeze. PRD P-02 now matches the team name/password login. 57 Flutter tests
@@ -42,7 +45,13 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, the riddle screen, and a leaderboard screen.
-  `flutter analyze` is clean and 57 tests pass.
+  `flutter analyze` is clean and 60 tests pass.
+- The riddle screen shows its zone, a map shortcut, and — only when the snapshot says the task is
+  `arrived` — the arrival banner with the task coordinates and “find the volunteer”. Opening a
+  riddle from home passes that server state; live arrival while the screen is open still needs the
+  map pass.
+- The app root provides `RiddleRepository`; `TaskOpsPlayerApp` owns a router per instance so a new
+  app (or test) starts at `/`.
 - Play writes are phase-gated in Postgres: `riddle_sessions` inserts/resumes, `finish_claims`
   inserts, and `checkins` inserts raise `event_not_live` outside `live`/`rush`. Unlock, cancel,
   lookup, and snapshots stay available after the freeze.
