@@ -14,6 +14,7 @@ An app-driven campus treasure hunt with a hexagonal zone map, riddles, lootboxes
 | `docs/Memory.md` | progress log, read this first |
 | `docs/POTENTIAL_ISSUES.md` | risk list |
 | `docs/Rules.md` | how work must be done |
+| `docs/PRIVACY_POLICY.md` | public privacy policy: data collected, visibility, retention, rights |
 | `split.md` | temporary parallel-work agreement |
 
 ## Stack

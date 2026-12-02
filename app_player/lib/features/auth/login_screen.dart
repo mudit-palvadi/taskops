@@ -27,9 +27,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     context.read<AuthCubit>().login(
-          teamName: _nameController.text,
-          password: _passwordController.text,
-        );
+      teamName: _nameController.text,
+      password: _passwordController.text,
+    );
   }
 
   @override
@@ -123,9 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 14),
                           Text(
                             error,
-                            style: TextStyle(
-                              color: theme.colorScheme.error,
-                            ),
+                            style: TextStyle(color: theme.colorScheme.error),
                           ),
                         ],
                         const SizedBox(height: 22),

@@ -16,10 +16,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     if (fail) throw const AuthFailure('Wrong password. Try again.');
   }
 

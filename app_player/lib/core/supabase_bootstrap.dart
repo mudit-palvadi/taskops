@@ -12,10 +12,7 @@ bool _initialized = false;
 /// Tests inject a fake repository and never call this.
 Future<void> bootstrapSupabase() async {
   if (!isSupabaseConfigured || _initialized) return;
-  await Supabase.initialize(
-    url: supabaseUrl,
-    publishableKey: supabaseAnonKey,
-  );
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
   _initialized = true;
 }
 

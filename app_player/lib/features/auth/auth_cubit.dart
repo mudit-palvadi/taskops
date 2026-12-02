@@ -43,7 +43,10 @@ class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _repository;
   bool _busy = false;
 
-  Future<void> login({required String teamName, required String password}) async {
+  Future<void> login({
+    required String teamName,
+    required String password,
+  }) async {
     if (_busy) return;
     _busy = true;
     emit(const AuthLoading());

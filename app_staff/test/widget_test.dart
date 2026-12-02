@@ -9,8 +9,9 @@ void main() {
     expect(find.text('Phase 0 scaffold'), findsOneWidget);
   });
 
-  testWidgets('volunteer entrypoint renders the volunteer shell',
-      (tester) async {
+  testWidgets('volunteer entrypoint renders the volunteer shell', (
+    tester,
+  ) async {
     await tester.pumpWidget(const StaffApp(role: StaffRole.volunteer));
 
     expect(find.text('Volunteer scanner'), findsOneWidget);

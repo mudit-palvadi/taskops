@@ -21,12 +21,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
   final AuthRepository? authRepository;
 
   static final GoRouter _router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const AuthGate(),
-      ),
-    ],
+    routes: [GoRoute(path: '/', builder: (context, state) => const AuthGate())],
   );
 
   @override

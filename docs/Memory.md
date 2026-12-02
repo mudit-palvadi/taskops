@@ -7,8 +7,9 @@
 
 ## Latest change
 
-**2026-12-02** — Implemented and tested the player snapshot and zone-riddle RPCs; task coordinates
-stay hidden until server-confirmed arrival.
+**2026-12-02** — Added `docs/PRIVACY_POLICY.md`, covering team and staff accounts, precise location,
+radar visibility, third-party providers, retention, and participant rights; linked it from the
+README docs table. The organiser name and privacy contact are placeholders pending confirmation.
 
 ## Current state
 
