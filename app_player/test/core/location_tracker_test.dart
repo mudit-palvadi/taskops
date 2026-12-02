@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:player/core/position/location_service.dart';
 import 'package:player/core/position/location_tracker.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/domain/position_fix.dart';
@@ -41,15 +42,17 @@ class _FakeRepository implements PositionRepository {
 void main() {
   test('sends a batch and reports the result', () async {
     final source = _FakeSource();
+    final service = SharedLocationService(source);
     final repository = _FakeRepository();
     PositionReport? reported;
 
     final tracker = LocationTracker(
-      source: source,
+      service: service,
       repository: repository,
       onReported: (report) => reported = report,
       maxBatchSize: 2,
     )..start();
+    service.start();
 
     source.controller.add(_fix(1));
     source.controller.add(_fix(2));
@@ -60,24 +63,28 @@ void main() {
     expect(reported?.unlockedTaskIds, ['t1']);
 
     await tracker.stop();
+    await service.stop();
     await source.controller.close();
   });
 
   test('stop flushes the remainder', () async {
     final source = _FakeSource();
+    final service = SharedLocationService(source);
     final repository = _FakeRepository();
 
     final tracker = LocationTracker(
-      source: source,
+      service: service,
       repository: repository,
       onReported: (_) {},
       maxBatchSize: 10,
     )..start();
+    service.start();
 
     source.controller.add(_fix(3));
     await pumpEventQueue();
 
     await tracker.stop();
+    await service.stop();
     await source.controller.close();
 
     expect(repository.batches.single.single.lat, 3);
