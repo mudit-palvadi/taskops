@@ -8,7 +8,7 @@ decide the open product values in `PRD.md` §8.
 | | |
 |---|---|
 | Name | Campus Demo (placeholders) |
-| Phase | `live` on seed; the 4-hour window is informational and does not change the phase |
+| Phase | `live` on seed; no end time, so it stays live until an admin freezes it |
 | Timezone | Asia/Kolkata |
 | Passcode | `taskops` (used by the pause sheet) |
 | Center | 12.9716, 77.5946 (Bengaluru placeholder) |
@@ -50,4 +50,6 @@ The demo volunteer is assigned to **Demo Station 1**; redemption is station-scop
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo
   users) before a public production listing if the repository is shared.
 - Phase shortcuts: an admin can freeze/publish the demo via `rpc_admin_set_phase`; the player
-  reacts on the next realtime event or snapshot refresh.
+  reacts on the next realtime event or snapshot refresh. Real events also advance automatically
+  through the `taskops-advance-phases` pg_cron job (30-minute rush window); the demo has no end
+  time, so that job leaves it live.

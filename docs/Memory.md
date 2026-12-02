@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-02** — Scheduled event phases: `advance_event_phases` plus the `taskops-advance-phases`
+pg_cron job (every minute) advances lobby → live → rush → frozen from the event times; each change
+is audited and broadcast. Published stays admin-only; paused is left alone. The demo has no end
+time, so it stays live. 66 database assertions pass; Flutter is unchanged at 85 tests.
 **2026-12-02** — Offline snapshot cache: every successful snapshot is persisted, a failed fetch
 falls back to the last snapshot marked stale, the home shows an offline banner, and sign-out clears
 the cache. 85 Flutter tests pass.
@@ -120,13 +124,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Sixteen migrations are applied remotely, latest `20261202100802_admin_void`.
-  The seventeenth is `20261202140405_zone_grid`.
+- Eighteen migrations are applied remotely, latest `20261202173311_phase_cron`.
+  The previous two are `20261202140405_zone_grid` and `20261202100802_admin_void`.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
+- pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
+  live at `starts_at`, live → rush inside the final 30 minutes, and live/rush → frozen at
+  `ends_at`; it audits and broadcasts each change. `published` remains admin-only and paused is
+  skipped.
 - The remote has a **test-only demo event**: 12 zones, 3 pre-revealed placeholder tasks, Demo
-  Team (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). The run book is
-  `docs/DEMO_EVENT.md`. The real campus/grid and 12–15 riddles are still open.
+  Team (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). It has no end time and
+  stays live until an admin freezes it. The run book is `docs/DEMO_EVENT.md`. The real
+  campus/grid and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
@@ -136,12 +145,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `inject_sabotage` remains in 1A.10.
 - Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
   clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
-  (12 assertions), and `007_grid.sql` covers the hex grid (3 assertions). The snapshot still hides
-  task coordinates until arrival.
+  (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), and `008_phases.sql` covers
+  the scheduled phases (6 assertions). The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 17 migrations and `supabase test db`
-  passes 60 assertions across `001`–`007`.
+- Docker is running. The local stack is migrated through all 18 migrations and `supabase test db`
+  passes 66 assertions across `001`–`008`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
@@ -150,7 +159,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Player application id is `app.xynix.taskops`; the Kotlin package path moved to
   `app/xynix/taskops`. The volunteer surface is a web app, not Android.
 - Riddle count is **12–15** (may change); staffing is 3× that. Run length is **3–4 hours**;
-  heat structure is still open. The demo seed uses 3 placeholder riddles and 4 hours.
+  heat structure is still open. The demo seed uses 3 placeholder riddles and has no end time.
 - **Team identity:** the admin registers each team with its name and password. The app resolves the
   name through `rpc_team_login_name` to a synthetic email, signs in with `signInWithPassword`, then
   reads the header with `rpc_team_me`. Anonymous auth and join codes are no longer used. One device

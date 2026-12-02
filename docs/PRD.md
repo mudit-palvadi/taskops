@@ -276,7 +276,8 @@ Test/demo data is clearly labelled and does not decide these values.
 2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it. *The
    demo seed uses 3 placeholder riddles.*
 3. **Run length and heat structure** — run length is **3–4 hours** (confirmed range); heat
-   structure is still open. *The demo seed uses 4 hours.*
+   structure is still open. *The demo seed has no end time and stays live until an admin freezes
+   it.*
 4. **Decay basis** — does the 10%-per-5-minutes schedule run on the summed active time?
    *Currently implemented that way in `rpc_redeem_claim`; paused time does not decay. Confirm.*
 5. **Rush ordering** — before or after the 50% floor clamp.
