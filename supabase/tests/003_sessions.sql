@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(19);
+select plan(24);
 
 create temp table ses_ids (
   team_uid uuid,
@@ -231,6 +231,65 @@ select is((
   select state::text from public.riddle_sessions
   where id = ((select j ->> 'session_id' from open1)::uuid)
 ), 'finished', 'the session is finished');
+
+-- phase gates ------------------------------------------------------------
+update public.events set phase = 'lobby'
+where id = (select event_id from ses_ids);
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select team_uid from ses_ids), 'role', 'authenticated')::text,
+  true
+);
+
+select throws_ok(
+  format('select public.rpc_open_riddle(%L)', (select task2 from ses_ids)),
+  'P0001', 'event_not_live', 'no riddle before the event is live'
+);
+
+update public.events set phase = 'live'
+where id = (select event_id from ses_ids);
+
+create temp table open3 as
+select public.rpc_open_riddle((select task2 from ses_ids)) as j;
+
+create temp table claim3 as
+select public.rpc_complete_task((select j ->> 'session_id' from open3)::uuid) as j;
+
+update public.events set phase = 'frozen'
+where id = (select event_id from ses_ids);
+
+select throws_ok(
+  format('select public.rpc_complete_task(%L)',
+    (select j ->> 'session_id' from open3)::uuid),
+  'P0001', 'event_not_live', 'no new claim after the freeze'
+);
+
+update public.riddle_sessions set state = 'paused'
+where id = ((select j ->> 'session_id' from open3)::uuid);
+
+select throws_ok(
+  format('select public.rpc_open_riddle(%L)', (select task2 from ses_ids)),
+  'P0001', 'event_not_live', 'no resume after the freeze'
+);
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select staff_uid from ses_ids), 'role', 'authenticated')::text,
+  true
+);
+
+select throws_ok(
+  format('select public.rpc_redeem_claim(%L, %L, %s)',
+    (select j ->> 'claim_id' from claim3)::uuid, 'good', 0),
+  'P0001', 'event_not_live', 'no award after the freeze'
+);
+
+select is((
+  select count(*)::int from public.checkins
+  where team_id = (select team_id from ses_ids)
+    and task_id = (select task2 from ses_ids)
+), 0, 'the frozen claim wrote no check-in');
 
 select * from finish();
 rollback;
