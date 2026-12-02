@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player/core/clock/clock_repository.dart';
+import 'package:player/core/position/location_permissions.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/core/realtime/snapshot_events.dart';
@@ -87,6 +88,17 @@ class EmptySnapshotEvents implements SnapshotEvents {
   Future<void> resume() async {}
 }
 
+class FakeLocationPermissions implements LocationPermissions {
+  @override
+  Future<LocationAccess> check() async => LocationAccess.granted;
+
+  @override
+  Future<LocationAccess> request() async => LocationAccess.granted;
+
+  @override
+  Future<void> openSettings() async {}
+}
+
 class FakeRiddleRepository implements RiddleRepository {
   @override
   Future<RiddleSession> open(String taskId) async {
@@ -122,6 +134,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        locationPermissions: FakeLocationPermissions(),
       ),
     );
 
@@ -149,6 +162,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        locationPermissions: FakeLocationPermissions(),
       ),
     );
 
@@ -176,6 +190,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        locationPermissions: FakeLocationPermissions(),
       ),
     );
 

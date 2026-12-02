@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — P-03 location gate: after login the app checks permission, shows a rationale with
+“Allow location” or “Open settings” when permanently denied, rechecks on resume, and starts the
+tracker only when granted. Permission errors re-open the screen. 75 Flutter tests pass.
 **2026-12-02** — The riddle screen now reacts to live phase changes: a paused event shows a pause
 notice; frozen/published show a closed notice and disable Complete. 71 Flutter tests pass.
 **2026-12-02** — Admin award void: `rpc_admin_void_award` reverses a check-in's total with a
@@ -67,7 +70,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, and the zone sheet.
-  `flutter analyze` is clean and 71 tests pass.
+  `flutter analyze` is clean and 75 tests pass.
 - The home reacts to `event.phase`: lobby shows a start-soon state; paused blocks new/resumed
   riddles; frozen shows provisional standings; published shows final standings and the team result.
   The map FAB is hidden outside live/rush/paused.
@@ -78,6 +81,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   disable Complete.
 - The app root provides `RiddleRepository`; `TaskOpsPlayerApp` owns a router per instance so a new
   app (or test) starts at `/`.
+- Location is gated after login: `LocationPermissions` checks/requests access, a permission
+  rationale screen offers “Allow location” or “Open settings”, and the tracker starts only when
+  granted. A denial or a revoked permission reopens the screen; resume rechecks. The player uses
+  location only (no camera or notifications yet).
 - Play writes are phase-gated in Postgres: `riddle_sessions` inserts/resumes, `finish_claims`
   inserts, and `checkins` inserts raise `event_not_live` outside `live`/`rush`. Unlock, cancel,
   lookup, and snapshots stay available after the freeze.

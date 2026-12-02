@@ -6,6 +6,7 @@ import 'core/clock/clock_repository.dart';
 import 'core/clock/server_clock.dart';
 import 'core/position/arrival_events.dart';
 import 'core/position/geolocator_position_source.dart';
+import 'core/position/location_permissions.dart';
 import 'core/position/position_repository.dart';
 import 'core/position/position_source.dart';
 import 'core/realtime/snapshot_events.dart';
@@ -37,6 +38,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
     this.clockRepository,
     this.snapshotEvents,
     this.riddleRepository,
+    this.locationPermissions,
   });
 
   /// Injected by tests. Production uses the Supabase implementations.
@@ -48,6 +50,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
   final ClockRepository? clockRepository;
   final SnapshotEvents? snapshotEvents;
   final RiddleRepository? riddleRepository;
+  final LocationPermissions? locationPermissions;
 
   @override
   State<TaskOpsPlayerApp> createState() => _TaskOpsPlayerAppState();
@@ -97,7 +100,8 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         widget.positionRepository != null ||
         widget.clockRepository != null ||
         widget.snapshotEvents != null ||
-        widget.riddleRepository != null;
+        widget.riddleRepository != null ||
+        widget.locationPermissions != null;
 
     if (!hasInjectedRepository && !isSupabaseConfigured) {
       return const MissingConfigApp();
@@ -111,6 +115,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     final clockRepo = widget.clockRepository ?? SupabaseClockRepository();
     final events = widget.snapshotEvents ?? SupabaseSnapshotEvents();
     final riddles = widget.riddleRepository ?? SupabaseRiddleRepository();
+    final permissions = widget.locationPermissions ?? GeolocatorPermissions();
 
     return MultiRepositoryProvider(
       providers: [
@@ -123,6 +128,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         RepositoryProvider<ClockRepository>.value(value: clockRepo),
         RepositoryProvider<SnapshotEvents>.value(value: events),
         RepositoryProvider<RiddleRepository>.value(value: riddles),
+        RepositoryProvider<LocationPermissions>.value(value: permissions),
       ],
       child: BlocProvider(
         create: (_) => AuthCubit(auth),

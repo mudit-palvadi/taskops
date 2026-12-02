@@ -6,10 +6,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/clock/clock_repository.dart';
 import '../../core/clock/server_clock.dart';
 import '../../core/position/arrival_events.dart';
+import '../../core/position/location_permissions.dart';
 import '../../core/position/location_tracker.dart';
 import '../../core/position/position_repository.dart';
 import '../../core/position/position_source.dart';
 import '../../core/realtime/snapshot_events.dart';
+import '../permissions/location_permission_screen.dart';
 import 'home_cubit.dart';
 import 'home_screen.dart';
 import 'snapshot_repository.dart';
@@ -30,6 +32,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   late final ServerClock _clock;
   late final SnapshotEvents _events;
   late final ArrivalEvents _arrivals;
+  late final LocationPermissions _permissions;
 
   StreamSubscription<HomeState>? _homeSubscription;
   StreamSubscription<void>? _eventSubscription;
@@ -37,6 +40,8 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   String? _teamId;
   bool _refreshing = false;
   bool _refreshQueued = false;
+  bool _tracking = false;
+  LocationAccess? _access;
 
   @override
   void initState() {
@@ -44,6 +49,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     WidgetsBinding.instance.addObserver(this);
 
     _clock = context.read<ServerClock>();
+    _permissions = context.read<LocationPermissions>();
     unawaited(_syncClock());
 
     _events = context.read<SnapshotEvents>();
@@ -63,7 +69,59 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
           unawaited(_home.refresh());
         }
       },
-    )..start();
+      onError: (error) {
+        if (!mounted) return;
+        if (error is PositionFailure && error.message.contains('permission')) {
+          _tracking = false;
+          unawaited(_recheckPermission());
+        }
+      },
+    );
+
+    unawaited(_ensurePermission());
+  }
+
+  Future<void> _ensurePermission() async {
+    final access = await _permissions.check();
+    if (!mounted) return;
+    setState(() => _access = access);
+    if (access == LocationAccess.granted) {
+      unawaited(_startTracker());
+    }
+  }
+
+  Future<void> _requestPermission() async {
+    final access = await _permissions.request();
+    if (!mounted) return;
+    setState(() => _access = access);
+    if (access == LocationAccess.granted) {
+      unawaited(_startTracker());
+    }
+  }
+
+  Future<void> _openSettings() async {
+    await _permissions.openSettings();
+    await _recheckPermission();
+  }
+
+  Future<void> _recheckPermission() async {
+    final access = await _permissions.check();
+    if (!mounted) return;
+    setState(() => _access = access);
+    if (access == LocationAccess.granted) {
+      unawaited(_startTracker());
+    }
+  }
+
+  Future<void> _startTracker() async {
+    if (_tracking || !mounted) return;
+    _tracking = true;
+    await _tracker.stop().catchError((Object _) {});
+    if (!mounted) {
+      _tracking = false;
+      return;
+    }
+    _tracker.start();
   }
 
   void _onHomeState(HomeState state) {
@@ -113,6 +171,9 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   }
 
   Future<void> _resume() async {
+    if (_access != LocationAccess.granted) {
+      await _recheckPermission();
+    }
     await _events.resume();
     if (mounted) await _refresh();
   }
@@ -120,6 +181,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _tracking = false;
     unawaited(_homeSubscription?.cancel());
     unawaited(_eventSubscription?.cancel());
     unawaited(_events.pause());
@@ -130,6 +192,17 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
 
   @override
   Widget build(BuildContext context) {
+    final access = _access;
+    if (access == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (access != LocationAccess.granted) {
+      return LocationPermissionScreen(
+        access: access,
+        onRequest: _requestPermission,
+        onOpenSettings: _openSettings,
+      );
+    }
     return BlocProvider.value(value: _home, child: const HomeScreen());
   }
 }
