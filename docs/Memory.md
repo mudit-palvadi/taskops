@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-02** — Play writes are phase-gated at the data layer: new or resumed riddle sessions,
+finish claims, and check-ins require `live` or `rush`; pausing, voiding, lookup, and snapshots
+still work after the freeze. PRD P-02 now matches the team name/password login. 57 Flutter tests
+and 45 database assertions pass.
 **2026-12-02** — Leaderboard screen added: ranks, the team row highlighted, the top three masked
 in rush, a self row outside the top, and a 30 s pull refresh from the home action. 54 Flutter tests
 pass.
@@ -38,7 +42,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, the riddle screen, and a leaderboard screen.
-  `flutter analyze` is clean and 54 tests pass.
+  `flutter analyze` is clean and 57 tests pass.
+- Play writes are phase-gated in Postgres: `riddle_sessions` inserts/resumes, `finish_claims`
+  inserts, and `checkins` inserts raise `event_not_live` outside `live`/`rush`. Unlock, cancel,
+  lookup, and snapshots stay available after the freeze.
 - The leaderboard is pull, not push: it refetches the snapshot when opened and every 30 s while
   visible. Decay is already applied by `rpc_redeem_claim` on the summed active time.
 - Realtime invalidation: `SnapshotEvents` subscribes to `ev:{eventId}:team:{teamId}` after the
@@ -56,17 +63,17 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Thirteen migrations are applied remotely, latest `20261202061402_realtime_outbox`.
+- Fourteen migrations are applied remotely, latest `20261202063826_phase_gates`.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
-- Sessions and claims are covered by `003_sessions.sql` (19 assertions); `004_time.sql` covers the
+- Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
   clock and `005_realtime.sql` covers the outbox trigger. The snapshot still hides task
   coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 13 migrations and `supabase test db`
-  passes 40 assertions across `001`–`005`.
+- Docker is running. The local stack is migrated through all 14 migrations and `supabase test db`
+  passes 45 assertions across `001`–`005`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 

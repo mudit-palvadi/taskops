@@ -153,7 +153,7 @@ shown to the player are the configured values, never hardcoded.
 | ID | Screen | Must contain | States and actions |
 | --- | --- | --- | --- |
 | P-01 | Splash / bootstrap | app mark, progress indicator | restore session, sync clock, first snapshot; retry on failure |
-| P-02 | Join | join-code field, submit, team preview (name, colour) | invalid or used code; one device per team; no email or password |
+| P-02 | Team login | team name and password fields, submit | wrong name or password; missing team; no email or join code |
 | P-03 | Permissions | why location, camera, and notifications are needed; grant buttons | granted, denied, permanently denied with "open settings" |
 
 **Map and home**
