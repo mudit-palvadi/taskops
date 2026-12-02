@@ -60,7 +60,7 @@ The product is three surfaces over one server-authoritative game state:
   location they point to is never sent to the device before arrival.
 - Opening a riddle starts a session and a timer. The riddle screen is locked: the team cannot
   return to the list or home without a staff passcode.
-- The passcode is held by staff and pauses the session. Staff use it when a station is crowded, so
+- A staff passcode pauses the session. Staff use it when a station is crowded, so
   the team can attempt another riddle and come back.
 - Each active volunteer has a **personal rotating passcode**, shown only to that volunteer in the
   staff app. An admin has a personal code that can pause any station. Codes rotate every five
@@ -222,8 +222,9 @@ Implementation ownership is tracked in `split.md` §6.
 
 ## 4. Volunteer surface
 
-The staff surface is a **web app** with two roles. The role comes from
-`app_metadata.role`; the server enforces it again on every RPC.
+The staff surface is a **web app** with two roles. The role is seeded in
+`app_metadata.role`; the app loads the active staff row through `rpc_staff_me` and routes on the
+staff row's role. The server enforces it again on every RPC.
 The volunteer login password and the rotating staff passcode are different credentials; neither
 replaces the other.
 

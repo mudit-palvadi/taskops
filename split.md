@@ -74,7 +74,7 @@ Both developers may read and write the database. To keep that from becoming a me
 | Owner | RPCs |
 | --- | --- |
 | Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode` |
-| Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
+| Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_staff_me`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
 
@@ -119,7 +119,8 @@ consumes the same snapshot.
 - PostgREST RPC only, via `supabase_flutter`.
 - Player: `rpc_team_login_name(name)` → `signInWithPassword(email, password)` → `rpc_team_me`.
   No email, no anonymous session.
-- Staff: email + password; role from `app_metadata.role`.
+- Staff: email + password; role seeded in `app_metadata.role`; `rpc_staff_me` returns the active
+  staff row's role, which is authoritative.
 
 ### 4.2 Envelope and errors
 
@@ -385,6 +386,20 @@ Actions: `create_volunteer` (returns a one-time password), `reset_volunteer_pass
 new one), `bulk_create_volunteers`, `assign_station`, `deactivate_volunteer`. A volunteer belongs to
 one station; a station can have several volunteers.
 
+### 4.10 Staff profile (additive)
+
+`rpc_staff_me()` — authenticated staff. Returns the caller's active staff row and station; the
+staff and station tables stay RLS-denied.
+
+```json
+{ "staff_id": "...", "role": "volunteer", "display_name": "...",
+  "station_id": "...", "station_name": "..." }
+```
+
+Errors: `not_authenticated`, `not_staff` (inactive, team, or unassigned volunteer). An admin has
+`station_id` and `station_name` null. The staff app calls this after auth and on restore; a
+deactivated or unassigned staff row signs the app out.
+
 ## 5. Map interface
 
 The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
@@ -487,6 +502,8 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-01 | Contract v1 frozen | A + B |
 | 2026-12-01 | Feature split adopted; DB shared; gates added; contract v2 frozen | A + B |
 | 2026-12-02 | Staff decisions approved: per-volunteer rotating passcode, station-scoped volunteer code, admin code any station, pause audit, one station per volunteer, many volunteers per station, admin creates/assigns/deactivates, typed claim fallback; `rpc_staff_passcode` + `rpc_admin_rotate_passcode` added to A; `admin-staff` to B | A + B |
+| 2026-12-03 | `rpc_staff_me` added to B for the auth gate: active staff row, role, display name, and station; `not_staff` for inactive or team accounts | A + B |
+| 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
 
 ## 11. When to delete this file
 

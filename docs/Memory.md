@@ -12,9 +12,15 @@ station-scoped claim scoring plus a personal rotating passcode (station-scoped; 
 anywhere; pauses are audited). Codes rotate every 5 minutes; grace/format remain open. One station
 per volunteer, many volunteers per station; the admin creates, assigns, and deactivates volunteers;
 typed claim-code fallback retained. Implementation is blocked on 1A.12.
-**2026-12-02** — Staff web auth: email/password sign-in, role read from `app_metadata.role`,
-session restore, sign-out, and a GoRouter auth gate with separate `/volunteer` and `/admin`
-surfaces and role guards. Non-staff sessions are cleared and auth errors distinguish bad
+**2026-12-03** — Staff auth closes the profile and station-scope gaps: `rpc_staff_me` returns the
+active staff row and station, sign-in/restore reject inactive, team, or unassigned accounts, and the
+app signs out on an external Supabase sign-out. The `staff_volunteer_station_required` invariant
+keeps a volunteer's station non-null. 38 staff tests pass; the DB suite passes 74 assertions in 8
+files.
+**2026-12-02** — Staff web auth: email/password sign-in, role from the active staff row loaded
+through `rpc_staff_me`, session restore, sign-out, and a GoRouter auth gate with separate
+`/volunteer` and `/admin` surfaces and role guards. Non-staff sessions are cleared and auth errors
+distinguish bad
 credentials from network failure. 28 staff tests pass; `staff.yml` runs format, analyze, tests, and
 both web builds on Flutter 3.47.8.
 **2026-12-02** — Settings screen with the privacy policy and sign-out; the session clears and
@@ -118,21 +124,28 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   distance filter — provisional until the PRD position interval is confirmed). Android foreground
   location permissions are declared. A reveal or arrival reloads the snapshot.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
-  It signs staff in with email/password, reads the role from `app_metadata.role`, restores a
-  session, signs out, and routes by role to `/volunteer` or `/admin` with role guards. The
-  volunteer shell has passcode/station/scan placeholders; the admin shell lists the full-control
-  sections. It does not call a staff RPC yet, so the active `staff` row and station name are not
-  loaded; every RPC still rejects an inactive staff member.
+  It signs staff in with email/password, loads the role and station from the active staff row via
+  `rpc_staff_me` (seeded in `app_metadata.role`), rejects inactive, team, or unassigned accounts,
+  restores a session, signs out, and routes by role to `/volunteer` or `/admin` with role guards.
+  It also signs out on
+  an external Supabase sign-out. The volunteer shell shows its station and passcode/scan
+  placeholders; the admin shell lists the full-control sections. The passcode and claim/score
+  actions still wait on 1A.12 and the volunteer claim flow.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
   Play internal track; setup is in `docs/RELEASE.md`.
 - `.github/workflows/staff.yml` checks the staff app on the same pinned Flutter version: format,
   analyze, test, and both web entrypoints.
+- `.github/workflows/db.yml` starts the local Supabase stack and runs `supabase test db` for every
+  migration or database-test change.
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
 - Sixteen migrations are applied remotely, latest `20261202100802_admin_void`.
   The seventeenth is `20261202140405_zone_grid`.
+- The eighteenth migration is `20261202160000_b_staff_profile` (`rpc_staff_me`). The nineteenth is
+  `20261203090000_a_staff_station_required` (B-authored for A review). Both must be applied to the
+  remote before the staff app can load a profile and sign in.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - The remote has a **test-only demo event**: 12 zones, 3 pre-revealed placeholder tasks, Demo
@@ -151,10 +164,11 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 17 migrations and `supabase test db`
-  passes 60 assertions across `001`–`007`.
+- Docker is running. The local stack is migrated through all 19 migrations and `supabase test db`
+  passes 74 assertions across `001`–`008`.
 - TDD applies to the app; database tests are regression tests written with the migration.
-- `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
+- `split.md` is the temporary parallel-work agreement. Gate 0 handover (0.14) is still open for the
+  B-owned designs; Dev B's independent staff auth is in place.
 
 ## Decisions and notes
 
@@ -179,13 +193,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Blocked or waiting
 
-- `supabase start` is retrying; the local stack URL and keys are not recorded yet.
-- The admin account Edge Function needs its first deploy and an admin JWT test.
+- The staff app needs `20261202160000_b_staff_profile` and
+  `20261203090000_a_staff_station_required` applied to the remote before sign-in can load a
+  profile.
+- Dev A: 1A.12 per-volunteer passcode and rate limiting, `rpc_admin_inject_sabotage`, and the
+  meltdown RPCs.
+- Gate 0 handover is still open for the seven B-owned participant designs.
+- `admin-staff` (volunteer provisioning) is approved for Dev B but not implemented.
 
 ## Next step
 
-Phase 0.5b and 0.6: pgTAP against the local stack, then team credential lookup, device bind, the
-admin create-team Edge Function, staff accounts, and the first seed event.
+Dev A: 1A.12 (passcode, station scope, audit, rate limiting). Dev B: volunteer claim flow against
+`rpc_claim_lookup` / `rpc_redeem_claim`, then the admin dashboard slices.
 
 ## Decisions locked (do not reopen without a product change)
 
@@ -219,5 +238,5 @@ All undecided product values live in `PRD.md` §8. Do not seed any of them into 
 
 ## Next step
 
-Stage 0 of `split.md`: freeze the contract, Dev A creates the schema and RPC stubs with fixtures,
-Dev B scaffolds the map, lootbox, radar, gate, and staff surfaces against them. Then Phase 0.
+See “Next step” above. Stage 0 is complete except the Gate 0 design handover; Phase 1 is in
+progress.

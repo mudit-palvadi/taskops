@@ -2,7 +2,7 @@
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1 in progress: Dev A's core
-loop is largely live; Dev B's staff auth is in place and the staff flow is documented. The staff
+loop is largely live; Dev B's staff auth, profile gate, and role routes are in place. The staff
 passcode work (1A.12) is not started.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
@@ -66,11 +66,13 @@ A's schema, RPC stubs, shell, and position service.
 | 1A.10 | Admin core RPCs: phase, grant, inject, correct, void | 1A.8 |
 | [x] 1A.11 | Event ended and final standings | 1A.6 |
 | 1A.12 | Per-volunteer 5-minute rotating passcode: derivation/grace, station scope, pause audit, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` update | 1A.3 |
+| [x] 1A.13 | Staff volunteer station invariant (B-authored, A review) | 1A.5 |
 
 ### Dev B (starts at Gate 0)
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
+| [x] 1B.0 | Staff web auth: email/password, `rpc_staff_me` profile, role routes | 0.2 |
 | 1B.1 | Map basemap, zones, own position, accuracy ring | 0.14 |
 | 1B.2 | Map markers: flags, lootboxes, blackouts | 1B.1 |
 | 1B.3 | Meltdown map mode and site QR scan | 1B.2, 1A.9 |

@@ -26,9 +26,15 @@ flutter build web -t lib/main_volunteer.dart
 The volunteer surface accepts a typed claim code when the browser camera is not
 available.
 
-Both entrypoints use the same auth gate. The signed-in user's
-`app_metadata.role` selects `/admin` or `/volunteer`; the router keeps each role
-on its own surface.
+Both entrypoints use the same auth gate. The active staff row's role (seeded in
+`app_metadata.role`) selects `/admin` or `/volunteer`; the router keeps each role
+on its own surface. After auth the app loads the active staff row and station
+through `rpc_staff_me`; an inactive row signs out.
+
+The database must include `supabase/migrations/20261202160000_b_staff_profile.sql`
+(`rpc_staff_me`) and `supabase/migrations/20261203090000_a_staff_station_required.sql`
+(the volunteer station invariant). Without the profile migration, sign-in fails with “Could not
+load your staff profile.”
 
 ## Check
 

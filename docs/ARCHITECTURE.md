@@ -433,6 +433,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_open_riddle(task_id)` | team | opens a new session or resumes a paused one; starts an interval; refuses if another session is already active |
 | `rpc_unlock_riddle(session_id, passcode)` | team device, passcode from staff | resolves the passcode to an active staff row; a volunteer code is rejected outside their station; audited; voids any live claim, closes the interval, pauses the session, unlocks the screen; rate-limited per team and staff |
 | `rpc_staff_passcode()` | active staff | returns the caller's own personal rotating passcode, its expiry, server time, and interval; never exposed to a team |
+| `rpc_staff_me()` | active staff | returns the caller's staff row, role, display name, and station; `not_staff` otherwise |
 | `rpc_complete_task(session_id)` | team device, pressed by staff | voids any live claim, creates a new claim stamped with server time, returns the QR payload; the interval keeps running until redemption |
 | `rpc_cancel_claim(claim_id)` | team | voids the claim so a dismissed QR cannot be redeemed; the interval keeps running |
 | `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the ledger; idempotent |
@@ -721,8 +722,10 @@ requires them is owned by Dev A. The interface is the gate record, not a shared 
 | Volunteer | Flutter Web | no install; works on a phone browser or a laptop; QR scan or typed claim code |
 | Admin | Flutter Web on Pages | large-screen map, bulk staff management, live ops |
 
-Both surfaces share one web app and one auth gate. The role comes from
-`app_metadata.role` and is enforced again by every RPC.
+Both surfaces share one web app and one auth gate. The role is seeded in
+`app_metadata.role`; the app loads the active staff row and station through
+`rpc_staff_me` and routes on the staff row's role. Every RPC enforces the role
+again.
 
 | Capability | Volunteer | Admin |
 | --- | --- | --- |
@@ -752,9 +755,11 @@ voids, own-passcode view/force-rotate, audit log, and final standings export.
 
 **Staffing model:** each station holds one task and is staffed by several volunteers. A volunteer
 belongs to exactly one station (`staff.station_id`); a station can have many volunteers. No
-many-to-many table is needed. The station assignment is the task assignment: if a station ever
-holds several tasks, a volunteer would score all of them unless a task-level assignment is added.
-`rpc_claim_lookup` and `rpc_redeem_claim` already reject a task outside the volunteer's station.
+many-to-many table is needed. The database invariant `staff_volunteer_station_required` rejects a
+volunteer with no station, and `rpc_staff_me` refuses one. The station assignment is the task
+assignment: if a station ever holds several tasks, a volunteer would score all of them unless a
+task-level assignment is added. `rpc_claim_lookup` and `rpc_redeem_claim` already reject a task
+outside the volunteer's station.
 
 **Provisioning:** volunteer accounts are email/password accounts bound to a station. The admin
 creates or bulk-creates them, assigns a station, resets a password, and deactivates a volunteer to
@@ -790,6 +795,9 @@ short-lived and personal.
   waiting for a local countdown.
 - Only the owner sees their code. An admin cannot read another volunteer's code; deactivating the
   volunteer (`staff.active = false`) revokes it immediately.
+- The staff app loads `rpc_staff_me` after sign-in and on restore. A `not_staff` response signs the
+  app out, so a deactivated staff row does not keep the shell open. External sign-outs from the
+  Supabase auth stream also return the app to `/login`.
 - If the staff RPC fails, the app shows "passcode unavailable" rather than a possibly expired code.
 
 **Limits:** per-volunteer attribution and station scoping make a shared code traceable, but a team
@@ -811,8 +819,10 @@ The anon key is public by design. Therefore:
 - All mutations go through `security definer` RPCs that re-check phase, identity, scope, rate, and
   proximity.
 - `search_path = ''` everywhere; no dynamic SQL from client input.
-- Staff role comes from `app_metadata`, which users cannot edit. Station scope is a join on
-  `staff.station_id`, checked inside the RPC.
+- Staff role comes from `app_metadata`, which users cannot edit; the active staff row is
+  authoritative and the app loads it through `rpc_staff_me`. Station scope is a join on
+  `staff.station_id`, checked inside the RPC; the `staff_volunteer_station_required` check keeps a
+  volunteer's station non-null.
 
 ### 9.2 Identity without email
 
@@ -820,7 +830,7 @@ The anon key is public by design. Therefore:
 | --- | --- | --- |
 | Team | team name + password, admin-created | admin registers the team; one device per team is enforced at distribution |
 | Volunteer | email + password; personal rotating passcode shown after login | admin creates/assigns `vol<n>@taskops.example`, `email_confirm = true`, no mail sent; station-bound |
-| Admin | password + TOTP seed | created at setup |
+| Admin | email + password; TOTP is not implemented yet | created at setup |
 
 Self-signup, email change, and recovery are disabled. A team password is reset by an admin. Account
 creation and password reset run through an Edge Function that verifies the caller's admin JWT before
