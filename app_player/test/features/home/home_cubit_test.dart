@@ -29,6 +29,17 @@ class SequenceSnapshotRepository implements SnapshotRepository {
   }
 }
 
+class FlakySnapshotRepository implements SnapshotRepository {
+  int calls = 0;
+
+  @override
+  Future<GameSnapshot> fetch() async {
+    calls += 1;
+    if (calls > 1) throw const SnapshotFailure('offline');
+    return buildSnapshot();
+  }
+}
+
 void main() {
   test('loads the snapshot after loading', () async {
     final cubit = HomeCubit(FakeSnapshotRepository());
@@ -58,5 +69,25 @@ void main() {
 
     expect(cubit.state, isA<HomeError>());
     expect((cubit.state as HomeError).message, 'No connection');
+  });
+
+  test('refresh swaps the snapshot without a loading state', () async {
+    final cubit = HomeCubit(SequenceSnapshotRepository());
+    await cubit.load();
+
+    expectLater(cubit.stream, emits(isA<HomeReady>()));
+    await cubit.refresh();
+
+    expect((cubit.state as HomeReady).snapshot.team.points, 500);
+  });
+
+  test('a failed refresh keeps the current snapshot', () async {
+    final cubit = HomeCubit(FlakySnapshotRepository());
+    await cubit.load();
+
+    await cubit.refresh();
+
+    expect(cubit.state, isA<HomeReady>());
+    expect((cubit.state as HomeReady).snapshot.team.points, 430);
   });
 }
