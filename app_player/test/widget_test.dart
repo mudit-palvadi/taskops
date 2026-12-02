@@ -4,12 +4,15 @@ import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
 import 'package:player/core/realtime/snapshot_events.dart';
+import 'package:player/domain/finish_claim.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/position_fix.dart';
 import 'package:player/domain/position_report.dart';
+import 'package:player/domain/riddle_session.dart';
 import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_repository.dart';
 import 'package:player/features/home/snapshot_repository.dart';
+import 'package:player/features/riddle/riddle_repository.dart';
 import 'package:player/main.dart';
 
 import 'support/fixtures.dart';
@@ -84,6 +87,30 @@ class EmptySnapshotEvents implements SnapshotEvents {
   Future<void> resume() async {}
 }
 
+class FakeRiddleRepository implements RiddleRepository {
+  @override
+  Future<RiddleSession> open(String taskId) async {
+    return const RiddleSession(
+      sessionId: 's1',
+      taskId: 't1',
+      state: 'active',
+      enteredAt: null,
+      elapsedSeconds: 93,
+    );
+  }
+
+  @override
+  Future<FinishClaim> complete(String sessionId) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<String> cancelClaim(String claimId) async => 'voided';
+
+  @override
+  Future<void> unlock(String sessionId, String passcode) async {}
+}
+
 void main() {
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
@@ -94,6 +121,7 @@ void main() {
         positionRepository: FakePositionRepository(),
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
       ),
     );
 
@@ -109,6 +137,35 @@ void main() {
     expect(find.text('Paused riddles'), findsOneWidget);
   });
 
+  testWidgets('the active riddle opens from home with its zone', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(),
+        snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('team-name')), 'Blue Falcons');
+    await tester.enterText(find.byKey(const Key('password')), 'secret123');
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Riddle in progress'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Your riddle'), findsOneWidget);
+    expect(find.text('Zone A1'), findsOneWidget);
+    expect(find.text("You're here"), findsOneWidget);
+  });
+
   testWidgets('wrong credentials show a specific error', (tester) async {
     await tester.pumpWidget(
       TaskOpsPlayerApp(
@@ -118,6 +175,7 @@ void main() {
         positionRepository: FakePositionRepository(),
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
       ),
     );
 

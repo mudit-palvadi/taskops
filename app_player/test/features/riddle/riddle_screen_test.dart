@@ -46,7 +46,13 @@ class _FakeRepository implements RiddleRepository {
   }
 }
 
-Widget _app(_FakeRepository repository) {
+Widget _app(
+  _FakeRepository repository, {
+  String? zoneLabel,
+  bool arrived = false,
+  double? lat,
+  double? lng,
+}) {
   return MultiRepositoryProvider(
     providers: [
       RepositoryProvider<RiddleRepository>.value(value: repository),
@@ -61,9 +67,13 @@ Widget _app(_FakeRepository repository) {
             child: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (context) => const RiddleScreen(
+                  builder: (context) => RiddleScreen(
                     taskId: 't1',
                     riddleMd: 'Find the red door.',
+                    zoneLabel: zoneLabel,
+                    arrived: arrived,
+                    lat: lat,
+                    lng: lng,
                     tickInterval: null,
                   ),
                 ),
@@ -77,8 +87,23 @@ Widget _app(_FakeRepository repository) {
   );
 }
 
-Future<void> _open(WidgetTester tester, _FakeRepository repository) async {
-  await tester.pumpWidget(_app(repository));
+Future<void> _open(
+  WidgetTester tester,
+  _FakeRepository repository, {
+  String? zoneLabel,
+  bool arrived = false,
+  double? lat,
+  double? lng,
+}) async {
+  await tester.pumpWidget(
+    _app(
+      repository,
+      zoneLabel: zoneLabel,
+      arrived: arrived,
+      lat: lat,
+      lng: lng,
+    ),
+  );
   await tester.tap(find.text('open riddle'));
   await tester.pumpAndSettle();
 }
@@ -92,6 +117,33 @@ void main() {
     expect(find.text('Find the red door.'), findsOneWidget);
     expect(find.text('1:33'), findsOneWidget);
     expect(find.text('Complete task'), findsOneWidget);
+  });
+
+  testWidgets('names the zone but hides arrival before it is confirmed', (
+    tester,
+  ) async {
+    await _open(tester, _FakeRepository(), zoneLabel: 'A1');
+
+    expect(find.text('Zone A1'), findsOneWidget);
+    expect(find.text("You're here"), findsNothing);
+    expect(find.textContaining('12.97160'), findsNothing);
+  });
+
+  testWidgets('shows the arrival banner and coordinates after arrival', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      _FakeRepository(),
+      zoneLabel: 'A1',
+      arrived: true,
+      lat: 12.9716,
+      lng: 77.5946,
+    );
+
+    expect(find.text("You're here"), findsOneWidget);
+    expect(find.textContaining('12.97160, 77.59460'), findsOneWidget);
+    expect(find.textContaining('Find the volunteer'), findsOneWidget);
   });
 
   testWidgets('complete task shows the QR and claim code', (tester) async {

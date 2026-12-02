@@ -227,6 +227,13 @@ class GameSnapshot {
     }
     return null;
   }
+
+  ZoneView? zoneById(String id) {
+    for (final zone in zones) {
+      if (zone.id == id) return zone;
+    }
+    return null;
+  }
 }
 
 DateTime? _date(Object? value) {

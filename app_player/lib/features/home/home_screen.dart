@@ -65,12 +65,19 @@ class _ReadyBody extends StatelessWidget {
     final activeTask = snapshot.session == null
         ? null
         : snapshot.taskById(snapshot.session!.taskId);
+    final activeZone = activeTask == null
+        ? null
+        : snapshot.zoneById(activeTask.zoneId);
 
     final paused = snapshot.pausedSessions
-        .map(
-          (session) =>
-              (session: session, task: snapshot.taskById(session.taskId)),
-        )
+        .map((session) {
+          final task = snapshot.taskById(session.taskId);
+          return (
+            session: session,
+            task: task,
+            zone: task == null ? null : snapshot.zoneById(task.zoneId),
+          );
+        })
         .where((entry) => entry.task != null)
         .toList();
 
@@ -88,11 +95,19 @@ class _ReadyBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         if (snapshot.session != null)
-          _ActiveCard(session: snapshot.session!, task: activeTask),
+          _ActiveCard(
+            session: snapshot.session!,
+            task: activeTask,
+            zoneLabel: activeZone?.label,
+          ),
         if (paused.isNotEmpty) ...[
           const _SectionHeader('Paused riddles'),
           for (final entry in paused)
-            _PausedTile(session: entry.session, task: entry.task!),
+            _PausedTile(
+              session: entry.session,
+              task: entry.task!,
+              zoneLabel: entry.zone?.label,
+            ),
         ],
         for (final zone in zonesWithTasks)
           _ZoneSection(zone: zone, tasks: snapshot.tasksForZone(zone.id)),
@@ -102,10 +117,15 @@ class _ReadyBody extends StatelessWidget {
 }
 
 class _ActiveCard extends StatelessWidget {
-  const _ActiveCard({required this.session, required this.task});
+  const _ActiveCard({
+    required this.session,
+    required this.task,
+    required this.zoneLabel,
+  });
 
   final SessionInfo session;
   final TaskView? task;
+  final String? zoneLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +138,7 @@ class _ActiveCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: task == null
             ? null
-            : () => _openRiddle(context, session.taskId, task!.riddleMd),
+            : () => _openRiddle(context, task!, zoneLabel: zoneLabel),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -150,10 +170,15 @@ class _ActiveCard extends StatelessWidget {
 }
 
 class _PausedTile extends StatelessWidget {
-  const _PausedTile({required this.session, required this.task});
+  const _PausedTile({
+    required this.session,
+    required this.task,
+    required this.zoneLabel,
+  });
 
   final SessionInfo session;
   final TaskView task;
+  final String? zoneLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +188,7 @@ class _PausedTile extends StatelessWidget {
         leading: const Icon(Icons.pause_circle_outline),
         title: Text(task.riddleMd),
         subtitle: Text('Paused · ${formatElapsed(session.elapsedSeconds)}'),
-        onTap: () => _openRiddle(context, task.id, task.riddleMd),
+        onTap: () => _openRiddle(context, task, zoneLabel: zoneLabel),
       ),
     );
   }
@@ -209,7 +234,7 @@ class _ZoneSection extends StatelessWidget {
                     task.state == TaskState.completed ||
                         (task.gateRequired && !task.gatePassed)
                     ? null
-                    : () => _openRiddle(context, task.id, task.riddleMd),
+                    : () => _openRiddle(context, task, zoneLabel: zone.label),
               ),
             ),
         ],
@@ -299,12 +324,18 @@ String _stateLabel(TaskState state) {
 
 Future<void> _openRiddle(
   BuildContext context,
-  String taskId,
-  String riddleMd,
-) async {
+  TaskView task, {
+  String? zoneLabel,
+}) async {
   await context.push<bool>(
-    '/riddle/$taskId',
-    extra: RiddleRouteArgs(riddleMd: riddleMd),
+    '/riddle/${task.id}',
+    extra: RiddleRouteArgs(
+      riddleMd: task.riddleMd,
+      zoneLabel: zoneLabel,
+      arrived: task.state == TaskState.arrived,
+      lat: task.lat,
+      lng: task.lng,
+    ),
   );
   if (!context.mounted) return;
   await context.read<HomeCubit>().load();

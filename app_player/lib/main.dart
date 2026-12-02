@@ -15,6 +15,7 @@ import 'features/auth/auth_repository.dart';
 import 'features/home/snapshot_repository.dart';
 import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/map/map_screen.dart';
+import 'features/riddle/riddle_repository.dart';
 import 'features/riddle/riddle_screen.dart';
 import 'ui/theme.dart';
 
@@ -24,7 +25,7 @@ Future<void> main() async {
   runApp(const TaskOpsPlayerApp());
 }
 
-class TaskOpsPlayerApp extends StatelessWidget {
+class TaskOpsPlayerApp extends StatefulWidget {
   const TaskOpsPlayerApp({
     super.key,
     this.authRepository,
@@ -34,6 +35,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
     this.serverClock,
     this.clockRepository,
     this.snapshotEvents,
+    this.riddleRepository,
   });
 
   /// Injected by tests. Production uses the Supabase implementations.
@@ -44,8 +46,15 @@ class TaskOpsPlayerApp extends StatelessWidget {
   final ServerClock? serverClock;
   final ClockRepository? clockRepository;
   final SnapshotEvents? snapshotEvents;
+  final RiddleRepository? riddleRepository;
 
-  static final GoRouter _router = GoRouter(
+  @override
+  State<TaskOpsPlayerApp> createState() => _TaskOpsPlayerAppState();
+}
+
+class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
+  // One router per app instance, so tests and a restart start at the root.
+  late final GoRouter _router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (context, state) => const AuthGate()),
       GoRoute(
@@ -61,9 +70,14 @@ class TaskOpsPlayerApp extends StatelessWidget {
         path: '/riddle/:taskId',
         builder: (context, state) {
           final extra = state.extra;
+          final args = extra is RiddleRouteArgs ? extra : null;
           return RiddleScreen(
             taskId: state.pathParameters['taskId']!,
-            riddleMd: extra is RiddleRouteArgs ? extra.riddleMd : 'Riddle',
+            riddleMd: args?.riddleMd ?? 'Riddle',
+            zoneLabel: args?.zoneLabel,
+            arrived: args?.arrived ?? false,
+            lat: args?.lat,
+            lng: args?.lng,
           );
         },
       ),
@@ -73,24 +87,26 @@ class TaskOpsPlayerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasInjectedRepository =
-        authRepository != null ||
-        snapshotRepository != null ||
-        positionSource != null ||
-        positionRepository != null ||
-        clockRepository != null ||
-        snapshotEvents != null;
+        widget.authRepository != null ||
+        widget.snapshotRepository != null ||
+        widget.positionSource != null ||
+        widget.positionRepository != null ||
+        widget.clockRepository != null ||
+        widget.snapshotEvents != null ||
+        widget.riddleRepository != null;
 
     if (!hasInjectedRepository && !isSupabaseConfigured) {
       return const MissingConfigApp();
     }
 
-    final auth = authRepository ?? SupabaseAuthRepository();
-    final snapshot = snapshotRepository ?? SupabaseSnapshotRepository();
-    final source = positionSource ?? GeolocatorPositionSource();
-    final positions = positionRepository ?? SupabasePositionRepository();
-    final clock = serverClock ?? ServerClock();
-    final clockRepo = clockRepository ?? SupabaseClockRepository();
-    final events = snapshotEvents ?? SupabaseSnapshotEvents();
+    final auth = widget.authRepository ?? SupabaseAuthRepository();
+    final snapshot = widget.snapshotRepository ?? SupabaseSnapshotRepository();
+    final source = widget.positionSource ?? GeolocatorPositionSource();
+    final positions = widget.positionRepository ?? SupabasePositionRepository();
+    final clock = widget.serverClock ?? ServerClock();
+    final clockRepo = widget.clockRepository ?? SupabaseClockRepository();
+    final events = widget.snapshotEvents ?? SupabaseSnapshotEvents();
+    final riddles = widget.riddleRepository ?? SupabaseRiddleRepository();
 
     return MultiRepositoryProvider(
       providers: [
@@ -101,6 +117,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
         RepositoryProvider<ServerClock>.value(value: clock),
         RepositoryProvider<ClockRepository>.value(value: clockRepo),
         RepositoryProvider<SnapshotEvents>.value(value: events),
+        RepositoryProvider<RiddleRepository>.value(value: riddles),
       ],
       child: BlocProvider(
         create: (_) => AuthCubit(auth),
