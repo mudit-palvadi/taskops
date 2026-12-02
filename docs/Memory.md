@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — P-06 zone sheet: a reusable `ZoneSheet` lists a zone's riddles with their state,
+gate badge, and “clear the gate first” rule; the home opens it from a zone header. 70 Flutter tests
+pass.
 **2026-12-02** — Live arrival: the tracker publishes server-confirmed arrival ids on an app-scoped
 bus, and an open riddle screen shows “you're here” with the task coordinates without reopening.
 66 Flutter tests pass.
@@ -58,8 +61,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Current state
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
-  a server clock, a `/map` route stub, the riddle screen, and a leaderboard screen.
-  `flutter analyze` is clean and 66 tests pass.
+  a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, and the zone sheet.
+  `flutter analyze` is clean and 70 tests pass.
 - The home reacts to `event.phase`: lobby shows a start-soon state; paused blocks new/resumed
   riddles; frozen shows provisional standings; published shows final standings and the team result.
   The map FAB is hidden outside live/rush/paused.

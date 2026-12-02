@@ -52,7 +52,7 @@ A's schema, RPC stubs, shell, and position service.
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| 1A.1 | Home and riddle list, zone sheet | 0.13 |
+| [x] 1A.1 | Home and riddle list, zone sheet | 0.13 |
 | [x] 1A.2 | Riddle open, session, timestamp clock | 1A.1 |
 | [x] 1A.3 | Passcode pause, paused list, resume | 1A.2 |
 | [x] 1A.4 | Complete task, claim, QR, cancel on back | 1A.2 |
