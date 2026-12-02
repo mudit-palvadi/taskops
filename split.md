@@ -118,8 +118,10 @@ consumes the same snapshot.
 
 - Success returns the payload object.
 - Failure is a PostgREST error; `message` is a stable code, `details` is human text.
-- Frozen codes: `invalid_passcode`, `session_not_active`, `another_session_active`,
-  `claim_not_found`, `claim_voided`, `claim_already_redeemed`, `team_mismatch`, `arrival_required`,
+- Frozen codes: `not_authenticated`, `team_not_found`, `invalid_passcode`,
+  `passcode_not_configured`, `session_not_active`, `another_session_active`, `task_not_revealed`,
+  `task_already_completed`, `claim_not_found`, `claim_voided`, `claim_already_redeemed`,
+  `not_staff`, `station_mismatch`, `award_failed`, `team_mismatch`, `arrival_required`,
   `phase_closed`, `rate_limited`, `already_looted`, `insufficient_energy`, `purchase_limit`,
   `not_imposter`, `no_imposter_power`, `gate_required`.
 

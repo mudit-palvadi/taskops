@@ -70,13 +70,13 @@
 - Every migration that adds a table adds its RLS policies and its indexes.
 - No `SELECT *` in RPCs that return rows to a client; name the columns.
 
-## 7a. Test-driven development
+## 7a. Testing
 
-- Write the failing test first: `pgTAP` for every RPC or constraint, Dart tests for every cubit and
-  screen flow.
-- Watch it fail for the right reason, then implement, then watch it pass.
-- A task is not done until the test that failed first is green. Do not add a test after the
-  implementation just to raise coverage.
+- **TDD applies to the Flutter app.** Write the failing cubit or widget test first, then the
+  implementation, then watch it pass.
+- **Database tests are regression tests, not TDD.** Write or update `pgTAP` with the migration and
+  keep `supabase test db` green. They are the only check on the ledger, uniqueness rules, and RLS;
+  the app cannot see those. They do not have to be written before the SQL.
 
 ## 8. Docs
 

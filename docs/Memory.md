@@ -7,8 +7,8 @@
 
 ## Latest change
 
-**2026-12-02** — `rpc_report_positions` is green test-first; the local stack now runs all 10
-migrations and 16 pgTAP assertions pass. Player CI is pinned and builds with a Gradle retry.
+**2026-12-02** — Session and claim RPCs are live: open, passcode pause/resume, complete, cancel,
+volunteer lookup, and redeem. The local stack runs 11 migrations and 35 pgTAP assertions pass.
 **2026-12-02** — Added `docs/PRIVACY_POLICY.md`, covering team and staff accounts, precise location,
 radar visibility, third-party providers, retention, and participant rights; linked it from the
 README docs table. The organiser name and privacy contact are placeholders pending confirmation.
@@ -21,15 +21,18 @@ README docs table. The organiser name and privacy contact are placeholders pendi
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Ten migrations are applied remotely, latest `20261202041503_report_positions`.
-- `rpc_event_snapshot`, `rpc_zone_riddles`, and `rpc_report_positions` are live.
-- Positions were built test-first (`supabase/tests/002_positions.sql`, 8 assertions): zone resolve,
-  reveal, position upsert, and arrival. The snapshot still hides task coordinates until arrival.
+- Eleven migrations are applied remotely, latest `20261202043418_sessions_claims`.
+- `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`, `rpc_open_riddle`,
+  `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_claim_lookup`, and
+  `rpc_redeem_claim` are live.
+- Positions were built test-first (`002_positions.sql`, 8 assertions). Sessions and claims are
+  covered by `003_sessions.sql` (19 assertions). The snapshot still hides task coordinates until
+  arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 10 migrations and `supabase test db`
-  passes 16 assertions across `001_schema.sql` and `002_positions.sql`.
-- No session or claim RPC exists yet.
+- Docker is running. The local stack is migrated through all 11 migrations and `supabase test db`
+  passes 35 assertions across `001`, `002`, and `003`.
+- TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
 ## Decisions and notes
