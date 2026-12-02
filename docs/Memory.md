@@ -128,9 +128,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   the server elapsed, pauses through the passcode sheet, shows the claim QR, and cancels the claim
   when the QR page is left. Redemption closes the riddle via `rpc_cancel_claim` returning
   `redeemed`.
-- The location tracker starts after login from `GeolocatorPositionSource` (high accuracy, 10 m
-  distance filter — provisional until the PRD position interval is confirmed). Android foreground
-  location permissions are declared. A reveal or arrival reloads the snapshot.
+- The tracker subscribes to the app-scoped `LocationService`, which wraps
+  `GeolocatorPositionSource` (high accuracy, 10 m distance filter — provisional until the PRD
+  position interval is confirmed); it starts after permission. Android foreground permissions are
+  declared. A reveal or arrival reloads the snapshot.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
@@ -153,7 +154,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   campus/grid and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
-  `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
+  `rpc_claim_lookup`, `rpc_redeem_claim`, and `rpc_gate_passed` are live.
 - `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`, and
   `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
   append to `broadcast_outbox`; phase changes publish to the public and every team topic.
@@ -172,7 +173,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Docker is running. The local stack is migrated through all 20 migrations and `supabase test db`
   passes 76 assertions across `001`–`010`.
 - TDD applies to the app; database tests are regression tests written with the migration.
-- `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
+- `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
+  lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
+  blocked (Mapbox package/token, seven designs, A RPCs, product values).
+- **GitHub Actions is in a major outage (2026-12-02/03).** PRs #19–#25 merged on local verification;
+  the player workflow now supports `workflow_dispatch`. When Actions recovers, run
+  `gh workflow run player.yml --ref main` to verify the accumulated main.
 
 ## Decisions and notes
 
@@ -187,7 +193,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Account creation and password reset run through the `admin-teams` Edge Function, which verifies
   the admin JWT before using `service_role`.
 - The Supabase MCP exposes projects, SQL, migrations, Edge Functions, logs, and keys, but **no auth
-  configuration**. Enabling anonymous sign-ins and disabling email confirmation is a dashboard step.
+  configuration**. Email/password auth is configured and anonymous auth is not used; future auth
+  policy changes remain dashboard steps.
 - The Oracle schema review found no blocking DDL errors. Applied fixes: single-use imposter index,
   meltdown site/meltdown composite FK, radar expiry handling note, claim void/redeem exclusion,
   one check-in per session, interval close-pair check, event time order, `max_awards` dropped,
@@ -197,13 +204,27 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Blocked or waiting
 
-- `supabase start` is retrying; the local stack URL and keys are not recorded yet.
-- The admin account Edge Function needs its first deploy and an admin JWT test.
+- **Mapbox package + token:** B provides the public token; A adds `mapbox_maps_flutter` and the
+  build define. B must not edit `pubspec.yaml`.
+- **B screen designs:** P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over
+  designs. Agree whether A hands them over or B designs and A approves.
+- **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
+  meltdown split/scope/sites, and item costs (`PRD.md` §8).
+- **A RPCs:** `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and
+  meltdown. `rpc_gate_passed` is done.
+- **Real event content:** campus/grid size, station locations, and the 12–15 riddles; the demo
+  placeholders are live.
+- **B CI/deploy:** `staff.yml`/`db.yml` and the staff web deploy are missing.
+- **GitHub Actions** is still recovering; recent merges were locally verified.
 
 ## Next step
 
-Phase 0.5b and 0.6: pgTAP against the local stack, then team credential lookup, device bind, the
-admin create-team Edge Function, staff accounts, and the first seed event.
+- B: start the volunteer web/admin shell and push a `b/*` branch; rebase on `main`.
+- A: add the Mapbox package/define when B provides the token; review B's branch; implement the
+  remaining A RPCs after the §8 values are fixed.
+- A+B: hand over the seven B screen designs and sign Gate 0.
+- When Actions recovers: `gh workflow run player.yml --ref main`. After Codemagic is configured,
+  tag `v0.0.2-alpha`.
 
 ## Decisions locked (do not reopen without a product change)
 
@@ -228,9 +249,5 @@ admin create-team Edge Function, staff accounts, and the first seed event.
 
 ## Open items
 
-All undecided product values live in `PRD.md` §8. Do not seed any of them into code.
-
-## Next step
-
-Stage 0 of `split.md`: freeze the contract, Dev A creates the schema and RPC stubs with fixtures,
-Dev B scaffolds the map, lootbox, radar, gate, and staff surfaces against them. Then Phase 0.
+All undecided product values live in `PRD.md` §8. Demo/test placeholders are labelled and do not
+decide them.
