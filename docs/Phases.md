@@ -117,7 +117,7 @@ exactly once per purchase.
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| 3A.1 | `rpc_gate_passed` and gate guard in `rpc_open_riddle` | 1A.2 |
+| [x] 3A.1 | `rpc_gate_passed` and gate guard in `rpc_open_riddle` | 1A.2 |
 
 ### Dev B
 
