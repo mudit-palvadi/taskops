@@ -273,6 +273,7 @@ These are undecided. No value is assumed anywhere in the docs or code. The owner
 2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it.
 3. **Run length and heat structure** — one run, or heats as separate events.
 4. **Decay basis** — does the 10%-per-5-minutes schedule run on the summed active time?
+   *Currently implemented that way in `rpc_redeem_claim`; paused time does not decay. Confirm.*
 5. **Rush ordering** — before or after the 50% floor clamp.
 6. **Volunteer points** — flat, or decayed with the clock.
 7. **Meltdown payout split** — 50% to each resolver, or 50% split between them.
