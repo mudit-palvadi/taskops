@@ -10,15 +10,17 @@ import 'package:player/ui/theme.dart';
 import '../../support/fixtures.dart';
 
 class _FakeRepository implements SnapshotRepository {
-  _FakeRepository({this.failure, this.json});
+  _FakeRepository({this.failure, this.json, this.stale = false});
 
   final String? failure;
   final Map<String, dynamic>? json;
+  final bool stale;
 
   @override
   Future<GameSnapshot> fetch() async {
     if (failure != null) throw SnapshotFailure(failure!);
-    return GameSnapshot.fromJson(json ?? snapshotJson());
+    final snapshot = GameSnapshot.fromJson(json ?? snapshotJson());
+    return stale ? snapshot.copyWith(stale: true) : snapshot;
   }
 }
 
@@ -28,8 +30,12 @@ Map<String, dynamic> _phase(String phase) {
   return json;
 }
 
-Future<void> _pump(WidgetTester tester, Map<String, dynamic> json) async {
-  final cubit = HomeCubit(_FakeRepository(json: json));
+Future<void> _pump(
+  WidgetTester tester,
+  Map<String, dynamic> json, {
+  bool stale = false,
+}) async {
+  final cubit = HomeCubit(_FakeRepository(json: json, stale: stale));
   await cubit.load();
 
   await tester.pumpWidget(
@@ -131,5 +137,11 @@ void main() {
 
     expect(find.text('Riddles in this zone'), findsOneWidget);
     expect(find.text('Zone A1'), findsNWidgets(2));
+  });
+
+  testWidgets('a cached snapshot shows the offline banner', (tester) async {
+    await _pump(tester, snapshotJson(), stale: true);
+
+    expect(find.textContaining('Offline'), findsOneWidget);
   });
 }
