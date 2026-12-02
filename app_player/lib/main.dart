@@ -13,6 +13,7 @@ import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
 import 'features/home/snapshot_repository.dart';
 import 'features/map/map_screen.dart';
+import 'features/riddle/riddle_screen.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -47,6 +48,16 @@ class TaskOpsPlayerApp extends StatelessWidget {
         path: '/map',
         builder: (context, state) =>
             MapScreen(mode: state.uri.queryParameters['mode']),
+      ),
+      GoRoute(
+        path: '/riddle/:taskId',
+        builder: (context, state) {
+          final extra = state.extra;
+          return RiddleScreen(
+            taskId: state.pathParameters['taskId']!,
+            riddleMd: extra is RiddleRouteArgs ? extra.riddleMd : 'Riddle',
+          );
+        },
       ),
     ],
   );

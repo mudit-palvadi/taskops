@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format.dart';
 import '../../domain/game_snapshot.dart';
+import '../riddle/riddle_screen.dart';
 import 'home_cubit.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -107,26 +109,35 @@ class _ActiveCard extends StatelessWidget {
     return Card(
       color: theme.colorScheme.primaryContainer,
       margin: const EdgeInsets.only(bottom: 20),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.timer_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Text('Riddle in progress', style: theme.textTheme.titleMedium),
-                const Spacer(),
-                Text(
-                  _elapsed(session.elapsedSeconds),
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(task?.riddleMd ?? 'Return to your current riddle.'),
-          ],
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: task == null
+            ? null
+            : () => _openRiddle(context, session.taskId, task!.riddleMd),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.timer_outlined, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Riddle in progress',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const Spacer(),
+                  Text(
+                    formatElapsed(session.elapsedSeconds),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(task?.riddleMd ?? 'Return to your current riddle.'),
+            ],
+          ),
         ),
       ),
     );
@@ -146,7 +157,8 @@ class _PausedTile extends StatelessWidget {
       child: ListTile(
         leading: const Icon(Icons.pause_circle_outline),
         title: Text(task.riddleMd),
-        subtitle: Text('Paused · ${_elapsed(session.elapsedSeconds)}'),
+        subtitle: Text('Paused · ${formatElapsed(session.elapsedSeconds)}'),
+        onTap: () => _openRiddle(context, task.id, task.riddleMd),
       ),
     );
   }
@@ -188,6 +200,11 @@ class _ZoneSection extends StatelessWidget {
                 trailing: task.gateRequired && !task.gatePassed
                     ? const Chip(label: Text('Gate'))
                     : null,
+                onTap:
+                    task.state == TaskState.completed ||
+                        (task.gateRequired && !task.gatePassed)
+                    ? null
+                    : () => _openRiddle(context, task.id, task.riddleMd),
               ),
             ),
         ],
@@ -267,16 +284,23 @@ class _ErrorBody extends StatelessWidget {
   }
 }
 
-String _elapsed(int seconds) {
-  final minutes = seconds ~/ 60;
-  final rest = seconds % 60;
-  return '$minutes:${rest.toString().padLeft(2, '0')}';
-}
-
 String _stateLabel(TaskState state) {
   return switch (state) {
     TaskState.unlocked => 'Unlocked',
     TaskState.arrived => 'Arrived',
     TaskState.completed => 'Completed',
   };
+}
+
+Future<void> _openRiddle(
+  BuildContext context,
+  String taskId,
+  String riddleMd,
+) async {
+  await context.push<bool>(
+    '/riddle/$taskId',
+    extra: RiddleRouteArgs(riddleMd: riddleMd),
+  );
+  if (!context.mounted) return;
+  await context.read<HomeCubit>().load();
 }
