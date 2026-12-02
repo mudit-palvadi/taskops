@@ -238,6 +238,7 @@ install.
 | --- | --- | --- |
 | Teams per run | 12–15 | product |
 | Devices per team | 1 | product |
+| Run length | 3–4 hours (heat structure open) | product |
 | Staff | 3 × riddles | product |
 | Riddles per run | 12–15 (may change) | product |
 | Zone block size | 1–3 zones | product |
@@ -268,10 +269,14 @@ install.
 ## 8. Open product values
 
 These are undecided. No value is assumed anywhere in the docs or code. The owner is this section.
+Test/demo data is clearly labelled and does not decide these values.
 
-1. **Grid size** — number of hex zones, or hex edge length.
-2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it.
-3. **Run length and heat structure** — one run, or heats as separate events.
+1. **Grid size** — number of hex zones, or hex edge length. *The demo seed uses 120 m hex cells
+   and a 3-cell radius as placeholders.*
+2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it. *The
+   demo seed uses 3 placeholder riddles.*
+3. **Run length and heat structure** — run length is **3–4 hours** (confirmed range); heat
+   structure is still open. *The demo seed uses 4 hours.*
 4. **Decay basis** — does the 10%-per-5-minutes schedule run on the summed active time?
    *Currently implemented that way in `rpc_redeem_claim`; paused time does not decay. Confirm.*
 5. **Rush ordering** — before or after the 50% floor clamp.

@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-02** — Demo event seeded: `generate_zone_grid` (12 hex zones), 3 placeholder tasks and
+stations, Demo Team and a demo volunteer with verified remote logins, and the demo run book in
+`docs/DEMO_EVENT.md`. Run length is 3–4 hours; the real grid/campus content is still open.
+60 database assertions pass; Flutter is unchanged at 75 tests.
 **2026-12-02** — P-03 location gate: after login the app checks permission, shows a rationale with
 “Allow location” or “Open settings” when permanently denied, rechecks on resume, and starts the
 tracker only when granted. Permission errors re-open the screen. 75 Flutter tests pass.
@@ -109,6 +113,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
 - Sixteen migrations are applied remotely, latest `20261202100802_admin_void`.
+  The seventeenth is `20261202140405_zone_grid`.
+- `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
+  the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
+- The remote has a **test-only demo event**: 12 zones, 3 pre-revealed placeholder tasks, Demo
+  Team (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). The run book is
+  `docs/DEMO_EVENT.md`. The real campus/grid and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
@@ -117,12 +127,13 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   append to `broadcast_outbox`; phase changes publish to the public and every team topic.
   `inject_sabotage` remains in 1A.10.
 - Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
-  clock, `005_realtime.sql` covers the outbox trigger, and `006_admin.sql` covers the admin RPCs
-  (12 assertions). The snapshot still hides task coordinates until arrival.
+  clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
+  (12 assertions), and `007_grid.sql` covers the hex grid (3 assertions). The snapshot still hides
+  task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 16 migrations and `supabase test db`
-  passes 57 assertions across `001`–`006`.
+- Docker is running. The local stack is migrated through all 17 migrations and `supabase test db`
+  passes 60 assertions across `001`–`007`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
@@ -130,7 +141,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - Player application id is `app.xynix.taskops`; the Kotlin package path moved to
   `app/xynix/taskops`. The volunteer surface is a web app, not Android.
-- Riddle count is **12–15** (may change); staffing is 3× that. Run length is still open.
+- Riddle count is **12–15** (may change); staffing is 3× that. Run length is **3–4 hours**;
+  heat structure is still open. The demo seed uses 3 placeholder riddles and 4 hours.
 - **Team identity:** the admin registers each team with its name and password. The app resolves the
   name through `rpc_team_login_name` to a synthetic email, signs in with `signInWithPassword`, then
   reads the header with `rpc_team_me`. Anonymous auth and join codes are no longer used. One device
