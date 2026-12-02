@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_repository.dart';
+import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/main.dart';
+
+import 'support/fixtures.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.fail = false});
@@ -33,10 +37,18 @@ class FakeAuthRepository implements AuthRepository {
   }
 }
 
+class FakeSnapshotRepository implements SnapshotRepository {
+  @override
+  Future<GameSnapshot> fetch() async => buildSnapshot();
+}
+
 void main() {
-  testWidgets('team signs in and sees the home shell', (tester) async {
+  testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
-      TaskOpsPlayerApp(authRepository: FakeAuthRepository()),
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(),
+        snapshotRepository: FakeSnapshotRepository(),
+      ),
     );
 
     expect(find.text('Task Ops 5'), findsOneWidget);
@@ -46,13 +58,17 @@ void main() {
     await tester.tap(find.byKey(const Key('login-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Phase 0 scaffold'), findsOneWidget);
     expect(find.text('Blue Falcons'), findsWidgets);
+    expect(find.text('Find the red door.'), findsWidgets);
+    expect(find.text('Paused riddles'), findsOneWidget);
   });
 
   testWidgets('wrong credentials show a specific error', (tester) async {
     await tester.pumpWidget(
-      TaskOpsPlayerApp(authRepository: FakeAuthRepository(fail: true)),
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(fail: true),
+        snapshotRepository: FakeSnapshotRepository(),
+      ),
     );
 
     await tester.enterText(find.byKey(const Key('team-name')), 'Ghost Team');
@@ -61,6 +77,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No team with that name.'), findsOneWidget);
-    expect(find.text('Phase 0 scaffold'), findsNothing);
+    expect(find.text('Find the red door.'), findsNothing);
   });
 }
