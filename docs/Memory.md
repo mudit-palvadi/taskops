@@ -7,19 +7,23 @@
 
 ## Latest change
 
+**2026-12-02** — Location pipeline added: position batcher, tracker, and Supabase reporter with
+8 new tests. Not wired into the app yet; the geolocator source is next.
 **2026-12-02** — The participant app now loads the snapshot: home shows the team, the active
 riddle, paused riddles, and zone-grouped riddle text. Branch `a/snapshot-home`; 8 Flutter tests
 pass.
 **2026-12-02** — Session and claim RPCs are live: open, passcode pause/resume, complete, cancel,
 volunteer lookup, and redeem. The local stack runs 11 migrations and 35 pgTAP assertions pass.
-**2026-12-02** — Added `docs/PRIVACY_POLICY.md`, covering team and staff accounts, precise location,
-radar visibility, third-party providers, retention, and participant rights; linked it from the
-README docs table. The organiser name and privacy contact are placeholders pending confirmation.
+**2026-12-02** — Published the privacy policy at
+`https://sites.google.com/view/taskops-privacy-policy` for Android Club, contact
+dev.muditp@gmail.com. The markdown source is kept local and is not pushed to GitHub.
 
 ## Current state
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, and a riddle-list home.
-  `flutter analyze` is clean and 8 tests pass.
+  `flutter analyze` is clean and 17 tests pass.
+- `app_player` also has the position batcher, location tracker, and Supabase reporter. The tracker
+  is not started by the app yet.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.
