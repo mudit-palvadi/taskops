@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — Admin award void: `rpc_admin_void_award` reverses a check-in's total with a
+negative ledger row, requires a reason, is idempotent, audits the actor, and broadcasts the team
+delta. 57 database assertions pass; Flutter is unchanged at 70 tests.
 **2026-12-02** — P-06 zone sheet: a reusable `ZoneSheet` lists a zone's riddles with their state,
 gate badge, and “clear the gate first” rule; the home opens it from a zone header. 70 Flutter tests
 pass.
@@ -95,20 +98,21 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Fifteen migrations are applied remotely, latest `20261202073813_admin_core`.
+- Sixteen migrations are applied remotely, latest `20261202100802_admin_void`.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
-- `rpc_admin_set_phase`, `rpc_admin_correct_points`, and `rpc_admin_grant_imposter` are live.
-  All three require an active admin staff row, write `audit_log`, and append to
-  `broadcast_outbox`; phase changes publish to the public and every team topic.
+- `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`, and
+  `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
+  append to `broadcast_outbox`; phase changes publish to the public and every team topic.
+  `inject_sabotage` remains in 1A.10.
 - Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
   clock, `005_realtime.sql` covers the outbox trigger, and `006_admin.sql` covers the admin RPCs
-  (8 assertions). The snapshot still hides task coordinates until arrival.
+  (12 assertions). The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 15 migrations and `supabase test db`
-  passes 53 assertions across `001`–`006`.
+- Docker is running. The local stack is migrated through all 16 migrations and `supabase test db`
+  passes 57 assertions across `001`–`006`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
