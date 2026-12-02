@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-02** — Riddle screen added: the locked running clock, passcode pause sheet, Complete
+task with the QR claim, cancel-on-back, and route wiring from the home list. 41 Flutter tests pass.
+**2026-12-02** — Riddle session layer added: session/claim models, display clock, Supabase
+repository, and a cubit for open/complete/cancel/unlock. 34 Flutter tests pass; the screen UI is
+next.
 **2026-12-02** — Server clock and the `/map` route stub are in: RPC `rpc_server_time`, offset
 model, home map button, and the route. 23 Flutter tests and 37 database assertions pass.
 **2026-12-02** — Location tracking is wired: `GeolocatorPositionSource`, Android foreground
@@ -26,7 +31,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Current state
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
-  a server clock, and a `/map` route stub. `flutter analyze` is clean and 23 tests pass.
+  a server clock, a `/map` route stub, and the riddle screen. `flutter analyze` is clean and
+  41 tests pass.
+- The riddle screen opens from any non-completed, gate-cleared task. It runs a display clock from
+  the server elapsed, pauses through the passcode sheet, shows the claim QR, and cancels the claim
+  when the QR page is left. Redemption closes the riddle via `rpc_cancel_claim` returning
+  `redeemed`.
 - The location tracker starts after login from `GeolocatorPositionSource` (high accuracy, 10 m
   distance filter — provisional until the PRD position interval is confirmed). Android foreground
   location permissions are declared. A reveal or arrival reloads the snapshot.

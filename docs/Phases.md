@@ -53,9 +53,9 @@ A's schema, RPC stubs, shell, and position service.
 | # | Deliverable | Depends on |
 | --- | --- | --- |
 | 1A.1 | Home and riddle list, zone sheet | 0.13 |
-| 1A.2 | Riddle open, session, timestamp clock | 1A.1 |
-| 1A.3 | Passcode pause, paused list, resume | 1A.2 |
-| 1A.4 | Complete task, claim, QR, cancel on back | 1A.2 |
+| [x] 1A.2 | Riddle open, session, timestamp clock | 1A.1 |
+| [x] 1A.3 | Passcode pause, paused list, resume | 1A.2 |
+| [x] 1A.4 | Complete task, claim, QR, cancel on back | 1A.2 |
 | 1A.5 | Claim lookup, redeem, ledger entries | 1A.4 |
 | 1A.6 | Decay and leaderboard | 1A.5 |
 | 1A.7 | Energy ledger, shop shell, hint purchase | 1A.5 |
