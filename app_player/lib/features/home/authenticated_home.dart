@@ -8,12 +8,13 @@ import '../../core/clock/server_clock.dart';
 import '../../core/position/location_tracker.dart';
 import '../../core/position/position_repository.dart';
 import '../../core/position/position_source.dart';
+import '../../core/realtime/snapshot_events.dart';
 import 'home_cubit.dart';
 import 'home_screen.dart';
 import 'snapshot_repository.dart';
 
-/// Owns the home cubit, the location tracker, and the server clock for the
-/// signed-in team.
+/// Owns the home cubit, the location tracker, the server clock, and the
+/// realtime subscription for the signed-in team.
 class AuthenticatedHome extends StatefulWidget {
   const AuthenticatedHome({super.key});
 
@@ -21,19 +22,33 @@ class AuthenticatedHome extends StatefulWidget {
   State<AuthenticatedHome> createState() => _AuthenticatedHomeState();
 }
 
-class _AuthenticatedHomeState extends State<AuthenticatedHome> {
+class _AuthenticatedHomeState extends State<AuthenticatedHome>
+    with WidgetsBindingObserver {
   late final HomeCubit _home;
   late final LocationTracker _tracker;
   late final ServerClock _clock;
+  late final SnapshotEvents _events;
+
+  StreamSubscription<HomeState>? _homeSubscription;
+  StreamSubscription<void>? _eventSubscription;
+  String? _eventId;
+  String? _teamId;
+  bool _refreshing = false;
+  bool _refreshQueued = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     _clock = context.read<ServerClock>();
     unawaited(_syncClock());
 
-    _home = HomeCubit(context.read<SnapshotRepository>())..load();
+    _events = context.read<SnapshotEvents>();
+    _home = HomeCubit(context.read<SnapshotRepository>());
+    _homeSubscription = _home.stream.listen(_onHomeState);
+    unawaited(_home.load());
+
     _tracker = LocationTracker(
       source: context.read<PositionSource>(),
       repository: context.read<PositionRepository>(),
@@ -41,10 +56,39 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome> {
         if (!mounted) return;
         if (report.unlockedTaskIds.isNotEmpty ||
             report.arrivedTaskIds.isNotEmpty) {
-          unawaited(_home.load());
+          unawaited(_home.refresh());
         }
       },
     )..start();
+  }
+
+  void _onHomeState(HomeState state) {
+    if (state is! HomeReady) return;
+
+    final eventId = state.snapshot.event.id;
+    final teamId = state.snapshot.team.id;
+    if (eventId == _eventId && teamId == _teamId) return;
+
+    _eventId = eventId;
+    _teamId = teamId;
+    unawaited(_eventSubscription?.cancel());
+    _eventSubscription = _events
+        .watch(eventId: eventId, teamId: teamId)
+        .listen((_) => unawaited(_refresh()));
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing) {
+      _refreshQueued = true;
+      return;
+    }
+
+    _refreshing = true;
+    do {
+      _refreshQueued = false;
+      await _home.refresh();
+    } while (_refreshQueued && mounted);
+    _refreshing = false;
   }
 
   Future<void> _syncClock() async {
@@ -56,7 +100,25 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      unawaited(_events.pause());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(_resume());
+    }
+  }
+
+  Future<void> _resume() async {
+    await _events.resume();
+    if (mounted) await _refresh();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_homeSubscription?.cancel());
+    unawaited(_eventSubscription?.cancel());
+    unawaited(_events.pause());
     unawaited(_tracker.stop().catchError((Object _) {}));
     _home.close();
     super.dispose();

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/position/position_repository.dart';
 import 'package:player/core/position/position_source.dart';
+import 'package:player/core/realtime/snapshot_events.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/position_fix.dart';
 import 'package:player/domain/position_report.dart';
@@ -70,6 +71,19 @@ class FakeClockRepository implements ClockRepository {
   Future<DateTime> serverTime() async => DateTime.utc(2026, 12, 2, 9);
 }
 
+class EmptySnapshotEvents implements SnapshotEvents {
+  @override
+  Stream<void> watch({required String eventId, required String teamId}) {
+    return const Stream<void>.empty();
+  }
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+}
+
 void main() {
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
@@ -79,6 +93,7 @@ void main() {
         positionSource: EmptyPositionSource(),
         positionRepository: FakePositionRepository(),
         clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
       ),
     );
 
@@ -102,6 +117,7 @@ void main() {
         positionSource: EmptyPositionSource(),
         positionRepository: FakePositionRepository(),
         clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
       ),
     );
 

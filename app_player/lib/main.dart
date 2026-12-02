@@ -7,6 +7,7 @@ import 'core/clock/server_clock.dart';
 import 'core/position/geolocator_position_source.dart';
 import 'core/position/position_repository.dart';
 import 'core/position/position_source.dart';
+import 'core/realtime/snapshot_events.dart';
 import 'core/supabase_bootstrap.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
@@ -31,6 +32,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
     this.positionRepository,
     this.serverClock,
     this.clockRepository,
+    this.snapshotEvents,
   });
 
   /// Injected by tests. Production uses the Supabase implementations.
@@ -40,6 +42,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
   final PositionRepository? positionRepository;
   final ServerClock? serverClock;
   final ClockRepository? clockRepository;
+  final SnapshotEvents? snapshotEvents;
 
   static final GoRouter _router = GoRouter(
     routes: [
@@ -68,7 +71,9 @@ class TaskOpsPlayerApp extends StatelessWidget {
         authRepository != null ||
         snapshotRepository != null ||
         positionSource != null ||
-        positionRepository != null;
+        positionRepository != null ||
+        clockRepository != null ||
+        snapshotEvents != null;
 
     if (!hasInjectedRepository && !isSupabaseConfigured) {
       return const MissingConfigApp();
@@ -80,6 +85,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
     final positions = positionRepository ?? SupabasePositionRepository();
     final clock = serverClock ?? ServerClock();
     final clockRepo = clockRepository ?? SupabaseClockRepository();
+    final events = snapshotEvents ?? SupabaseSnapshotEvents();
 
     return MultiRepositoryProvider(
       providers: [
@@ -89,6 +95,7 @@ class TaskOpsPlayerApp extends StatelessWidget {
         RepositoryProvider<PositionRepository>.value(value: positions),
         RepositoryProvider<ServerClock>.value(value: clock),
         RepositoryProvider<ClockRepository>.value(value: clockRepo),
+        RepositoryProvider<SnapshotEvents>.value(value: events),
       ],
       child: BlocProvider(
         create: (_) => AuthCubit(auth),
