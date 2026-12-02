@@ -36,7 +36,7 @@ A's schema, RPC stubs, shell, and position service.
 | [ ] 0.6b | Seed event and staff accounts | A | 0.6a |
 | [x] 0.7 | Contract-first player RPCs: zone riddles, snapshot, positions (fixture stubs skipped) | A | 0.4 |
 | [x] 0.8a | `rpc_event_snapshot` and `rpc_zone_riddles` with coordinate gating | A | 0.7 |
-| [ ] 0.8b | Realtime invalidation pipeline | A | 0.8a |
+| [x] 0.8b | Realtime invalidation pipeline | A | 0.8a |
 | [ ] 0.9 | PostGIS grid generation, zones, tasks, stations seed | A | 0.5 |
 | [x] 0.10 | Position report, zone resolve, arrival detection | A | 0.5a |
 | [x] 0.11 | Player shell: clock sync, session bootstrap, error states | A | 0.1, 0.6 |

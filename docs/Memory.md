@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — Realtime invalidation is wired: an outbox trigger broadcasts a sequence to the
+event/team topic, and the app subscribes after login, refreshes silently on events, and
+pauses/resumes with the app lifecycle. 45 Flutter tests and 40 database assertions pass.
 **2026-12-02** — Riddle screen added: the locked running clock, passcode pause sheet, Complete
 task with the QR claim, cancel-on-back, and route wiring from the home list. 41 Flutter tests pass.
 **2026-12-02** — Riddle session layer added: session/claim models, display clock, Supabase
@@ -32,7 +35,11 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
   a server clock, a `/map` route stub, and the riddle screen. `flutter analyze` is clean and
-  41 tests pass.
+  45 tests pass.
+- Realtime invalidation: `SnapshotEvents` subscribes to `ev:{eventId}:team:{teamId}` after the
+  first snapshot, reloads silently on `outbox` broadcasts, pauses on background, and catches up on
+  resume. The broadcast payload is only `{seq}`; all game data stays behind the snapshot RPC.
+  Team topics are public channels, so a guessed topic leaks nothing.
 - The riddle screen opens from any non-completed, gate-cleared task. It runs a display clock from
   the server elapsed, pauses through the passcode sheet, shows the claim QR, and cancels the claim
   when the QR page is left. Redemption closes the riddle via `rpc_cancel_claim` returning
@@ -44,16 +51,17 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twelve migrations are applied remotely, latest `20261202054059_server_time`.
+- Thirteen migrations are applied remotely, latest `20261202061402_realtime_outbox`.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, and `rpc_redeem_claim` are live.
 - Sessions and claims are covered by `003_sessions.sql` (19 assertions); `004_time.sql` covers the
-  clock. The snapshot still hides task coordinates until arrival.
+  clock and `005_realtime.sql` covers the outbox trigger. The snapshot still hides task
+  coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 12 migrations and `supabase test db`
-  passes 37 assertions across `001`–`004`.
+- Docker is running. The local stack is migrated through all 13 migrations and `supabase test db`
+  passes 40 assertions across `001`–`005`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
