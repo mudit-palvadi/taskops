@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/clock/clock_repository.dart';
 import '../../core/clock/server_clock.dart';
+import '../../core/position/arrival_events.dart';
 import '../../core/position/location_tracker.dart';
 import '../../core/position/position_repository.dart';
 import '../../core/position/position_source.dart';
@@ -28,6 +29,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   late final LocationTracker _tracker;
   late final ServerClock _clock;
   late final SnapshotEvents _events;
+  late final ArrivalEvents _arrivals;
 
   StreamSubscription<HomeState>? _homeSubscription;
   StreamSubscription<void>? _eventSubscription;
@@ -45,6 +47,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     unawaited(_syncClock());
 
     _events = context.read<SnapshotEvents>();
+    _arrivals = context.read<ArrivalEvents>();
     _home = HomeCubit(context.read<SnapshotRepository>());
     _homeSubscription = _home.stream.listen(_onHomeState);
     unawaited(_home.load());
@@ -54,6 +57,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
       repository: context.read<PositionRepository>(),
       onReported: (report) {
         if (!mounted) return;
+        _arrivals.addAll(report.arrivedTaskIds);
         if (report.unlockedTaskIds.isNotEmpty ||
             report.arrivedTaskIds.isNotEmpty) {
           unawaited(_home.refresh());

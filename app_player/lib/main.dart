@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/clock/clock_repository.dart';
 import 'core/clock/server_clock.dart';
+import 'core/position/arrival_events.dart';
 import 'core/position/geolocator_position_source.dart';
 import 'core/position/position_repository.dart';
 import 'core/position/position_source.dart';
@@ -114,6 +115,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         RepositoryProvider<SnapshotRepository>.value(value: snapshot),
         RepositoryProvider<PositionSource>.value(value: source),
         RepositoryProvider<PositionRepository>.value(value: positions),
+        RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
         RepositoryProvider<ServerClock>.value(value: clock),
         RepositoryProvider<ClockRepository>.value(value: clockRepo),
         RepositoryProvider<SnapshotEvents>.value(value: events),
