@@ -59,6 +59,9 @@
 ## 7. Code
 
 - Flutter: `flutter_bloc` for state, `go_router` for navigation, `drift` for local cache.
+- The toolchain is pinned to **Flutter 3.47.8** locally and in CI. Upgrading Flutter is a separate
+  change, because newer releases deprecate `package:flutter/material.dart` in favour of
+  `material_ui` and would fail analysis across both apps.
 - Formatting and analysis must pass before a change is done:
   `flutter analyze`, `dart format --set-exit-if-changed .`, and the unit tests.
 - Domain logic (scoring, intervals, hex math) is pure Dart with no Flutter or network imports, and
