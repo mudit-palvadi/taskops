@@ -71,7 +71,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
 | Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
@@ -369,8 +369,8 @@ Success returns `{ "team": { "id", "name", "login_name", "login_email", "color" 
 
 ### 4.8 Admin RPC payloads (A)
 
-These mutating calls are implemented. The admin **read** RPCs for events, teams, check-ins, audit,
-and standings are still pending; B should not build those lists yet.
+These mutating calls are implemented. The admin **read** calls below are also implemented; they are
+not audited (they are polls).
 
 ```
 rpc_admin_set_phase(p_event_id uuid, p_phase event_phase, p_reason text default null)
@@ -384,11 +384,29 @@ rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
 
 rpc_admin_void_award(p_checkin_id uuid, p_reason text)
 { checkin_id, team_id, delta, team_total, changed }
+
+rpc_admin_events()
+[ { id, name, phase, starts_at, ends_at, timezone, campus_bbox } ]
+
+rpc_admin_teams(p_event_id uuid)
+[ { id, event_id, name, color, points, energy, is_imposter, shield_until,
+    login_name, created_at } ]
+
+rpc_admin_checkins(p_event_id uuid)
+[ { id, team_id, team_name, task_id, riddle_md, station_id, station_name,
+    elapsed_seconds, quality, volunteer_points, base_awarded, time_mult,
+    rush_mult, total, created_at, voided } ]
+
+rpc_admin_standings(p_event_id uuid)
+[ { rank, team_id, name, color, points, energy, is_imposter } ]
+
+rpc_admin_audit(p_limit integer default 100)
+[ { id, actor_uid, action, payload, created_at } ]
 ```
 
 Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_found`,
-`checkin_not_found`, and `points_below_zero`. Phase corrections/voids are audited and broadcast on
-the team topic; phase changes publish to the public and every team topic.
+`checkin_not_found`, `points_below_zero`, and `invalid_limit`. Phase corrections/voids are audited
+and broadcast on the team topic; phase changes publish to the public and every team topic.
 
 ## 5. Map interface
 
