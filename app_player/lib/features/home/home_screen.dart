@@ -530,6 +530,9 @@ Future<void> _openRiddle(
   TaskView task, {
   String? zoneLabel,
 }) async {
+  final homeState = context.read<HomeCubit>().state;
+  final snapshot = homeState is HomeReady ? homeState.snapshot : null;
+
   await context.push<bool>(
     '/riddle/${task.id}',
     extra: RiddleRouteArgs(
@@ -538,6 +541,9 @@ Future<void> _openRiddle(
       arrived: task.state == TaskState.arrived,
       lat: task.lat,
       lng: task.lng,
+      eventId: snapshot?.event.id,
+      teamId: snapshot?.team.id,
+      phase: snapshot?.event.phase,
     ),
   );
   if (!context.mounted) return;
