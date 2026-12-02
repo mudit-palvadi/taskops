@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-03** — Admin read surface: `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
+`rpc_admin_standings`, and `rpc_admin_audit` are live, admin-guarded, and documented in
+`split.md` §4.8. The admin console can list events, teams, check-ins, standings, and audit rows.
+72 database assertions pass; Flutter is unchanged at 88 tests.
 **2026-12-02** — Gate 0 map interface: `LocationService` gives the map a shared `fixes`/`latest`
 feed without its own GPS; `GameSnapshot` now exposes `zones[].geom`, `blackouts`, `meltdown`,
 `lootboxes`, `shop`, and `TeamHeader.shieldUntil`; the handoff and remaining blockers are in
@@ -131,7 +135,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Eighteen migrations are applied remotely, latest `20261202173311_phase_cron`.
+- Nineteen migrations are applied remotely, latest `20261202183213_admin_reads`.
+  The previous one is `20261202173311_phase_cron`.
   The previous two are `20261202140405_zone_grid` and `20261202100802_admin_void`.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
@@ -150,14 +155,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
   append to `broadcast_outbox`; phase changes publish to the public and every team topic.
   `inject_sabotage` remains in 1A.10.
+- `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, and
+  `rpc_admin_audit` are live for the admin console. They are admin-guarded read-only calls and are
+  not audited (they are polls).
 - Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
   clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
-  (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), and `008_phases.sql` covers
-  the scheduled phases (6 assertions). The snapshot still hides task coordinates until arrival.
+  (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), `008_phases.sql` covers
+  the scheduled phases (6 assertions), and `009_admin_reads.sql` covers the admin reads
+  (6 assertions). The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 18 migrations and `supabase test db`
-  passes 66 assertions across `001`–`008`.
+- Docker is running. The local stack is migrated through all 19 migrations and `supabase test db`
+  passes 72 assertions across `001`–`009`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
