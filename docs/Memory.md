@@ -7,8 +7,8 @@
 
 ## Latest change
 
-**2026-12-02** — Participant login is in place, the local stack migrated cleanly, and the first
-pgTAP suite passes 8/8.
+**2026-12-02** — Implemented and tested the player snapshot and zone-riddle RPCs; task coordinates
+stay hidden until server-confirmed arrival.
 
 ## Current state
 
@@ -16,20 +16,17 @@ pgTAP suite passes 8/8.
   home shell. `flutter analyze` is clean and 2 widget tests pass.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` runs format, analyze, test, and a debug APK build.
-- The Supabase project `TaskOps` (`dsgusfotdnfompcnbboj`, Tokyo, free tier) has 31 public tables,
-  PostGIS 3.3.7 in the `extensions` schema, and RLS enabled on every table with no policies.
-- Eight migrations are applied remotely; local file names match the remote versions, latest
-  `team_credentials`, `team_auth_rpcs`, `remove_device_binding`.
-- `teams` has `auth_uid`, `login_name`, `login_email`; `join_code`, `team_devices`, and
-  `staff_devices` are gone.
-- `admin@taskops.com` has `app_metadata.role = admin` and a matching `staff` row.
-- The `admin-teams` Edge Function is deployed at version 3. It creates a team auth user and team
-  row, and resets a team password. `create_team` requires `event_id`.
-- The full path was tested and cleaned up: create team → handle lookup → team sign-in →
-  `rpc_team_me`; a non-admin JWT gets 403 and no JWT gets 401.
-- Docker is running. The local database is migrated from the same eight migrations; pgTAP passes
-  8/8. The local auth/rest containers are not required for the SQL tests.
-- The apps are still shells; no snapshot or riddle RPC exists yet.
+- The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
+- Nine migrations are applied remotely, latest `20261202040225_snapshot_riddles`.
+- `rpc_event_snapshot` and `rpc_zone_riddles` are live. Tested end to end with a temporary event and
+  team: the snapshot returns the team, zones, revealed riddle text, and a task with `lat/lng: null`
+  while far; moving the position inside the arrival radius flips the state to `arrived` and exposes
+  the coordinates. Test data was deleted afterwards.
+- `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
+- The `admin-teams` Edge Function is at version 3 (create team, reset password).
+- Docker is stopped after the environment restart. The local database and pgTAP are unavailable
+  until `docker desktop start`; remote verification used the Supabase MCP.
+- No session, claim, or position RPC exists yet.
 - `split.md` is the temporary parallel-work agreement; Dev B is blocked until Phase 0.14.
 
 ## Decisions and notes

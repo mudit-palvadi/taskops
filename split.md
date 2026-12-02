@@ -206,7 +206,8 @@ an app check.
 **`rpc_zone_riddles(p_zone_id)`**
 
 ```json
-{ "tasks": [ { "id": "uuid", "riddle_md": "...", "base_points": 100,
+{ "zone_id": "uuid", "label": "A1",
+  "tasks": [ { "id": "uuid", "riddle_md": "...", "base_points": 100,
                "state": "unlocked", "gate_required": true, "gate_passed": false } ] }
 ```
 

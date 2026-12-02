@@ -35,7 +35,8 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 0.6a | Team credentials: name lookup, `rpc_team_me`, `admin-teams` Edge Function | A | 0.4 |
 | [ ] 0.6b | Seed event and staff accounts | A | 0.6a |
 | 0.7 | Contract RPC stubs returning fixtures; fixture files | A | 0.4 |
-| 0.8 | `rpc_event_snapshot` and realtime invalidation pipeline | A | 0.7 |
+| [x] 0.8a | `rpc_event_snapshot` and `rpc_zone_riddles` with coordinate gating | A | 0.7 |
+| [ ] 0.8b | Realtime invalidation pipeline | A | 0.8a |
 | 0.9 | PostGIS grid generation, zones, tasks, stations seed | A | 0.5 |
 | 0.10 | Position report, zone resolve, arrival detection | A | 0.9 |
 | 0.11 | Player shell: clock sync, session bootstrap, error states | A | 0.1, 0.6 |
