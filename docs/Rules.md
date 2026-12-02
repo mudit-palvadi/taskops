@@ -88,14 +88,26 @@
 - Do not copy a fact into a second doc. Cite the owner instead.
 - Do not record commit hashes, test counts, or implementation notes in `Phases.md`.
 
-## 9. Distribution
+## 9. Branch and review
+
+- One branch per phase or sub-phase: `a/<topic>` for Dev A, `b/<topic>` for Dev B. Never commit a
+  feature directly to `main`.
+- Commit in human-reviewable chunks. Each commit should build and pass the tests that exist at that
+  point; split a sub-phase before it becomes one enormous diff.
+- The tests for the sub-phase ship in the same branch. The player workflow runs `flutter test`; the
+  database suite runs with `supabase test db`. A branch is not ready while either is red.
+- Push the branch, open a PR, review the diff and the green CI run, then merge. Delete the branch
+  after merging.
+- A PR that changes `split.md` or a frozen payload needs both developers to agree before merge.
+
+## 10. Distribution
 
 - Participants install a sideloaded APK from GitHub Releases. No store listing, no store fee.
 - One signing keystore for the project. It is backed up offline in two locations; losing it forces
   every phone to uninstall and reinstall.
 - Version tags produce the APK, the admin web deploy, and the printed QR poster together.
 
-## 10. Definition of done
+## 11. Definition of done
 
 A change is done when:
 

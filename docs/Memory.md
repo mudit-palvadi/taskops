@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-02** — The participant app now loads the snapshot: home shows the team, the active
+riddle, paused riddles, and zone-grouped riddle text. Branch `a/snapshot-home`; 8 Flutter tests
+pass.
 **2026-12-02** — Session and claim RPCs are live: open, passcode pause/resume, complete, cancel,
 volunteer lookup, and redeem. The local stack runs 11 migrations and 35 pgTAP assertions pass.
 **2026-12-02** — Added `docs/PRIVACY_POLICY.md`, covering team and staff accounts, precise location,
@@ -15,8 +18,8 @@ README docs table. The organiser name and privacy contact are placeholders pendi
 
 ## Current state
 
-- `app_player` has a login screen, auth cubit, repository, team header model, and an authenticated
-  home shell. `flutter analyze` is clean and 2 widget tests pass.
+- `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, and a riddle-list home.
+  `flutter analyze` is clean and 8 tests pass.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build.
