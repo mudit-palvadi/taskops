@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../home/home_cubit.dart';
-import '../home/home_screen.dart';
-import '../home/snapshot_repository.dart';
+import '../home/authenticated_home.dart';
 import 'auth_cubit.dart';
 import 'login_screen.dart';
 
@@ -15,11 +13,7 @@ class AuthGate extends StatelessWidget {
     return BlocBuilder<AuthCubit, AuthState>(
       builder: (context, state) {
         if (state is AuthAuthenticated) {
-          return BlocProvider(
-            create: (context) =>
-                HomeCubit(context.read<SnapshotRepository>())..load(),
-            child: const HomeScreen(),
-          );
+          return const AuthenticatedHome();
         }
         return const LoginScreen();
       },
