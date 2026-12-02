@@ -7,6 +7,16 @@
 
 ## Latest change
 
+**2026-12-02** — Staff model approved by A + B: admin full-control dashboard; volunteer
+station-scoped claim scoring plus a personal rotating passcode (station-scoped; an admin code works
+anywhere; pauses are audited). Codes rotate every 5 minutes; grace/format remain open. One station
+per volunteer, many volunteers per station; the admin creates, assigns, and deactivates volunteers;
+typed claim-code fallback retained. Implementation is blocked on 1A.12.
+**2026-12-02** — Staff web auth: email/password sign-in, role read from `app_metadata.role`,
+session restore, sign-out, and a GoRouter auth gate with separate `/volunteer` and `/admin`
+surfaces and role guards. Non-staff sessions are cleared and auth errors distinguish bad
+credentials from network failure. 28 staff tests pass; `staff.yml` runs format, analyze, tests, and
+both web builds on Flutter 3.47.8.
 **2026-12-02** — Settings screen with the privacy policy and sign-out; the session clears and
 returns to the login route. The home settings entry is in place. 78 Flutter tests pass.
 **2026-12-02** — Demo event seeded: `generate_zone_grid` (12 hex zones), 3 placeholder tasks and
@@ -108,9 +118,16 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   distance filter — provisional until the PRD position interval is confirmed). Android foreground
   location permissions are declared. A reveal or arrival reloads the snapshot.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
+  It signs staff in with email/password, reads the role from `app_metadata.role`, restores a
+  session, signs out, and routes by role to `/volunteer` or `/admin` with role guards. The
+  volunteer shell has passcode/station/scan placeholders; the admin shell lists the full-control
+  sections. It does not call a staff RPC yet, so the active `staff` row and station name are not
+  loaded; every RPC still rejects an inactive staff member.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
   Play internal track; setup is in `docs/RELEASE.md`.
+- `.github/workflows/staff.yml` checks the staff app on the same pinned Flutter version: format,
+  analyze, test, and both web entrypoints.
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
@@ -185,7 +202,12 @@ admin create-team Edge Function, staff accounts, and the first seed event.
 - Map: Mapbox (`mapbox_maps_flutter`), public token injected at build time.
 - Scoring is server-computed; clients never write game state; points and energy are ledgers.
 - Riddle clock is the sum of server-stamped intervals; device off cannot stop it.
-- The event passcode is staff-held and pauses a riddle; teams cannot pause themselves.
+- The staff passcode is personal to each volunteer, station-scoped, and audited; an admin code works
+  at any station. Codes rotate every five minutes; grace and format are open.
+  A visible personal code is traceable but still shareable, so teams can pause themselves if they
+  see it; rotation and rate limiting are mitigations, not a hard guarantee.
+- One station per volunteer; a station can have several volunteers. The admin creates, assigns, and
+  deactivates volunteers through `admin-staff`; the typed claim-code fallback is retained.
 - One riddle may be active per team; any number may be paused.
 - A dismissed finish QR voids its claim; the volunteer cannot score without a QR.
 - Anti-spoofing and anti-camping mechanics are not modelled.

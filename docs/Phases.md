@@ -1,7 +1,9 @@
 # Task Ops 5 — Phases
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
-**Status:** Phase 0 not started. Documentation baseline complete.
+**Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1 in progress: Dev A's core
+loop is largely live; Dev B's staff auth is in place and the staff flow is documented. The staff
+passcode work (1A.12) is not started.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -63,6 +65,7 @@ A's schema, RPC stubs, shell, and position service.
 | 1A.9 | Meltdown server: state, sites, penalty, resolve | 1A.8 |
 | 1A.10 | Admin core RPCs: phase, grant, inject, correct, void | 1A.8 |
 | [x] 1A.11 | Event ended and final standings | 1A.6 |
+| 1A.12 | Per-volunteer 5-minute rotating passcode: derivation/grace, station scope, pause audit, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` update | 1A.3 |
 
 ### Dev B (starts at Gate 0)
 
@@ -71,9 +74,9 @@ A's schema, RPC stubs, shell, and position service.
 | 1B.1 | Map basemap, zones, own position, accuracy ring | 0.14 |
 | 1B.2 | Map markers: flags, lootboxes, blackouts | 1B.1 |
 | 1B.3 | Meltdown map mode and site QR scan | 1B.2, 1A.9 |
-| 1B.4 | Volunteer web: scan or typed claim code, lookup, points, passcode | 1A.5 |
-| 1B.5 | Admin console shell, phase control, live map | 1A.10 |
-| 1B.6 | Admin staff and station bulk management | 1B.5 |
+| 1B.4 | Volunteer web: sign-in, own rotating passcode, scan or typed claim code, lookup, points | 1A.5, 1A.12 |
+| 1B.5 | Admin console shell, phase control, live map, own passcode view/force-rotate | 1A.10, 1A.12 |
+| 1B.6 | Admin staff and station management, volunteer create/assign/deactivate | 1B.5 |
 | 1B.7 | Admin team registration and password reset UI | 1B.5, 0.6 |
 
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture

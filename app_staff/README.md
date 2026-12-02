@@ -26,6 +26,10 @@ flutter build web -t lib/main_volunteer.dart
 The volunteer surface accepts a typed claim code when the browser camera is not
 available.
 
+Both entrypoints use the same auth gate. The signed-in user's
+`app_metadata.role` selects `/admin` or `/volunteer`; the router keeps each role
+on its own surface.
+
 ## Check
 
 ```bash
