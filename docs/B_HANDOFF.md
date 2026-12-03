@@ -19,6 +19,11 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
   `rpc_admin_cancel_sabotage` are live. The snapshot team has `sabotage`, the map has the
   `blackouts` rows, and `rpc_redeem_claim` refuses `zone_blocked` unless the team is the imposter
   or shielded. The P-16 UI is A's; B's map shows the block and the admin console can inject/cancel.
+- **Meltdown:** `rpc_use_imposter('reactor')`, `rpc_confirm_meltdown_fix`, and
+  `rpc_resolve_meltdown` are live; the snapshot `meltdown` has the state, expiry, penalty, and the
+  two site lat/lng/state rows. The tick and site/resolved/failed broadcasts go to every team topic.
+  B owns the P-18 map and P-19 site QR; the admin console can force-resolve. Site QRs are in
+  `meltdown_sites.qr_code`; no read/print RPC exists yet (PI-27), so the demo reads them from the DB.
 
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
   `LocationService.fixes`, `latest`, `start()`, `stop()`, `dispose()`. It is app-scoped and starts
@@ -46,7 +51,7 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 | --- | --- | --- |
 | Mapbox package + token | A + B | B provides the public token; A adds `mapbox_maps_flutter` to `app_player/pubspec.yaml` and the Codemagic/`--dart-define` wiring. B must not edit `pubspec.yaml`. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over designs. Agree whether A hands them over or B designs and A approves. |
-| Meltdown | A + product | `rpc_use_imposter('reactor')`, `rpc_confirm_meltdown_fix`, and `rpc_resolve_meltdown` are 1A.9. |
+| Meltdown surfaces | B | The server is live; B's P-18 map and P-19 site QR remain. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and the staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
@@ -57,12 +62,14 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 2. Admin shell + phase control/live map (1B.5): phase/grant/correct/void, sabotage inject/cancel,
    and the read lists are available; own passcode view/force-rotate is live; `rpc_admin_positions`
    is B-owned.
-3. Map (1B.1/1B.2): position, snapshot layers, and the sabotage `blackouts` are ready; wait for the
-   Mapbox package/token and the seven-screen design handoff. The zone picker is
-   `/map?mode=zone_pick&max=3`; A's P-16 uses it with a fallback list.
-4. Gates/lootboxes/radar: gate integration and the shop RPCs are ready (`rpc_gate_passed`,
-   `rpc_purchase`, `rpc_use_item`); lootboxes/radar still wait for the reward/radar values. The radar
-   scan should call `rpc_use_item('radar', null, key)` before revealing.
+3. Map (1B.1/1B.2): position, snapshot layers, the sabotage `blackouts`, and the meltdown
+   `meltdown` object are ready; wait for the Mapbox package/token and the seven-screen design
+   handoff. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16 uses it with a fallback list.
+   B's P-18 meltdown map reads the snapshot directly.
+4. Gates/lootboxes/radar/meltdown sites: gate integration and the shop RPCs are ready
+   (`rpc_gate_passed`, `rpc_purchase`, `rpc_use_item`); lootboxes/radar still wait for the
+   reward/radar values. The radar scan should call `rpc_use_item('radar', null, key)` before
+   revealing. The P-19 site scan calls `rpc_confirm_meltdown_fix`.
 
 ## Coordination
 

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(34);
+select plan(33);
 
 create temp table sab_ids (
   imposter_uid uuid,
@@ -425,13 +425,6 @@ select throws_ok(
     (select normal_team from sab_ids), 'zone_lockout',
     array[(select zone1 from sab_ids)], 'normal'),
   'P0001', 'not_imposter', 'the admin cannot inject for a normal team'
-);
-
-select throws_ok(
-  format('select public.rpc_admin_inject_sabotage(%L, %L, %L, %L)',
-    (select imposter_team from sab_ids), 'reactor',
-    array[(select zone1 from sab_ids)], 'reactor'),
-  'P0001', 'meltdown_not_implemented', 'the reactor is 1A.9'
 );
 
 select throws_ok(

@@ -81,6 +81,7 @@ String sabotageFailureMessage(String code) {
     'imposter_locked' => 'Sabotage unlocks later in the event.',
     'no_imposter_power' => 'Your imposter power has already been used.',
     'event_not_live' => 'The event is not open right now.',
+    'meltdown_config' => 'The meltdown is not available right now.',
     'zone_required' => 'Choose at least one zone.',
     'too_many_zones' => 'Choose at most three zones.',
     'zone_not_found' => 'One of those zones is no longer available.',

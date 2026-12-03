@@ -143,7 +143,12 @@ void main() {
     expect(find.text('Zone block'), findsOneWidget);
     expect(find.textContaining('Blocks 1–3 zones'), findsOneWidget);
     expect(find.text('Reactor meltdown'), findsOneWidget);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.textContaining('opens two sites'), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('sabotage-option-reactor')),
+      findsOneWidget,
+    );
     expect(find.text('Pick zones from a list'), findsOneWidget);
 
     final use = find.byKey(const ValueKey('sabotage-use'));
@@ -184,6 +189,80 @@ void main() {
         '${localEnd.minute.toString().padLeft(2, '0')}';
     expect(find.textContaining('until $endLabel'), findsOneWidget);
     expect(snapshots.fetches, 2);
+  });
+
+  testWidgets('the reactor meltdown starts without zone selection', (
+    tester,
+  ) async {
+    final snapshots = _FakeSnapshots(_sabotageJson());
+    final sabotage = _FakeSabotage();
+    await _pump(tester, snapshots: snapshots, sabotage: sabotage);
+
+    await tester.tap(find.byKey(const ValueKey('sabotage-option-reactor')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meltdown consequence'), findsOneWidget);
+    expect(find.textContaining('two red sites'), findsOneWidget);
+    expect(find.text('Choose zones on the map'), findsNothing);
+    expect(find.text('Pick zones from a list'), findsNothing);
+
+    final use = find.byKey(const ValueKey('sabotage-use'));
+    await tester.scrollUntilVisible(use, 200);
+    expect(find.text('Start meltdown'), findsOneWidget);
+    await tester.tap(use);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start the meltdown?'), findsOneWidget);
+    expect(find.text('Zone A1'), findsNothing);
+    expect(find.byKey(const ValueKey('sabotage-confirm')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('sabotage-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(sabotage.calls, hasLength(1));
+    expect(sabotage.calls.single.kind, 'reactor');
+    expect(sabotage.calls.single.zoneIds, isEmpty);
+    expect(find.text('Meltdown started'), findsOneWidget);
+    expect(find.textContaining('Meltdown active until'), findsOneWidget);
+    expect(find.text('Blocked zones'), findsNothing);
+    expect(find.textContaining('both meltdown sites'), findsOneWidget);
+    expect(snapshots.fetches, 2);
+  });
+
+  testWidgets('a zone selection does not leak into the reactor result', (
+    tester,
+  ) async {
+    final sabotage = _FakeSabotage();
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson()),
+      sabotage: sabotage,
+    );
+
+    await _openFallbackList(tester);
+    final first = find.byKey(const ValueKey('sabotage-zone-z1'));
+    await tester.scrollUntilVisible(first, 150);
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sabotage-option-reactor')));
+    await tester.pumpAndSettle();
+
+    final use = find.byKey(const ValueKey('sabotage-use'));
+    await tester.scrollUntilVisible(use, 200);
+    await tester.tap(use);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sabotage-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(sabotage.calls.single.kind, 'reactor');
+    expect(sabotage.calls.single.zoneIds, isEmpty);
+    expect(find.text('Meltdown started'), findsOneWidget);
+    expect(find.text('Blocked zones'), findsNothing);
   });
 
   testWidgets('a null map result falls back to the multi-select list', (
@@ -268,6 +347,29 @@ void main() {
     expect(find.byKey(const ValueKey('sabotage-use')), findsNothing);
   });
 
+  testWidgets('an existing reactor shows the active meltdown', (tester) async {
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(
+        _sabotageJson(
+          sabotage: {
+            'id': 'sb2',
+            'kind': 'reactor',
+            'state': 'active',
+            'ends_at': '2026-12-02T09:10:00Z',
+          },
+        ),
+      ),
+      sabotage: _FakeSabotage(),
+    );
+
+    expect(find.text('Reactor meltdown'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.textContaining('both meltdown sites'), findsOneWidget);
+    expect(find.textContaining('blocked zone'), findsNothing);
+    expect(find.byKey(const ValueKey('sabotage-use')), findsNothing);
+  });
+
   testWidgets('a non-imposter team cannot use sabotage', (tester) async {
     await _pump(
       tester,
@@ -311,6 +413,36 @@ void main() {
     expect(find.text('Sabotage deployed'), findsNothing);
   });
 
+  testWidgets('a meltdown config error is shown on the reactor sheet', (
+    tester,
+  ) async {
+    final sabotage = _FakeSabotage(
+      failure: sabotageFailureMessage('meltdown_config'),
+    );
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson()),
+      sabotage: sabotage,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('sabotage-option-reactor')));
+    await tester.pumpAndSettle();
+    final use = find.byKey(const ValueKey('sabotage-use'));
+    await tester.scrollUntilVisible(use, 200);
+    await tester.tap(use);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sabotage-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start the meltdown?'), findsOneWidget);
+    expect(
+      find.text('The meltdown is not available right now.'),
+      findsOneWidget,
+    );
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Meltdown started'), findsNothing);
+  });
+
   testWidgets('the sabotage flow fits a phone screen', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -326,6 +458,8 @@ void main() {
     await _openFallbackList(tester);
     final first = find.byKey(const ValueKey('sabotage-zone-z1'));
     await tester.scrollUntilVisible(first, 150);
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
     await tester.tap(first);
     await tester.pumpAndSettle();
 

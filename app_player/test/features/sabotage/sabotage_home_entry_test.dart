@@ -103,6 +103,21 @@ void main() {
     expect(find.text('Zone block active · view status'), findsOneWidget);
   });
 
+  testWidgets('a used reactor is shown on the home entry', (tester) async {
+    await _pumpHome(
+      tester,
+      imposter: true,
+      sabotage: {
+        'id': 'sb2',
+        'kind': 'reactor',
+        'state': 'active',
+        'ends_at': '2026-12-02T09:10:00Z',
+      },
+    );
+
+    expect(find.text('Reactor meltdown active · view status'), findsOneWidget);
+  });
+
   testWidgets('teams that are not imposter do not see the entry', (
     tester,
   ) async {

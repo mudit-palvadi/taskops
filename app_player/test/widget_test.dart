@@ -360,6 +360,10 @@ void main() {
     expect(find.text('Sabotage'), findsOneWidget);
     expect(find.text('Imposter power available'), findsOneWidget);
     expect(find.text('Reactor meltdown'), findsOneWidget);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('sabotage-option-reactor')),
+      findsOneWidget,
+    );
   });
 }

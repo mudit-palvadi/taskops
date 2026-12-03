@@ -40,7 +40,14 @@ begin
     (v_event, 'task_energy_reward', '50'::jsonb),
     (v_event, 'imposter_unlock_minute', '20'::jsonb),
     (v_event, 'zone_block_duration_s', '600'::jsonb),
-    (v_event, 'zone_block_max_zones', '3'::jsonb);
+    (v_event, 'zone_block_max_zones', '3'::jsonb),
+    (v_event, 'meltdown_duration_s', '480'::jsonb),
+    (v_event, 'meltdown_site_proximity_m', '40'::jsonb),
+    (v_event, 'meltdown_site_max_age_s', '90'::jsonb),
+    (v_event, 'meltdown_payout_split', '"each"'::jsonb),
+    (v_event, 'meltdown_penalty_scope', '"points"'::jsonb),
+    (v_event, 'meltdown_sites',
+      '[{"label":"North","lat":12.9716,"lng":77.5946},{"label":"South","lat":12.9726,"lng":77.5956}]'::jsonb);
 
   insert into public.items (code, name, cost, purchase_limit, config)
   values

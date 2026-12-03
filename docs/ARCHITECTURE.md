@@ -443,9 +443,10 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_leaderboard()` | any | masked standings plus the caller's own rank and score |
 | `rpc_admin_void_award(checkin_id, reason)` | admin | reverses the score and energy ledger entries, audited |
 | `rpc_open_lootbox(lootbox_id, idempotency_key)` | team | proximity, atomic claim, weighted roll |
-| `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use, 1–3 zones, broadcasts the block; `reactor` is 1A.9 |
-| `rpc_confirm_meltdown_fix(site_qr)` | team | proximity, distinct team and site |
-| `rpc_resolve_meltdown(meltdown_id, outcome)` | server / cron | penalty math and redistribution |
+| `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use; 1–3 zones or the reactor meltdown; broadcasts |
+| `rpc_confirm_meltdown_fix(site_qr)` | team | fresh position, proximity, distinct non-imposter team and site |
+| `rpc_resolve_meltdown(meltdown_id, outcome)` | admin / cron | penalty/bounty or payout, audited |
+| `tick_meltdowns()` | cron | advances 10/15/20/25 and fails at expiry |
 | `rpc_radar_scan()` | team | energy debit, frozen snapshot |
 | `rpc_purchase(item_code, idempotency_key)` | team | energy, purchase limit, ledger; replay-safe |
 | `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar consumption; a hint returns the clue; replay-safe |
@@ -508,13 +509,18 @@ penalty_steps = [10, 15, 20, 25]
 ```
 
 - Clients derive the live countdown from `started_at` and `expires_at`; only transitions broadcast.
-- **Failure:** every non-imposter team loses `round(points_at_failure × pct)`; the sum is credited
-  to the imposter in one ledger batch.
-- **Success:** the projected payout is computed at the resolution instant and split between the two
-  clearing teams. The exact split is an open item in `PRD.md` §8.
-- Two sites, two distinct teams, enforced by unique constraints. Shields never apply.
-- Site QRs are static and printed; presence is the credential. A photographed QR does nothing
-  without a valid position fix inside the site proximity radius.
+- **Failure:** every team except the causing sabotage team loses
+  `round(points_at_failure × pct)`; the actual sum is credited to the causing team. The
+  `points_energy` scope also applies the energy share; shields never apply.
+- **Success:** the projected payout is computed at the resolution instant, minted, and split
+  between the clearing teams per the open split rule. A force-resolved meltdown pays the fixers
+  that are present.
+- Two sites and two distinct non-imposter teams, enforced by unique constraints. Imposters cannot
+  clear a site.
+- Site QRs are generated per meltdown (`TO5M|<uuid>`) and printed after start; static venue QR
+  mapping is open. A photographed QR does nothing without a fresh position inside the radius.
+- The tick locks the meltdown, computes the step once, updates the penalty, then fails at expiry.
+  Transitions broadcast `meltdown.tick`/`site_cleared`/`resolved`/`failed` to every team.
 
 ### 6.5 Lootboxes
 
