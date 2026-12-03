@@ -427,8 +427,8 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | --- | --- | --- |
 | `rpc_server_time()` | any | authoritative `now()` for clock offset |
 | `rpc_team_login_name(team_name)` | any | resolves a team handle to its synthetic login email; no password check |
-| `rpc_team_me()` | team | returns the authenticated team's header; `team_not_found` otherwise |
-| `rpc_event_snapshot(seq)` | any | full/delta resync after reconnect. `seq` is `broadcast_outbox.id`; position rows always resync in full |
+| `rpc_team_me()` | team | returns the authenticated team's header, including its latest non-cancelled `sabotage`; `team_not_found` otherwise |
+| `rpc_event_snapshot(seq)` | any | full/delta resync after reconnect; the team header includes its latest non-cancelled `sabotage`. `seq` is `broadcast_outbox.id`; position rows always resync in full |
 | `rpc_report_positions(jsonb[])` | team | batched, throttled, server zone resolve, arrival reveal |
 | `rpc_zone_riddles(zone_id)` | team | riddle text only, no coordinates |
 | `rpc_gate_passed(task_id, elapsed_s)` | team | records a cleared gate; required before opening a gated riddle |
@@ -438,17 +438,19 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_staff_me()` | active staff | returns the caller's staff row, role, display name, and station; `not_staff` otherwise |
 | `rpc_complete_task(session_id)` | team device, pressed by staff | voids any live claim, creates a new claim stamped with server time, returns the QR payload; the interval keeps running until redemption |
 | `rpc_cancel_claim(claim_id)` | team | voids the claim so a dismissed QR cannot be redeemed; the interval keeps running |
-| `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the score and task-energy ledgers, returns `energy_awarded`/`energy`; idempotent |
+| `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the score and task-energy ledgers, returns `energy_awarded`/`energy`; rejects a task in an active sabotage blackout unless the team is the imposter or shielded; idempotent |
 | `rpc_claim_lookup(code)` | volunteer | returns team, task, elapsed, and claim state for a scanned QR |
 | `rpc_leaderboard()` | any | masked standings plus the caller's own rank and score |
 | `rpc_admin_void_award(checkin_id, reason)` | admin | reverses the score and energy ledger entries, audited |
 | `rpc_open_lootbox(lootbox_id, idempotency_key)` | team | proximity, atomic claim, weighted roll |
-| `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use, broadcasts sabotage |
+| `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use, 1–3 zones, broadcasts the block; `reactor` is 1A.9 |
 | `rpc_confirm_meltdown_fix(site_qr)` | team | proximity, distinct team and site |
 | `rpc_resolve_meltdown(meltdown_id, outcome)` | server / cron | penalty math and redistribution |
 | `rpc_radar_scan()` | team | energy debit, frozen snapshot |
 | `rpc_purchase(item_code, idempotency_key)` | team | energy, purchase limit, ledger; replay-safe |
 | `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar consumption; a hint returns the clue; replay-safe |
+| `rpc_admin_inject_sabotage(team_id, kind, zone_ids, reason)` | admin | injects a zone block, audited |
+| `rpc_admin_cancel_sabotage(sabotage_id, reason)` | admin | cancels an active block, audited |
 | `rpc_admin_*` | admin | every call audited |
 | `rpc_admin_positions(updated_since)` | admin | throttled live-map pull |
 | `rpc_admin_rotate_passcode()` | admin | bumps the event epoch, rotating every staff code; audited |

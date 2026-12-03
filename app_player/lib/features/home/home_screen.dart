@@ -170,6 +170,7 @@ class _PlayBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (snapshot.team.isImposter) _ImposterCard(snapshot: snapshot),
         if (eventPaused)
           Card(
             color: theme.colorScheme.errorContainer,
@@ -206,6 +207,71 @@ class _PlayBody extends StatelessWidget {
             enabled: !eventPaused,
           ),
       ],
+    );
+  }
+}
+
+class _ImposterCard extends StatelessWidget {
+  const _ImposterCard({required this.snapshot});
+
+  final GameSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final sabotage = snapshot.team.sabotage;
+    final subtitle = sabotage == null
+        ? 'Available · block 1–3 zones'
+        : sabotage.state == 'active'
+        ? '${_sabotageKind(sabotage.kind)} active · view status'
+        : 'Power used · view status';
+
+    return Card(
+      color: scheme.tertiaryContainer,
+      margin: const EdgeInsets.only(bottom: 16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openSabotage(context),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: scheme.tertiary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.flash_on, color: scheme.onTertiary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Imposter power',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: scheme.onTertiaryContainer,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onTertiaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onTertiaryContainer),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -569,6 +635,20 @@ String _stateLabel(TaskState state) {
 
 bool _showsMap(String phase) {
   return phase == 'live' || phase == 'rush' || phase == 'paused';
+}
+
+String _sabotageKind(String kind) {
+  return switch (kind) {
+    'zone_lockout' => 'Zone block',
+    'reactor' => 'Reactor meltdown',
+    _ => 'Sabotage',
+  };
+}
+
+Future<void> _openSabotage(BuildContext context) async {
+  await context.push('/sabotage');
+  if (!context.mounted) return;
+  await context.read<HomeCubit>().refresh();
 }
 
 Future<void> _openRiddle(

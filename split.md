@@ -73,7 +73,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
 | Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_staff_me`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
@@ -173,7 +173,8 @@ an app check.
 
 ```json
 { "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5",
-  "points": 0, "energy": 0, "is_imposter": false }
+  "points": 0, "energy": 0, "is_imposter": false,
+  "sabotage": { "id": "uuid", "kind": "zone_lockout", "state": "active", "ends_at": "..." } }
 ```
 
 **`rpc_event_snapshot(p_seq)`**
@@ -186,7 +187,8 @@ an app check.
   "server_time": "2026-12-01T14:05:00Z",
   "event": { "id": "uuid", "phase": "live", "starts_at": "...", "ends_at": "..." },
   "team": { "team_id": "uuid", "name": "Team 7", "color": "#3FA9F5",
-            "points": 430, "energy": 120, "is_imposter": false, "shield_until": null },
+            "points": 430, "energy": 120, "is_imposter": false, "shield_until": null,
+            "sabotage": null },
   "session": { "session_id": "uuid", "task_id": "uuid", "state": "active", "elapsed_seconds": 93 },
   "paused_sessions": [ { "session_id": "uuid", "task_id": "uuid",
                          "state": "paused", "elapsed_seconds": 240 } ],
@@ -282,6 +284,9 @@ Error `gate_required` if `gate_required = true` and `gate_passed = false`.
   "total": 110, "team_total": 540, "energy_awarded": 50, "energy": 90 }
 ```
 
+A task in an active sabotage blackout is refused with `zone_blocked` unless the team is the
+imposter or has an active shield.
+
 **`rpc_gate_passed(p_task_id, p_elapsed_s)`** — Dev B's gate calls it; Dev A owns the write
 
 ```json
@@ -332,9 +337,16 @@ Errors: `team_not_found`, `event_not_live`, `item_not_found`, `item_not_owned`,
 
 **`rpc_use_imposter(p_kind, p_zone_ids)`**
 
+`p_kind` is `zone_lockout`; `reactor` starts the meltdown in 1A.9. The team must be an imposter, the
+event live/rush, and `imposter_unlock_minute` must have passed. One power per team; a retry returns
+the existing active sabotage.
+
 ```json
 { "sabotage_id": "uuid", "kind": "zone_lockout", "ends_at": "..." }
 ```
+
+Errors: `not_imposter`, `imposter_locked`, `no_imposter_power`, `event_not_live`, `zone_required`,
+`too_many_zones`, `zone_not_found`.
 
 **`rpc_confirm_meltdown_fix(p_site_qr)`**
 
@@ -402,6 +414,12 @@ rpc_admin_correct_points(p_team_id uuid, p_delta integer, p_reason text)
 
 rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
 { team_id, is_imposter, changed }
+
+rpc_admin_inject_sabotage(p_team_id uuid, p_kind public.sabotage_kind, p_zone_ids uuid[], p_reason text default null)
+{ sabotage_id, team_id, kind, ends_at }
+
+rpc_admin_cancel_sabotage(p_sabotage_id uuid, p_reason text)
+{ sabotage_id, state, changed }
 
 rpc_admin_void_award(p_checkin_id uuid, p_reason text)
 { checkin_id, team_id, delta, team_total, energy_delta, energy, changed }
@@ -600,6 +618,7 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
 | 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
 | 2026-12-03 | 1A.7 shop/energy: `items` catalog, `rpc_purchase`, `rpc_use_item` (idempotent item uses), task energy award, and the shop snapshot `purchase_limit` | A |
+| 2026-12-03 | 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel, sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot | A |
 
 ## 11. When to delete this file
 

@@ -64,7 +64,7 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 1A.5 | Claim lookup, redeem, ledger entries | 1A.4 |
 | [x] 1A.6 | Decay and leaderboard | 1A.5 |
 | [x] 1A.7 | Energy ledger, shop shell, hint purchase | 1A.5 |
-| 1A.8 | Imposter grant and zone block (server + UI) | 1A.6 |
+| [x] 1A.8 | Imposter grant and zone block (server + UI) | 1A.6 |
 | 1A.9 | Meltdown server: state, sites, penalty, resolve | 1A.8 |
 | 1A.10 | Admin core RPCs: phase, grant, inject, correct, void | 1A.8 |
 | [x] 1A.11 | Event ended and final standings | 1A.6 |
@@ -75,7 +75,8 @@ A's schema, RPC stubs, shell, and position service.
 1A.10 is partial — phase, grant, correct, and void are live; `inject` remains. The admin read RPCs
 (events, teams, check-ins, standings, audit) are live, so 1B.5/1B.7 can build their lists. 1A.12
 is live; the staff passcode display and force-rotate are 1B.4/1B.5. 1A.7's server and shop/hint UI
-are live; item costs, task energy, and shield duration are demo placeholders.
+are live; item costs, task energy, and shield duration are demo placeholders. 1A.8's server and
+P-16 UI are live; the reactor/meltdown is 1A.9.
 
 ### Dev B (starts at Gate 0)
 

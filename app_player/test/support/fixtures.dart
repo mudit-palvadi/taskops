@@ -18,6 +18,7 @@ Map<String, dynamic> snapshotJson() {
       'energy': 120,
       'is_imposter': false,
       'shield_until': null,
+      'sabotage': null,
     },
     'session': {
       'session_id': 's1',

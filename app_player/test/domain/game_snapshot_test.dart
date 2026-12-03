@@ -27,6 +27,7 @@ void main() {
     expect(snapshot.lootboxes, isEmpty);
     expect(snapshot.shop.items, isEmpty);
     expect(snapshot.team.shieldUntil, isNull);
+    expect(snapshot.team.sabotage, isNull);
   });
 
   test('parses the map layers, shop, and shield', () {
@@ -80,6 +81,26 @@ void main() {
     expect(shield.cost, 40);
     expect(shield.purchaseLimit, isNull);
     expect(snapshot.shop.owned.single.qty, 1);
+  });
+
+  test('parses an active sabotage on the team', () {
+    final json = snapshotJson();
+    (json['team'] as Map)['sabotage'] = {
+      'id': 'sb1',
+      'kind': 'zone_lockout',
+      'state': 'active',
+      'ends_at': '2026-12-02T09:10:00Z',
+    };
+
+    final snapshot = GameSnapshot.fromJson(json);
+    final sabotage = snapshot.team.sabotage;
+
+    expect(sabotage, isNotNull);
+    expect(sabotage!.id, 'sb1');
+    expect(sabotage.kind, 'zone_lockout');
+    expect(sabotage.state, 'active');
+    expect(sabotage.endsAt, DateTime.utc(2026, 12, 2, 9, 10));
+    expect(snapshot.team.isImposter, isFalse);
   });
 
   test('a cached snapshot can be marked stale', () {
