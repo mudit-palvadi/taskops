@@ -12,6 +12,9 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
   a rotation with `rpc_admin_rotate_passcode`. `rpc_unlock_riddle` accepts the code, scopes a
   volunteer to their station, audits the pause, and rate-limits attempts. The volunteer/admin
   screens can display the code and countdown now.
+- **Shop/energy:** `rpc_purchase` and `rpc_use_item` are live; the snapshot shop includes
+  `purchase_limit`, and the task award adds energy. The demo team starts with test energy. B's
+  `rpc_radar_scan` should call `rpc_use_item('radar', null, key)` before revealing.
 
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
   `LocationService.fixes`, `latest`, `start()`, `stop()`, `dispose()`. It is app-scoped and starts
@@ -39,7 +42,7 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 | --- | --- | --- |
 | Mapbox package + token | A + B | B provides the public token; A adds `mapbox_maps_flutter` to `app_player/pubspec.yaml` and the Codemagic/`--dart-define` wiring. B must not edit `pubspec.yaml`. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over designs. Agree whether A hands them over or B designs and A approves. |
-| Shop/items, imposter, meltdown | A + product | `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and meltdown RPCs are not implemented. |
+| Imposter, meltdown | A + product | `rpc_use_imposter`/`rpc_admin_inject_sabotage` and meltdown RPCs are not implemented. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and the staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
@@ -51,8 +54,9 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
    available; own passcode view/force-rotate is live; `rpc_admin_positions` is B-owned.
 3. Map (1B.1/1B.2): position and snapshot layers are ready; wait for the Mapbox package/token and
    the seven-screen design handoff.
-4. Gates/lootboxes/radar: gate integration is ready (`rpc_gate_passed`); lootboxes/radar still wait
-   for the reward/radar values and A's shop RPCs.
+4. Gates/lootboxes/radar: gate integration and the shop RPCs are ready (`rpc_gate_passed`,
+   `rpc_purchase`, `rpc_use_item`); lootboxes/radar still wait for the reward/radar values. The radar
+   scan should call `rpc_use_item('radar', null, key)` before revealing.
 
 ## Coordination
 

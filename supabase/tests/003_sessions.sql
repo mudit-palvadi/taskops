@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(25);
+select plan(29);
 
 create temp table ses_ids (
   team_uid uuid,
@@ -55,7 +55,9 @@ select event_id, 'staff_passcode_digits', '6'::jsonb from ses_ids
 union all
 select event_id, 'staff_passcode_grace_s', '30'::jsonb from ses_ids
 union all
-select event_id, 'staff_passcode_attempts_per_minute', '10'::jsonb from ses_ids;
+select event_id, 'staff_passcode_attempts_per_minute', '10'::jsonb from ses_ids
+union all
+select event_id, 'task_energy_reward', '50'::jsonb from ses_ids;
 
 insert into public.teams (event_id, name, login_name, login_email, auth_uid, color)
 select event_id, 'Session Team', 'session team',
@@ -225,6 +227,17 @@ select public.rpc_redeem_claim(
 select is((select (j ->> 'total')::int from redeem1), 100,
   'awards base 100 at 0.8 plus 20 volunteer points');
 
+select is((select (j ->> 'energy_awarded')::int from redeem1), 50,
+  'the task awards energy');
+
+select is((select (j ->> 'energy')::int from redeem1), 50,
+  'the team energy is returned');
+
+select is((
+  select energy_cached from public.teams
+  where id = (select team_id from ses_ids)
+), 50, 'the energy cache is updated');
+
 create temp table redeem2 as
 select public.rpc_redeem_claim(
   (select (j ->> 'claim_id')::uuid from claim2), 'good', 20
@@ -232,6 +245,9 @@ select public.rpc_redeem_claim(
 
 select is((select j ->> 'checkin_id' from redeem2),
   (select j ->> 'checkin_id' from redeem1), 'a second redeem returns the same award');
+
+select is((select (j ->> 'energy')::int from redeem2), 50,
+  'a retry does not double the energy');
 
 select is((
   select count(*)::int from public.checkins

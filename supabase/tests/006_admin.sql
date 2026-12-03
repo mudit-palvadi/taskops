@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(14);
 
 create temp table admin_ids (
   admin_uid uuid,
@@ -154,14 +154,15 @@ create temp table void_checkin (id uuid) on commit drop;
 with inserted as (
   insert into public.checkins (
     event_id, team_id, task_id, station_id, session_id,
-    elapsed_seconds, quality, volunteer_points, base_awarded, time_mult, rush_mult
+    elapsed_seconds, quality, volunteer_points, base_awarded, time_mult, rush_mult,
+    energy_awarded
   )
   select event_id, team_id,
     (select id from public.tasks where riddle_md = 'Admin Task'),
     (select id from public.stations where name = 'Admin Station'),
     (select id from public.riddle_sessions where task_id =
       (select id from public.tasks where riddle_md = 'Admin Task')),
-    600, 'good', 20, 100, 1.0, 1.0
+    600, 'good', 20, 100, 1.0, 1.0, 50
   from admin_ids
   returning id
 )
@@ -173,6 +174,14 @@ from admin_ids;
 
 update public.teams
 set points_cached = points_cached + 120
+where id = (select team_id from admin_ids);
+
+insert into public.energy_ledger (team_id, delta, reason, ref_table, ref_id)
+select team_id, 50, 'task_energy', 'checkins', (select id from void_checkin)
+from admin_ids;
+
+update public.teams
+set energy_cached = energy_cached + 50
 where id = (select team_id from admin_ids);
 
 create temp table void1 as
@@ -190,6 +199,17 @@ select is((
   where reason = 'admin_void'
     and ref_id = (select id from void_checkin)
 ), -120, 'void writes a negative ledger row');
+
+select is((
+  select delta from public.energy_ledger
+  where reason = 'admin_void'
+    and ref_id = (select id from void_checkin)
+), -50, 'void reverses the energy');
+
+select is((
+  select energy_cached from public.teams
+  where id = (select team_id from admin_ids)
+), 0, 'void clears the energy cache');
 
 create temp table void2 as
 select public.rpc_admin_void_award(

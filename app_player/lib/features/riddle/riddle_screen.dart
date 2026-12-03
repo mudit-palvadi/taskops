@@ -7,11 +7,13 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/clock/server_clock.dart';
 import '../../core/format.dart';
+import '../../core/ids.dart';
 import '../../core/position/arrival_events.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../core/riddle_clock.dart';
 import '../../domain/game_snapshot.dart';
 import '../home/snapshot_repository.dart';
+import '../shop/shop_repository.dart';
 import 'riddle_cubit.dart';
 import 'riddle_repository.dart';
 
@@ -78,6 +80,7 @@ class _RiddleScreenState extends State<RiddleScreen> {
   late final ArrivalEvents _arrivals;
   late final SnapshotRepository _snapshots;
   late final SnapshotEvents _events;
+  late final ShopRepository _shop;
   StreamSubscription<String>? _arrivalSubscription;
   StreamSubscription<void>? _eventSubscription;
   DateTime? _baseTime;
@@ -85,6 +88,8 @@ class _RiddleScreenState extends State<RiddleScreen> {
   double? _lat;
   double? _lng;
   String? _blockedMessage;
+  HintResult? _hint;
+  bool _hintBusy = false;
 
   @override
   void initState() {
@@ -93,6 +98,7 @@ class _RiddleScreenState extends State<RiddleScreen> {
     _arrivals = context.read<ArrivalEvents>();
     _snapshots = context.read<SnapshotRepository>();
     _events = context.read<SnapshotEvents>();
+    _shop = context.read<ShopRepository>();
     _arrived = widget.arrived;
     _lat = widget.lat;
     _lng = widget.lng;
@@ -189,6 +195,65 @@ class _RiddleScreenState extends State<RiddleScreen> {
     }
   }
 
+  Future<void> _showHintSheet() async {
+    if (_hintBusy) return;
+    setState(() => _hintBusy = true);
+
+    GameSnapshot snapshot;
+    try {
+      snapshot = await _snapshots.fetch();
+    } on SnapshotFailure catch (error) {
+      if (!mounted) return;
+      setState(() => _hintBusy = false);
+      _toast(error.message);
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _hintBusy = false);
+      _toast('Could not check the hint price. Try again.');
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _hintBusy = false);
+
+    final result = await showModalBottomSheet<HintResult>(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (_) => _HintSheet(
+        energy: snapshot.team.energy,
+        cost: _hintCost(snapshot),
+        owned: _hintCount(snapshot),
+        taskId: widget.taskId,
+        repository: _shop,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _hint = result);
+  }
+
+  int? _hintCost(GameSnapshot snapshot) {
+    for (final item in snapshot.shop.items) {
+      if (item.code == 'hint') return item.cost;
+    }
+    return null;
+  }
+
+  int _hintCount(GameSnapshot snapshot) {
+    for (final item in snapshot.shop.owned) {
+      if (item.code == 'hint') return item.qty;
+    }
+    return 0;
+  }
+
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
@@ -242,6 +307,9 @@ class _RiddleScreenState extends State<RiddleScreen> {
                   ),
                   now: _serverClock.now,
                   tickInterval: widget.tickInterval,
+                  hint: _hint,
+                  hintBusy: _hintBusy,
+                  onHint: _showHintSheet,
                   onComplete: _cubit.complete,
                   onPause: _showPasscodeSheet,
                 ),
@@ -260,6 +328,9 @@ class _RiddleScreenState extends State<RiddleScreen> {
                     now: _serverClock.now,
                     tickInterval: widget.tickInterval,
                     error: message,
+                    hint: _hint,
+                    hintBusy: _hintBusy,
+                    onHint: _showHintSheet,
                     onComplete: _cubit.complete,
                     onPause: _showPasscodeSheet,
                   ),
@@ -300,6 +371,9 @@ class _ActiveBody extends StatelessWidget {
     required this.clock,
     required this.now,
     required this.tickInterval,
+    required this.hint,
+    required this.hintBusy,
+    required this.onHint,
     required this.onComplete,
     required this.onPause,
     this.error,
@@ -314,6 +388,9 @@ class _ActiveBody extends StatelessWidget {
   final RiddleClock clock;
   final DateTime Function() now;
   final Duration? tickInterval;
+  final HintResult? hint;
+  final bool hintBusy;
+  final VoidCallback onHint;
   final Future<void> Function() onComplete;
   final VoidCallback onPause;
   final String? error;
@@ -333,11 +410,42 @@ class _ActiveBody extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text('Your riddle', style: theme.textTheme.labelLarge),
-            if (zoneLabel != null && zoneLabel!.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Chip(label: Text('Zone $zoneLabel')),
-            ],
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Your riddle', style: theme.textTheme.labelLarge),
+                  if (zoneLabel != null && zoneLabel!.isNotEmpty)
+                    Chip(label: Text('Zone $zoneLabel')),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (hint == null)
+              TextButton.icon(
+                key: const ValueKey('riddle-hint'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: hintBusy ? null : onHint,
+                icon: hintBusy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.lightbulb_outline, size: 18),
+                label: const Text('Hint'),
+              )
+            else
+              const Chip(
+                avatar: Icon(Icons.check, size: 16),
+                label: Text('Hint shown'),
+                visualDensity: VisualDensity.compact,
+              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -347,6 +455,10 @@ class _ActiveBody extends StatelessWidget {
             child: Text(riddleMd, style: theme.textTheme.titleLarge),
           ),
         ),
+        if (hint != null) ...[
+          const SizedBox(height: 12),
+          _HintCard(hint: hint!),
+        ],
         if (arrived) ...[
           const SizedBox(height: 12),
           Card(
@@ -740,6 +852,287 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _HintCard extends StatelessWidget {
+  const _HintCard({required this.hint});
+
+  final HintResult hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.lightbulb, color: scheme.onSecondaryContainer),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    hint.alreadyUsed ? 'Hint already used' : 'Your hint',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            if (hint.alreadyUsed) ...[
+              const SizedBox(height: 4),
+              Text(
+                'You already used a hint on this task.',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 10),
+            Text(hint.hint, style: theme.textTheme.bodyLarge),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HintSheet extends StatefulWidget {
+  const _HintSheet({
+    required this.energy,
+    required this.cost,
+    required this.owned,
+    required this.taskId,
+    required this.repository,
+  });
+
+  final int energy;
+  final int? cost;
+  final int owned;
+  final String taskId;
+  final ShopRepository repository;
+
+  @override
+  State<_HintSheet> createState() => _HintSheetState();
+}
+
+class _HintSheetState extends State<_HintSheet> {
+  // One purchase key and one use key per hint attempt. Retries reuse both so a
+  // lost response cannot buy or consume a second hint.
+  late final String _purchaseKey;
+  late final String _useKey;
+  bool _submitting = false;
+  bool _bought = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _purchaseKey = newIdempotencyKey();
+    _useKey = newIdempotencyKey();
+  }
+
+  bool get _needsPurchase => widget.owned <= 0 && !_bought;
+
+  bool get _unavailable => _needsPurchase && widget.cost == null;
+
+  bool get _insufficient =>
+      _needsPurchase && widget.cost != null && widget.energy < widget.cost!;
+
+  Future<void> _confirm() async {
+    if (_submitting || _unavailable || _insufficient) return;
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+
+    try {
+      HintResult result;
+      try {
+        // Try an owned hint first. The server returns an existing hint for
+        // this task before checking stock, so this also avoids buying one
+        // when the clue was already unlocked.
+        result = await widget.repository.useHint(
+          widget.taskId,
+          idempotencyKey: _useKey,
+        );
+      } on ShopFailure catch (error) {
+        if (error.code != 'item_not_owned' || !_needsPurchase) rethrow;
+        await widget.repository.purchase('hint', idempotencyKey: _purchaseKey);
+        _bought = true;
+        result = await widget.repository.useHint(
+          widget.taskId,
+          idempotencyKey: _useKey,
+        );
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(result);
+    } on ShopFailure catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = 'Could not get a hint. Try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final cost = widget.cost;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.lightbulb_outline,
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Use a hint?', style: theme.textTheme.titleLarge),
+                      const SizedBox(height: 2),
+                      Text(
+                        'An extra clue for this riddle. The clock keeps running.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _HintSummaryRow(
+              label: 'Hint cost',
+              value: cost == null ? 'Not priced' : '$cost energy',
+            ),
+            const SizedBox(height: 8),
+            _HintSummaryRow(
+              label: 'Your energy',
+              value: '${widget.energy} energy',
+            ),
+            const SizedBox(height: 8),
+            _HintSummaryRow(label: 'You own', value: '${widget.owned}'),
+            const SizedBox(height: 16),
+            Text(
+              widget.owned > 0
+                  ? 'One of your hints will be used. Nothing is bought.'
+                  : 'This buys a hint and uses it straight away.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            if (_unavailable) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Hints are not priced yet.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.error,
+                ),
+              ),
+            ],
+            if (_insufficient) ...[
+              const SizedBox(height: 12),
+              Text(
+                'You need ${cost! - widget.energy} more energy.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.error,
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.error,
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton(
+              key: const ValueKey('riddle-hint-confirm'),
+              onPressed: _submitting || _unavailable || _insufficient
+                  ? null
+                  : _confirm,
+              child: _submitting
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      _unavailable
+                          ? 'Not available'
+                          : _needsPurchase
+                          ? 'Buy and use hint'
+                          : 'Use hint',
+                    ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HintSummaryRow extends StatelessWidget {
+  const _HintSummaryRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const Spacer(),
+        Text(value, style: theme.textTheme.titleSmall),
+      ],
     );
   }
 }

@@ -54,7 +54,8 @@ void main() {
     ];
     json['shop'] = {
       'items': [
-        {'code': 'radar', 'name': 'Radar', 'cost': null},
+        {'code': 'radar', 'name': 'Radar', 'cost': null, 'purchase_limit': 2},
+        {'code': 'shield', 'name': 'Shield', 'cost': 40},
       ],
       'owned': [
         {'code': 'shield', 'qty': 1},
@@ -70,8 +71,14 @@ void main() {
     expect(snapshot.meltdown?.sites.single.label, 'North');
     expect(snapshot.lootboxes.single.status, 'available');
     expect(snapshot.lootboxes.single.lat, 1.6);
-    expect(snapshot.shop.items.single.code, 'radar');
-    expect(snapshot.shop.items.single.cost, isNull);
+    expect(snapshot.shop.items.first.code, 'radar');
+    expect(snapshot.shop.items.first.cost, isNull);
+    expect(snapshot.shop.items.first.purchaseLimit, 2);
+    final shield = snapshot.shop.items.firstWhere(
+      (item) => item.code == 'shield',
+    );
+    expect(shield.cost, 40);
+    expect(shield.purchaseLimit, isNull);
     expect(snapshot.shop.owned.single.qty, 1);
   });
 
