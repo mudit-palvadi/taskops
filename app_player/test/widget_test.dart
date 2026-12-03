@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:player/core/cache/snapshot_cache.dart';
@@ -22,9 +24,14 @@ import 'package:player/main.dart';
 import 'support/fixtures.dart';
 
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this.fail = false});
+  FakeAuthRepository({this.fail = false, this.signedIn = false});
 
   final bool fail;
+  bool signedIn;
+  Completer<TeamHeader>? teamGate;
+
+  @override
+  bool get hasSession => signedIn;
 
   @override
   Future<String> resolveLoginEmail(String teamName) async {
@@ -35,13 +42,18 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signIn({required String email, required String password}) async {
     if (fail) throw const AuthFailure('Wrong password. Try again.');
+    signedIn = true;
   }
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    signedIn = false;
+  }
 
   @override
   Future<TeamHeader> fetchTeam() async {
+    final gate = teamGate;
+    if (gate != null) return gate.future;
     return const TeamHeader(
       id: 'team-1',
       name: 'Blue Falcons',
@@ -176,6 +188,71 @@ class FakeSabotageRepository implements SabotageRepository {
 }
 
 void main() {
+  testWidgets('a persisted session opens the home without the login form', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(signedIn: true),
+        snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
+        locationPermissions: FakeLocationPermissions(),
+        snapshotCache: FakeSnapshotCache(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('team-name')), findsNothing);
+    expect(find.text('Blue Falcons'), findsWidgets);
+  });
+
+  testWidgets('a persisted session shows a splash while restoring', (
+    tester,
+  ) async {
+    final gate = Completer<TeamHeader>();
+    final auth = FakeAuthRepository(signedIn: true)..teamGate = gate;
+
+    await tester.pumpWidget(
+      TaskOpsPlayerApp(
+        authRepository: auth,
+        snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
+        locationPermissions: FakeLocationPermissions(),
+        snapshotCache: FakeSnapshotCache(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('auth_restoring')), findsOneWidget);
+
+    gate.complete(
+      const TeamHeader(
+        id: 'team-1',
+        name: 'Blue Falcons',
+        color: '#3FA9F5',
+        points: 0,
+        energy: 0,
+        isImposter: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('auth_restoring')), findsNothing);
+    expect(find.text('Blue Falcons'), findsWidgets);
+  });
+
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
       TaskOpsPlayerApp(

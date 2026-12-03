@@ -13,6 +13,9 @@ class _FakeAuthRepository implements AuthRepository {
   int signOuts = 0;
 
   @override
+  bool get hasSession => false;
+
+  @override
   Future<String> resolveLoginEmail(String teamName) async => 'team@test';
 
   @override
