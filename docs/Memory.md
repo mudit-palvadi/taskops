@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-03** — Released player `v0.0.2-alpha`: applied `20261203120000_a_staff_passcode` and the
+demo `staff_passcode_*` config to the remote (23 migrations), then pushed the tag. Codemagic builds
+and uploads the signed AAB to the internal track.
 **2026-12-03** — GitHub Actions recovered; the player, staff, and db workflows are green on `main`
 through the 1A.12 merge. The outage-era PRs remain locally verified; normal CI is back.
 **2026-12-03** — Codemagic manual/branch builds are check-only: the tag resolver writes
@@ -176,14 +179,15 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   analyze, test, and both web entrypoints.
 - `.github/workflows/db.yml` starts the local Supabase stack and runs `supabase test db` for every
   migration or database-test change.
-- The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
-  the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
+- The pubspec version is **0.0.1-alpha+1**; release tags override the build name/number (the current
+  tag is `v0.0.2-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
+  Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty-two migrations are applied remotely, latest `20261203091000_b_staff_profile`.
+- Twenty-three migrations are applied remotely, latest `20261203120000_a_staff_passcode`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
-- The 1A.12 migration `20261203120000_a_staff_passcode` is local-only; apply it to the remote before
-  deploying the passcode. The remote is at 22.
+- The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
+  remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -279,8 +283,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   cleared.
 - A: implement the remaining A RPCs; add the Mapbox package/define when B provides the token.
 - A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
-- Release `v0.0.2-alpha` after applying `20261203120000_a_staff_passcode` to the remote; Codemagic
-  tag builds now upload the signed AAB to the internal track.
+- `v0.0.2-alpha` is tagged; watch the Codemagic build and verify the internal-track upload.
 
 ## Decisions locked (do not reopen without a product change)
 

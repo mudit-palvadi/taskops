@@ -1,9 +1,9 @@
 # Android release and Play Store
 
 The player app ships as an Android App Bundle (`.aab`) with the application id
-`app.xynix.taskops`. The current version is **0.0.1-alpha** (version code 1). The first bundle is
-uploaded manually. Every later release is built and uploaded by Codemagic when a version tag is
-pushed.
+`app.xynix.taskops`. The pubspec version is **0.0.1-alpha+1**; release tags override the build
+name/number. The **0.0.1-alpha** bundle was uploaded manually; `v0.0.2-alpha` and later are built and
+uploaded by Codemagic when the tag is pushed.
 
 ## One-time setup
 
