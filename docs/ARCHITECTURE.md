@@ -910,10 +910,16 @@ using the `service_role` key.
 
 ### 9.5 Backups, tokens, keep-alive
 
-- Hourly during play: `pg_dump --data-only` for ledgers, sessions, claims, and sabotages, uploaded
-  as a CI artifact.
-- Nightly: full schema and data dump.
-- After the event: export standings and ledger, then truncate play tables.
+- Hourly during play: `scripts/backup.sh data` dumps the play tables; the 00:00 UTC run is
+  `scripts/backup.sh full`. `.github/workflows/backup.yml` uploads encrypted artifacts while the
+  `BACKUP_ENABLED` repository variable is true.
+- `scripts/restore-drill.sh` restores a full dump into a blank scratch database and verifies the
+  counts; run it before the event and after schema changes. Setup and commands are in
+  `docs/BACKUP.md`.
+- After the event: `rpc_admin_archive_event(event_id, event_name)` stores the event, standings,
+  ledgers, and play rows as JSON in `event_archives`, then deletes the play rows. The event, teams,
+  tasks, zones, stations, staff, config, and audit log remain. `rpc_admin_event_archive(event_id)`
+  returns the stored snapshot for export.
 - **Mapbox token:** public tokens cannot be URL-restricted for mobile, so the token is rotated
   immediately after the event, and account usage is checked during it. A leaked token is the main
   cost risk in the stack.

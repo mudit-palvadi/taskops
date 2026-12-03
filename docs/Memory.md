@@ -7,6 +7,17 @@
 
 ## Latest change
 
+**2026-12-04** — Post-event archive (5.8): `event_archives`, `build_event_archive`,
+`rpc_admin_archive_event(event_id, event_name)`, and `rpc_admin_event_archive(event_id)`. The
+archive snapshots the event, standings, config, ledgers, sessions, claims, shop/loot/radar,
+sabotage/meltdown, and blackouts; the RPC then deletes the play rows and keeps the event, teams,
+tasks, zones, stations, staff, config, and audit log. `017_archive` covers the guards, payload,
+truncation, idempotency, and admin-only read. 262 DB assertions in 17 files.
+**2026-12-04** — Backup and restore drill (5.6): `scripts/backup.sh` writes data or full
+custom-format dumps with optional AES-256 encryption; `scripts/restore-drill.sh` restores a full
+dump into a blank scratch database and checks the counts; `.github/workflows/backup.yml` runs
+hourly data dumps (00:00 UTC full) while `BACKUP_ENABLED` is true. The local drill restored the
+seed and auth data with matching counts. Setup is in `docs/BACKUP.md`; PI-04 is mitigated.
 **2026-12-04** — 1A hardening (`0027_a_hardening`): the same-site fix race returns
 `site_already_green`, reactor starts take an event-scoped advisory lock, the tick honours the
 configured `expires_at`, force-resolve audits `admin.meltdown_resolved`, zone-cancel matches the
@@ -283,8 +294,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 27 migrations and `supabase test db`
-  passes 242 assertions in 16 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+- Docker is running. The local stack is migrated through all 28 migrations and `supabase test db`
+  passes 262 assertions in 17 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
   cannot parse `[local_smtp]`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`

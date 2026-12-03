@@ -1,0 +1,112 @@
+name: backup
+
+# Hourly play-data dumps while BACKUP_ENABLED is true; the 00:00 UTC run is a
+# full logical dump. Manual runs always work and can run the local restore
+# drill. Required repository secrets:
+#   SUPABASE_DB_URL          direct Postgres URL (port 5432, not the pooler)
+#   BACKUP_GPG_PASSPHRASE    AES-256 passphrase for the encrypted artifacts
+# Required repository variable during the event:
+#   BACKUP_ENABLED=true
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Backup mode
+        type: choice
+        options: [data, full]
+        default: data
+      restore_drill:
+        description: Run the local restore drill
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 * * * *"
+
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' || vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17 gnupg
+
+      - name: Dump
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL secret is not set" >&2
+            exit 1
+          fi
+          if [ -z "$BACKUP_GPG_PASSPHRASE" ]; then
+            echo "BACKUP_GPG_PASSPHRASE secret is not set" >&2
+            exit 1
+          fi
+          MODE="${{ github.event.inputs.mode }}"
+          if [ -z "$MODE" ]; then
+            if [ "$(date -u +%H)" = "00" ]; then MODE=full; else MODE=data; fi
+          fi
+          ./scripts/backup.sh "$MODE" backups
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskops-backup-${{ github.run_id }}
+          path: backups
+          retention-days: 7
+          if-no-files-found: error
+
+  restore-drill:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.restore_drill == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start local Supabase
+        run: supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17 gnupg
+
+      - name: Dump the local database
+        run: |
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '\"')"
+          SUPABASE_DB_URL="$DB_URL" ./scripts/backup.sh full backups
+
+      - name: Restore into a scratch database
+        run: |
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '\"')"
+          export PGPASSWORD="$(printf '%s' "$DB_URL" | sed -E 's#^postgresql://[^:]+:([^@]+)@.*#\1#')"
+          createdb -h 127.0.0.1 -p 54322 -U supabase_admin taskops_restore
+          ALLOW_RESTORE_DRILL=1 ./scripts/restore-drill.sh \
+            backups/*.dump \
+            postgresql://supabase_admin@127.0.0.1:54322/taskops_restore
+
+      - name: Drop the scratch database
+        if: always()
+        run: |
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL=//p' | tr -d '\"')"
+          export PGPASSWORD="$(printf '%s' "$DB_URL" | sed -E 's#^postgresql://[^:]+:([^@]+)@.*#\1#')"
+          dropdb -h 127.0.0.1 -p 54322 -U supabase_admin --if-exists taskops_restore
