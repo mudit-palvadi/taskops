@@ -73,8 +73,15 @@ The script prints `events`, `teams`, `users`, `score_ledger`, and `energy_ledger
 non-zero if the restore or a query fails. An encrypted dump needs `BACKUP_GPG_PASSPHRASE`; the
 script decrypts it to a temporary file and removes it.
 
-Run the drill before the event and after any schema change. During play, check that the hourly
-artifact exists; after the event, take a full dump before archiving.
+Run the drill before the event and after any schema change. The CI version skips the remote dump
+and runs entirely on a local Supabase stack:
+
+```sh
+gh workflow run backup.yml -f restore_drill=true
+```
+
+During play, check that the hourly artifact exists; after the event, take a full dump before
+archiving.
 
 ## After the event
 

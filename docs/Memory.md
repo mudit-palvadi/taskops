@@ -17,8 +17,9 @@ applied to the remote (28 migrations); the demo payload builds at 11.5 KB.
 **2026-12-04** — Backup and restore drill (5.6): `scripts/backup.sh` writes data or full
 custom-format dumps with optional AES-256 encryption; `scripts/restore-drill.sh` restores a full
 dump into a blank scratch database and checks the counts; `.github/workflows/backup.yml` runs
-hourly data dumps (00:00 UTC full) while `BACKUP_ENABLED` is true. The local drill restored the
-seed and auth data with matching counts. Setup is in `docs/BACKUP.md`; PI-04 is mitigated.
+hourly data dumps (00:00 UTC full) while `BACKUP_ENABLED` is true. The local drill and CI run
+47187773843 restored the seed and auth data with matching counts; the CI drill skips the remote
+job. Setup is in `docs/BACKUP.md`; PI-04 is resolved.
 **2026-12-04** — 1A hardening (`0027_a_hardening`): the same-site fix race returns
 `site_already_green`, reactor starts take an event-scoped advisory lock, the tick honours the
 configured `expires_at`, force-resolve audits `admin.meltdown_resolved`, zone-cancel matches the
