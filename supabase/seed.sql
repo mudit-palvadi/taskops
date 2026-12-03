@@ -37,7 +37,10 @@ begin
     (v_event, 'staff_passcode_digits', '6'::jsonb),
     (v_event, 'staff_passcode_grace_s', '30'::jsonb),
     (v_event, 'staff_passcode_attempts_per_minute', '10'::jsonb),
-    (v_event, 'task_energy_reward', '50'::jsonb);
+    (v_event, 'task_energy_reward', '50'::jsonb),
+    (v_event, 'imposter_unlock_minute', '20'::jsonb),
+    (v_event, 'zone_block_duration_s', '600'::jsonb),
+    (v_event, 'zone_block_max_zones', '3'::jsonb);
 
   insert into public.items (code, name, cost, purchase_limit, config)
   values

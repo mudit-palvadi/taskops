@@ -15,6 +15,7 @@ import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_repository.dart';
 import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/features/riddle/riddle_repository.dart';
+import 'package:player/features/sabotage/sabotage_repository.dart';
 import 'package:player/features/shop/shop_repository.dart';
 import 'package:player/main.dart';
 
@@ -53,8 +54,14 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 class FakeSnapshotRepository implements SnapshotRepository {
+  FakeSnapshotRepository({this.json});
+
+  final Map<String, dynamic>? json;
+
   @override
-  Future<GameSnapshot> fetch() async => buildSnapshot();
+  Future<GameSnapshot> fetch() async {
+    return GameSnapshot.fromJson(json ?? snapshotJson());
+  }
 }
 
 class EmptyPositionSource implements PositionSource {
@@ -154,6 +161,20 @@ class FakeShopRepository implements ShopRepository {
   }
 }
 
+class FakeSabotageRepository implements SabotageRepository {
+  @override
+  Future<SabotageResult> useImposter({
+    required String kind,
+    required List<String> zoneIds,
+  }) async {
+    return SabotageResult(
+      sabotageId: 'sb1',
+      kind: kind,
+      endsAt: DateTime.utc(2026, 12, 2, 9, 10),
+    );
+  }
+}
+
 void main() {
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
@@ -166,6 +187,7 @@ void main() {
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
         shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -196,6 +218,7 @@ void main() {
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
         shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -226,6 +249,7 @@ void main() {
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
         shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -251,6 +275,7 @@ void main() {
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
         shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -283,6 +308,7 @@ void main() {
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
         shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -299,5 +325,41 @@ void main() {
     expect(find.text('Shop'), findsOneWidget);
     expect(find.text('120 energy'), findsOneWidget);
     expect(find.text('The shop is empty right now.'), findsOneWidget);
+  });
+
+  testWidgets('an imposter opens sabotage from home', (tester) async {
+    final json = snapshotJson();
+    (json['team'] as Map)['is_imposter'] = true;
+
+    await tester.pumpWidget(
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(),
+        snapshotRepository: FakeSnapshotRepository(json: json),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
+        sabotageRepository: FakeSabotageRepository(),
+        locationPermissions: FakeLocationPermissions(),
+        snapshotCache: FakeSnapshotCache(),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('team-name')), 'Blue Falcons');
+    await tester.enterText(find.byKey(const Key('password')), 'secret123');
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Imposter power'), findsOneWidget);
+
+    await tester.tap(find.text('Imposter power'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sabotage'), findsOneWidget);
+    expect(find.text('Imposter power available'), findsOneWidget);
+    expect(find.text('Reactor meltdown'), findsOneWidget);
+    expect(find.text('Coming soon'), findsOneWidget);
   });
 }
