@@ -12,7 +12,8 @@
 archive snapshots the event, standings, config, ledgers, sessions, claims, shop/loot/radar,
 sabotage/meltdown, and blackouts; the RPC then deletes the play rows and keeps the event, teams,
 tasks, zones, stations, staff, config, and audit log. `017_archive` covers the guards, payload,
-truncation, idempotency, and admin-only read. 262 DB assertions in 17 files.
+truncation, idempotency, and admin-only read. 262 DB assertions in 17 files. `0028_a_archive` is
+applied to the remote (28 migrations); the demo payload builds at 11.5 KB.
 **2026-12-04** — Backup and restore drill (5.6): `scripts/backup.sh` writes data or full
 custom-format dumps with optional AES-256 encryption; `scripts/restore-drill.sh` restores a full
 dump into a blank scratch database and checks the counts; `.github/workflows/backup.yml` runs
@@ -231,7 +232,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   tag is `v0.0.3-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
   Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 33 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty-seven migrations are applied remotely, latest `20261203180000_a_hardening`.
+- Twenty-eight migrations are applied remotely, latest `20261203190000_a_archive`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
@@ -349,7 +350,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Next step
 
-- A: the hardening pass is done and `0027_a_hardening` is on the remote; the next release tag waits
+- A: hardening, 5.6, and 5.8 are done; `0027_a_hardening` and `0028_a_archive` are on the remote.
+  The next release tag waits
   for B's map merge and the §8 radar decision.
 - B: fix the map PR blockers, then build the volunteer claim flow, admin dashboard, P-18/P-19 site
   QR, and deploy the staff web.
