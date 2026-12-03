@@ -39,20 +39,41 @@ workflows:
           include: true
 
     scripts:
+      # Tag builds are releases. Manual and branch builds are check-only: they
+      # run the quality gates below, then skip signing, the release AAB, and the
+      # Play upload. Keep the `when` conditions and the shell guards together;
+      # Codemagic bypasses workflow-level `when` conditions for manual builds,
+      # so each release step must also be able to skip itself.
       - name: Resolve version from tag
         script: |
           set -e
-          if [ -z "$CM_TAG" ]; then
-            echo "This workflow must be started from a v* tag."
-            exit 1
+          if [ -z "${CM_TAG:-}" ]; then
+            echo "RELEASE_BUILD=false" >> "$CM_ENV"
+            echo "Not a v* tag build; skipping the signed release (no AAB, no Play upload)."
+            exit 0
           fi
+          case "$CM_TAG" in
+            v*) ;;
+            *)
+              echo "RELEASE_BUILD=false" >> "$CM_ENV"
+              echo "CM_TAG='$CM_TAG' does not match v*; skipping the signed release (no AAB, no Play upload)."
+              exit 0
+              ;;
+          esac
+          echo "RELEASE_BUILD=true" >> "$CM_ENV"
           echo "VERSION_NAME=${CM_TAG#v}" >> "$CM_ENV"
           echo "VERSION_CODE=$((1000 + BUILD_NUMBER))" >> "$CM_ENV"
 
       - name: Configure Android signing
+        when:
+          condition: env.CM_TAG != ""
         script: |
           set -e
-          if [ -z "$CM_KEYSTORE_PATH" ]; then
+          if [ "${RELEASE_BUILD:-false}" != "true" ]; then
+            echo "Not a release build; skipping Android signing configuration."
+            exit 0
+          fi
+          if [ -z "${CM_KEYSTORE_PATH:-}" ]; then
             echo "CM_KEYSTORE_PATH is empty. Check the android_signing reference."
             exit 1
           fi
@@ -76,8 +97,14 @@ workflows:
         script: flutter test
 
       - name: Build app bundle
+        when:
+          condition: env.CM_TAG != ""
         script: |
           set -e
+          if [ "${RELEASE_BUILD:-false}" != "true" ]; then
+            echo "Not a release build; skipping the release AAB build."
+            exit 0
+          fi
           : "${SUPABASE_URL:?SUPABASE_URL is not set}"
           : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY is not set}"
           flutter build appbundle --release \
@@ -89,7 +116,29 @@ workflows:
     artifacts:
       - build/app/outputs/bundle/release/*.aab
 
+    # The `publishing` block cannot be conditional. Uploading from a publishing
+    # script is the supported way to keep manual/branch builds from touching
+    # Play. The script runs after a failed build too, so it also requires an AAB.
     publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal
+      scripts:
+        - name: Upload release to Google Play (v* tags only)
+          when:
+            condition: env.CM_TAG != ""
+          script: |
+            set -e
+            case "${CM_TAG:-}" in
+              v*) ;;
+              *)
+                echo "Not a v* tag build; skipping Google Play upload."
+                exit 0
+                ;;
+            esac
+            AAB="$CM_BUILD_DIR/app_player/build/app/outputs/bundle/release/app-release.aab"
+            if [ ! -s "$AAB" ]; then
+              echo "No release AAB at $AAB; skipping Google Play upload."
+              exit 0
+            fi
+            google-play bundles publish \
+              --credentials "@env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" \
+              --bundle "$AAB" \
+              --track internal

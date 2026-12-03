@@ -45,7 +45,8 @@ Codemagic discovers `codemagic.yaml` at the repository root; the workflow sets
    from `key.properties`.
 3. Create the environment variable group `supabase`:
    - `SUPABASE_URL` — `https://dsgusfotdnfompcnbboj.supabase.co`
-   - `SUPABASE_ANON_KEY` — the project's publishable/anon key (secret)4. Create the Google Play service account:
+   - `SUPABASE_ANON_KEY` — the project's publishable/anon key (secret)
+4. Create the Google Play service account:
    - In Google Cloud, enable **Google Play Android Developer API** and create a service account.
    - Download its JSON key.
    - In Play Console **Users and permissions**, invite the service account with release
@@ -75,7 +76,18 @@ Pushing a `v*` tag triggers the `play-release` workflow. It:
 6. uploads it to the **internal** track.
 
 Promote the build to closed/open testing or production in Play Console when ready. Change
-`track:` in `codemagic.yaml` to publish directly to another track.
+`--track internal` in the publishing script to publish directly to another track.
+
+### Manual and branch builds
+
+Starting `play-release` manually, or from a branch, is safe and does not release anything. The
+workflow runs `flutter pub get`, formatting, analysis, and tests, then skips the signing setup, the
+release AAB, and the Play upload. The build stays green. Only a `v*` tag builds and uploads a
+release.
+
+The Play upload is a Codemagic publishing script guarded by `CM_TAG` (and by the AAB check),
+because Codemagic's `publishing` block cannot be conditional. Keep those guards if you edit the
+publishing step.
 
 ## Local release build
 
