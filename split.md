@@ -337,22 +337,43 @@ Errors: `team_not_found`, `event_not_live`, `item_not_found`, `item_not_owned`,
 
 **`rpc_use_imposter(p_kind, p_zone_ids)`**
 
-`p_kind` is `zone_lockout`; `reactor` starts the meltdown in 1A.9. The team must be an imposter, the
-event live/rush, and `imposter_unlock_minute` must have passed. One power per team; a retry returns
-the existing active sabotage.
+`p_kind` is `zone_lockout` or `reactor`; the reactor starts the meltdown and ignores
+`p_zone_ids`. The team must be an imposter, the event live/rush, and `imposter_unlock_minute` must
+have passed. One power per team; a retry returns the existing active sabotage.
 
 ```json
 { "sabotage_id": "uuid", "kind": "zone_lockout", "ends_at": "..." }
+{ "sabotage_id": "uuid", "kind": "reactor", "ends_at": "..." }
 ```
 
 Errors: `not_imposter`, `imposter_locked`, `no_imposter_power`, `event_not_live`, `zone_required`,
-`too_many_zones`, `zone_not_found`.
+`too_many_zones`, `zone_not_found`, `meltdown_config`, `meltdown_active`.
 
 **`rpc_confirm_meltdown_fix(p_site_qr)`**
 
+A team at the site clears it. The site QR is the authority; the team must be within the site
+proximity. The first two distinct teams/sites turn the sites green; the second clear resolves the
+meltdown and pays the clearing teams.
+
 ```json
 { "site_id": "uuid", "state": "green", "meltdown_state": "active" }
+{ "site_id": "uuid", "state": "green", "meltdown_state": "resolved" }
 ```
+
+Errors: `site_not_found`, `meltdown_not_active`, `site_already_green`, `team_already_fixed`,
+`site_too_far`, `imposter_cannot_fix`, `meltdown_config`.
+
+**`rpc_resolve_meltdown(p_meltdown_id, p_outcome)`** — admin/server
+
+`p_outcome` is `resolved` or `failed`; the cron calls it at the expiry. Failure applies the current
+penalty to every non-imposter team and pays the imposter; success pays the clearing teams per the
+split rule.
+
+```json
+{ "meltdown_id": "uuid", "state": "failed", "penalty_pct": 25 }
+```
+
+Errors: `meltdown_not_found`, `meltdown_not_active`, `invalid_outcome`.
 
 **`rpc_leaderboard()`**
 
@@ -379,9 +400,10 @@ Every message is an invalidation, not state:
 { "type": "award.redeemed", "at": "..." }
 ```
 
-Types: `sabotage.started`, `sabotage.resolved`, `meltdown.started`, `meltdown.resolved`,
-`meltdown.failed`, `blackout.changed`, `rush.started`, `phase.changed`, `award.redeemed`,
-`energy.changed`, `session.paused`, `passcode.rotated`.
+Types: `sabotage.started`, `sabotage.resolved`, `meltdown.started`, `meltdown.tick`,
+`meltdown.site_cleared`, `meltdown.resolved`, `meltdown.failed`, `blackout.changed`,
+`rush.started`, `phase.changed`, `award.redeemed`, `energy.changed`, `session.paused`,
+`passcode.rotated`.
 
 Clients call `rpc_event_snapshot(last_seq)` on any message.
 
@@ -619,6 +641,7 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
 | 2026-12-03 | 1A.7 shop/energy: `items` catalog, `rpc_purchase`, `rpc_use_item` (idempotent item uses), task energy award, and the shop snapshot `purchase_limit` | A |
 | 2026-12-03 | 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel, sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot | A |
+| 2026-12-03 | 1A.9 meltdown: reactor start, two site QRs, proximity fix, payout/penalty split, resolve tick, `rpc_confirm_meltdown_fix`/`rpc_resolve_meltdown` | A |
 
 ## 11. When to delete this file
 

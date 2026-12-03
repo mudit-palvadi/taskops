@@ -309,13 +309,15 @@ Test/demo data is clearly labelled and does not decide these values.
    *Currently implemented that way in `rpc_redeem_claim`; paused time does not decay. Confirm.*
 5. **Rush ordering** — before or after the 50% floor clamp.
 6. **Volunteer points** — flat, or decayed with the clock.
-7. **Meltdown payout split** — 50% to each resolver, or 50% split between them.
-8. **Meltdown penalty scope** — points only, or energy as well.
+7. **Meltdown payout split** — 50% to each resolver, or 50% split between them. *The demo uses
+   `each` as a placeholder.*
+8. **Meltdown penalty scope** — points only, or energy as well. *The demo uses points only.*
 9. **Shield vs meltdown** — currently designed as no protection.
 10. **Lootbox reward weights** and claim radius.
 11. **Item energy costs** — shield, radar, hint.
 12. **Position sampling interval**, accuracy threshold, and arrival radius.
-13. **Site proximity radius** and **lootbox claim radius**.
+13. **Site proximity radius** and **lootbox claim radius**. *The demo uses 40 m for the site
+    proximity.*
 14. **Radar duration and cooldown.**
 15. **Rotating blackout zone count and duration.**
 16. **Radar identity** — team names or markers only.
