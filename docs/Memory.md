@@ -12,7 +12,7 @@
 configured `expires_at`, force-resolve audits `admin.meltdown_resolved`, zone-cancel matches the
 sabotage start/end window, and a `game_config` trigger validates the two site coordinates. PI-28 to
 PI-34 are resolved; PI-27 (site QR print) remains B's. 242 DB assertions in 16 files; 136 Flutter
-tests; analyze and format clean.
+tests; analyze and format clean. `0027_a_hardening` is applied to the remote (27 migrations).
 **2026-12-03** — Renamed the Supabase build key to `SUPABASE_PUBLISHABLE_KEY` across the player and
 staff bootstraps, Codemagic, and the docs. The `mapbox` Codemagic group now holds
 `MAPBOX_ACCESS_TOKEN`; B's map PR wires it into the release build. The Edge Function's runtime
@@ -220,7 +220,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   tag is `v0.0.3-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
   Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 33 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty-six migrations are applied remotely, latest `20261203170000_a_meltdown`.
+- Twenty-seven migrations are applied remotely, latest `20261203180000_a_hardening`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
@@ -338,8 +338,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Next step
 
-- A: the hardening pass is done; the next release tag waits for B's map merge and the §8 radar
-  decision. Apply `0027_a_hardening` to the remote when this branch merges.
+- A: the hardening pass is done and `0027_a_hardening` is on the remote; the next release tag waits
+  for B's map merge and the §8 radar decision.
 - B: fix the map PR blockers, then build the volunteer claim flow, admin dashboard, P-18/P-19 site
   QR, and deploy the staff web.
 - A+B: decide the §8 values and the real campus/grid/riddles.
