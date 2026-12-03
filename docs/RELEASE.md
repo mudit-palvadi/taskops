@@ -73,10 +73,12 @@ Pushing a `v*` tag triggers the `play-release` workflow. It:
 3. writes `key.properties` from the Codemagic keystore;
 4. runs format, analyze, and all Flutter tests;
 5. builds a signed AAB with the Supabase defines;
-6. uploads it to the **internal** track.
+6. uploads it to the **closed testing** track (`alpha`).
 
-Promote the build to closed/open testing or production in Play Console when ready. Change
-`--track internal` in the publishing script to publish directly to another track.
+Promote the build to open testing or production in Play Console when ready. The first manual
+upload (step 2) may go to internal testing to enroll the app in Play App Signing; later tag builds
+publish to closed testing. Change `--track alpha` in the publishing script to target a custom
+closed track.
 
 ### Manual and branch builds
 

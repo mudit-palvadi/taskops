@@ -13,7 +13,8 @@
 #   git tag v0.0.2-alpha && git push origin v0.0.2-alpha
 #
 # The first AAB must be uploaded to Play Console manually. After that this
-# workflow builds and uploads every tagged version to the internal track.
+# workflow builds and uploads every tagged version to the closed testing
+# (`alpha`) track.
 
 workflows:
   play-release:
@@ -141,4 +142,4 @@ workflows:
             google-play bundles publish \
               --credentials "@env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" \
               --bundle "$AAB" \
-              --track internal
+              --track alpha

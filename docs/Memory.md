@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-03** — Codemagic now publishes tag builds to the Google Play **closed testing** track
+(`--track alpha`, Play track “Closed testing - Alpha”), not internal. Promoted `0.0.3-alpha`
+(version code 1004) to the closed testing track; Play is running its pre-review checks before the
+change can be submitted for review. The internal track still has 0.0.3.
 **2026-12-03** — Codemagic tag build #4 finished: format/analyze/136 tests green, AAB 54.4 MB;
 published `0.0.3-alpha` (version code 1004) to the Google Play internal track. Play upload log:
 `Successfully published App Bundle to Google Play track internal`.
@@ -196,17 +200,17 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   RPC are live; the volunteer claim flow is 1B.4.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
-  Play internal track; manual/branch starts are check-only and skip signing, the AAB, and the
-  upload. Setup is in `docs/RELEASE.md`.
+  Play **closed testing** (`alpha`) track; manual/branch starts are check-only and skip signing,
+  the AAB, and the upload. Setup is in `docs/RELEASE.md`.
 - `.github/workflows/staff.yml` checks the staff app on the same pinned Flutter version: format,
   analyze, test, and both web entrypoints.
 - `.github/workflows/db.yml` starts the local Supabase stack and runs `supabase test db` for every
   migration or database-test change.
 - The pubspec version is **0.0.1-alpha+1**; release tags override the build name/number (the current
-  tag is `v0.0.2-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
+  tag is `v0.0.3-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
   Play icon are generated from `app_player/assets/icon/app_icon.png`.
-- The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty-three migrations are applied remotely, latest `20261203120000_a_staff_passcode`.
+- The Supabase project has 33 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
+- Twenty-six migrations are applied remotely, latest `20261203170000_a_meltdown`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
