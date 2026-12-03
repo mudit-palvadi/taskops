@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-03** — Codemagic manual/branch builds are check-only: the tag resolver writes
+`RELEASE_BUILD=false`, and the signing, AAB, and `google-play` publishing steps skip. `v*` tags
+still resolve the version and upload to the internal track. `docs/RELEASE.md` documents the
+behavior.
 **2026-12-03** — 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`,
 `rpc_admin_rotate_passcode`, `rotate_staff_passcodes` cron, and the `rpc_unlock_riddle` station
 scope/audit/rate limit. Passcode failures return `{error}` so the attempt counter commits. 117
@@ -164,7 +168,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   RPC are live; the volunteer claim flow is 1B.4.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
-  Play internal track; setup is in `docs/RELEASE.md`.
+  Play internal track; manual/branch starts are check-only and skip signing, the AAB, and the
+  upload. Setup is in `docs/RELEASE.md`.
 - `.github/workflows/staff.yml` checks the staff app on the same pinned Flutter version: format,
   analyze, test, and both web entrypoints.
 - `.github/workflows/db.yml` starts the local Supabase stack and runs `supabase test db` for every
