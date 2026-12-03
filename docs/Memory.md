@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-03** — 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`,
+`rpc_admin_rotate_passcode`, `rotate_staff_passcodes` cron, and the `rpc_unlock_riddle` station
+scope/audit/rate limit. Passcode failures return `{error}` so the attempt counter commits. 117
+database assertions in 12 files; 88 Flutter tests.
 **2026-12-03** — Applied the two staff migrations to the remote: `20261203090000_a_staff_station_required`
 and `20261203091000_b_staff_profile`. The remote is at 22 migrations; `rpc_staff_me` returns the demo
 volunteer's station and the admin's null station, and the station invariant is enforced.
@@ -156,8 +160,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   restores a session, signs out, and routes by role to `/volunteer` or `/admin` with role guards.
   It also signs out on
   an external Supabase sign-out. The volunteer shell shows its station and passcode/scan
-  placeholders; the admin shell lists the full-control sections. The passcode and claim/score
-  actions still wait on 1A.12 and the volunteer claim flow.
+  placeholders; the admin shell lists the full-control sections. The passcode server and display
+  RPC are live; the volunteer claim flow is 1B.4.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
   Play internal track; setup is in `docs/RELEASE.md`.
@@ -171,6 +175,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Twenty-two migrations are applied remotely, latest `20261203091000_b_staff_profile`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
+- The 1A.12 migration `20261203120000_a_staff_passcode` is local-only; apply it to the remote before
+  deploying the passcode. The remote is at 22.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -184,6 +190,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, `rpc_redeem_claim`, `rpc_gate_passed`, and `rpc_staff_me` are live.
+- `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, and the `taskops-rotate-passcodes` cron are
+  live. `rpc_unlock_riddle` accepts the rotating code, scopes a volunteer to their station, audits
+  `riddle.paused`, and returns `{error: ...}` for passcode failures so the rate limit commits. The
+  `staff_passcodes` table is RLS-denied; `events.staff_passcode_epoch` invalidates codes on force
+  rotate. The demo seed sets the four `staff_passcode_*` game_config keys (300/6/30/10) as test
+  placeholders.
 - `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`, and
   `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
   append to `broadcast_outbox`; phase changes publish to the public and every team topic.
@@ -191,17 +203,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, and
   `rpc_admin_audit` are live for the admin console. They are admin-guarded read-only calls and are
   not audited (they are polls).
-- Sessions and claims are covered by `003_sessions.sql` (24 assertions); `004_time.sql` covers the
+- Sessions and claims are covered by `003_sessions.sql` (25 assertions); `004_time.sql` covers the
   clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
   (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), `008_phases.sql` covers
   the scheduled phases (6 assertions), `009_admin_reads.sql` covers the admin reads
-  (6 assertions), `010_gate.sql` covers the gate pass (4 assertions), and `011_staff.sql` covers
-  the staff profile and station invariant (14 assertions). The snapshot still hides task
-  coordinates until arrival.
+  (6 assertions), `010_gate.sql` covers the gate pass (4 assertions), `011_staff.sql` covers
+  the staff profile and station invariant (14 assertions), and `012_staff_passcode.sql` covers
+  the rotating code, station scope, grace, rate limit, and force rotation (26 assertions). The
+  snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 22 migrations and `supabase test db`
-  passes 90 assertions in 11 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+- Docker is running. The local stack is migrated through all 23 migrations and `supabase test db`
+  passes 117 assertions in 12 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
   cannot parse `[local_smtp]`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
@@ -242,9 +255,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   designs. Agree whether A hands them over or B designs and A approves.
 - **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
   meltdown split/scope/sites, and item costs (`PRD.md` §8).
-- **A RPCs:** `rpc_staff_passcode`/`rpc_admin_rotate_passcode` (1A.12), `rpc_purchase`/
-  `rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and meltdown. `rpc_gate_passed`
-  and the admin read RPCs are done.
+- **A RPCs:** `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and
+  meltdown. `rpc_gate_passed`, the admin read RPCs, and the staff passcode RPCs are done.
 - **Real event content:** campus/grid size, station locations, and the 12–15 riddles; the demo
   placeholders are live.
 - **Staff migrations:** `20261203090000_a_staff_station_required` and
@@ -255,10 +267,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Next step
 
-- B: build the volunteer claim flow and admin dashboard; add the map once the Mapbox package/token
-  and shared position feed are cleared; show the staff passcode after 1A.12.
-- A: implement 1A.12 and the remaining A RPCs; add the Mapbox package/define when B provides the
-  token.
+- B: build the volunteer claim flow and admin dashboard; show the rotating passcode from
+  `rpc_staff_passcode`; add the map once the Mapbox package/token and shared position feed are
+  cleared.
+- A: implement the remaining A RPCs; add the Mapbox package/define when B provides the token.
 - A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
 - When Actions recovers: run the player/staff/db workflows on `main`; after Codemagic is configured,
   tag `v0.0.2-alpha`.
@@ -279,7 +291,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Scoring is server-computed; clients never write game state; points and energy are ledgers.
 - Riddle clock is the sum of server-stamped intervals; device off cannot stop it.
 - The staff passcode is personal to each volunteer, station-scoped, and audited; an admin code works
-  at any station. Codes rotate every five minutes; grace and format are open.
+  at any station. Codes rotate every five minutes; grace, format, and the attempt limit are open.
   A visible personal code is traceable but still shareable, so teams can pause themselves if they
   see it; rotation and rate limiting are mitigations, not a hard guarantee.
 - One station per volunteer; a station can have several volunteers. The admin creates, assigns, and

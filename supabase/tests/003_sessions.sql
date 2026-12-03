@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(25);
 
 create temp table ses_ids (
   team_uid uuid,
@@ -47,6 +47,15 @@ select 'Session Test', 'live', now(), 'Asia/Kolkata',
 returning id;
 
 update ses_ids set event_id = (select id from public.events where name = 'Session Test');
+
+insert into public.game_config (event_id, key, value)
+select event_id, 'staff_passcode_interval_s', '300'::jsonb from ses_ids
+union all
+select event_id, 'staff_passcode_digits', '6'::jsonb from ses_ids
+union all
+select event_id, 'staff_passcode_grace_s', '30'::jsonb from ses_ids
+union all
+select event_id, 'staff_passcode_attempts_per_minute', '10'::jsonb from ses_ids;
 
 insert into public.teams (event_id, name, login_name, login_email, auth_uid, color)
 select event_id, 'Session Team', 'session team',
@@ -101,6 +110,17 @@ select staff_uid, 'volunteer', station_id, 'Session Volunteer' from ses_ids;
 
 select set_config(
   'request.jwt.claims',
+  json_build_object('sub', (select staff_uid from ses_ids), 'role', 'authenticated')::text,
+  true
+);
+
+create temp table staff_pass as
+select public.rpc_staff_passcode() as j;
+
+select isnt((select j ->> 'code' from staff_pass), null, 'issues a staff passcode');
+
+select set_config(
+  'request.jwt.claims',
   json_build_object('sub', (select team_uid from ses_ids), 'role', 'authenticated')::text,
   true
 );
@@ -122,15 +142,16 @@ select throws_ok(
 );
 
 -- passcode --------------------------------------------------------------
-select throws_ok(
-  format('select public.rpc_unlock_riddle(%L, %L)',
-    (select j ->> 'session_id' from open1), 'wrong'),
-  'P0001', 'invalid_passcode', 'rejects a wrong passcode'
-);
+select is((
+  select public.rpc_unlock_riddle(
+    (select j ->> 'session_id' from open1)::uuid, 'wrong'
+  ) ->> 'error'
+), 'invalid_passcode', 'rejects a wrong passcode');
 
 create temp table unlock1 as
 select public.rpc_unlock_riddle(
-  (select j ->> 'session_id' from open1)::uuid, 'secret'
+  (select j ->> 'session_id' from open1)::uuid,
+  (select j ->> 'code' from staff_pass)
 ) as j;
 
 select is((select j ->> 'state' from unlock1), 'paused', 'pauses the session');

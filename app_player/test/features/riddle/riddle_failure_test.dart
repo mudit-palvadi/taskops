@@ -15,6 +15,14 @@ void main() {
       riddleFailureMessage('another_session_active'),
       'Finish or pause your current riddle first.',
     );
+    expect(
+      riddleFailureMessage('rate_limited'),
+      'Too many attempts. Wait a minute and try again.',
+    );
+    expect(
+      riddleFailureMessage('station_mismatch'),
+      'That passcode is for another station.',
+    );
   });
 
   test('falls back for an unknown code', () {

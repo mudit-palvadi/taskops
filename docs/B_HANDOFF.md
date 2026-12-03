@@ -1,13 +1,17 @@
 # Dev B handoff — Gate 0 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-03** on `main` plus the map-interface changes and B's staff auth branch.
+**2026-12-03** on `main` plus the staff passcode and map-interface changes.
 
 ## Ready now
 
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
   `rpc_staff_me` profile/station loading, and the volunteer station invariant. `staff.yml` and
   `db.yml` are in `.github/workflows`.
+- **Staff passcode:** `rpc_staff_passcode` returns the caller's rotating code; the admin can force
+  a rotation with `rpc_admin_rotate_passcode`. `rpc_unlock_riddle` accepts the code, scopes a
+  volunteer to their station, audits the pause, and rate-limits attempts. The volunteer/admin
+  screens can display the code and countdown now.
 
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
   `LocationService.fixes`, `latest`, `start()`, `stop()`, `dispose()`. It is app-scoped and starts
@@ -27,7 +31,7 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
 - **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, 12 zones, 3 tasks, Demo Team
-  (`TaskOpsDemo2026!`), a demo volunteer (`TaskOpsVol2026!`), and the passcode `taskops`.
+  (`TaskOpsDemo2026!`), a demo volunteer (`TaskOpsVol2026!`), and a per-volunteer rotating code.
 
 ## Still blocking
 
@@ -36,14 +40,15 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 | Mapbox package + token | A + B | B provides the public token; A adds `mapbox_maps_flutter` to `app_player/pubspec.yaml` and the Codemagic/`--dart-define` wiring. B must not edit `pubspec.yaml`. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over designs. Agree whether A hands them over or B designs and A approves. |
 | Shop/items, imposter, meltdown | A + product | `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and meltdown RPCs are not implemented. |
-| Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs. See `PRD.md` §8. |
+| Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and the staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
 ## Safe starting order
 
-1. Volunteer web (1B.4): claim lookup/redeem are live; use the demo event.
+1. Volunteer web (1B.4): claim lookup/redeem and the rotating passcode display are live; use the
+   demo event.
 2. Admin shell + phase control/live map (1B.5): phase/grant/correct/void and the read lists are
-   available; `rpc_admin_positions` is B-owned.
+   available; own passcode view/force-rotate is live; `rpc_admin_positions` is B-owned.
 3. Map (1B.1/1B.2): position and snapshot layers are ready; wait for the Mapbox package/token and
    the seven-screen design handoff.
 4. Gates/lootboxes/radar: gate integration is ready (`rpc_gate_passed`); lootboxes/radar still wait
@@ -54,4 +59,4 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 - Push a `b/*` branch; rebase on `main` before review.
 - Log every contract change in `split.md` §10. Shared docs (`PRD`, `ARCHITECTURE`, `split.md`)
   change by agreement; `Phases`/`Memory` are append-only.
-- The local audit was done against `main`; B's unpublished doc ideations are not visible here.
+- The local audit is against `main`; keep this handoff current.

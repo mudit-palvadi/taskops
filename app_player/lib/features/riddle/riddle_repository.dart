@@ -74,10 +74,17 @@ class SupabaseRiddleRepository implements RiddleRepository {
   @override
   Future<void> unlock(String sessionId, String passcode) async {
     try {
-      await supabaseClient.rpc(
+      final data = await supabaseClient.rpc(
         'rpc_unlock_riddle',
         params: {'p_session_id': sessionId, 'p_passcode': passcode},
       );
+      final map = (data as Map).cast<String, dynamic>();
+      final error = map['error'] as String?;
+      if (error != null) {
+        throw RiddleFailure(riddleFailureMessage(error));
+      }
+    } on RiddleFailure {
+      rethrow;
     } on PostgrestException catch (error) {
       _throwFor(error);
     } catch (_) {
@@ -94,7 +101,9 @@ String riddleFailureMessage(String code) {
     'task_already_completed' => 'This task is already completed.',
     'session_not_active' => 'This riddle is no longer active.',
     'invalid_passcode' => 'Wrong passcode.',
-    'passcode_not_configured' => 'The event passcode is not set.',
+    'station_mismatch' => 'That passcode is for another station.',
+    'rate_limited' => 'Too many attempts. Wait a minute and try again.',
+    'passcode_not_configured' => 'Staff passcodes are not configured.',
     'claim_not_found' => 'This claim no longer exists.',
     'claim_voided' => 'This claim was cancelled.',
     'event_not_live' => 'The event is not open for play right now.',

@@ -10,15 +10,23 @@ decide the open product values in `PRD.md` §8.
 | Name | Campus Demo (placeholders) |
 | Phase | `live` on seed; no end time, so it stays live until an admin freezes it |
 | Timezone | Asia/Kolkata |
-| Passcode | `taskops` (used by the pause sheet) |
+| Passcode | Per-volunteer rotating code; see below |
 | Center | 12.9716, 77.5946 (Bengaluru placeholder) |
 | Grid | 12 hex zones, 120 m cells, 3-cell radius (placeholders) |
 | Content | 3 stations / 3 tasks, no gates; all tasks pre-revealed to Demo Team |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
-> The demo still uses the static `taskops` passcode. The per-volunteer rotating passcode in
-> `PRD.md` §3.3 / `ARCHITECTURE.md` §8.1 is not implemented yet (1A.12); update this run book when
-> it lands.
+> The pause sheet accepts the demo volunteer's current rotating code, not the old static `taskops`
+> code. The staff app's passcode display lands in 1B.4; until then, run both lines below together in
+> the SQL editor and type the returned code:
+>
+> ```sql
+> select set_config('request.jwt.claims', json_build_object('sub', (select auth_uid from public.staff where display_name = 'Demo Volunteer'), 'role', 'authenticated')::text, true);
+> select public.rpc_staff_passcode();
+> ```
+>
+> The code rotates every five minutes; the demo config uses 6 digits and a 30-second grace as test
+> placeholders.
 
 The placeholder center is not a campus decision. Arrival coordinates require a server-confirmed
 position report at the station; use a mock location app at the coordinates or physically visit
@@ -33,9 +41,10 @@ them. The riddle flow itself works from anywhere because the tasks are pre-revea
 | Admin | `admin@taskops.com` | existing account |
 
 The player app resolves the team name to its synthetic email and signs in with the password. The
-volunteer and admin surfaces use the email/password directly once their web apps exist.
+volunteer and admin web surfaces use the email/password directly; the passcode display is 1B.4.
 
-The demo volunteer is assigned to **Demo Station 1**; redemption is station-scoped.
+The demo volunteer is assigned to **Demo Station 1**; redemption and the pause code are
+station-scoped.
 
 ## Reset
 
