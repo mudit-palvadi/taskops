@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-03** — Applied the two staff migrations to the remote: `20261203090000_a_staff_station_required`
+and `20261203091000_b_staff_profile`. The remote is at 22 migrations; `rpc_staff_me` returns the demo
+volunteer's station and the admin's null station, and the station invariant is enforced.
 **2026-12-03** — Staff auth closes the profile and station-scope gaps: `rpc_staff_me` returns the
 active staff row and station, sign-in/restore reject inactive, team, or unassigned accounts, and the
 app signs out on an external Supabase sign-out. The `staff_volunteer_station_required` invariant
@@ -165,10 +168,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty migrations are applied remotely, latest `20261202183600_gate_passed`.
+- Twenty-two migrations are applied remotely, latest `20261203091000_b_staff_profile`.
 - The staff migrations `20261203090000_a_staff_station_required` and
-  `20261203091000_b_staff_profile` are local-only; apply them to the remote before deploying the
-  staff app.
+  `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -199,13 +201,14 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
 - Docker is running. The local stack is migrated through all 22 migrations and `supabase test db`
-  passes 90 assertions in 11 files.
+  passes 90 assertions in 11 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+  cannot parse `[local_smtp]`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
   blocked (Mapbox package/token, seven designs, A RPCs, product values). Dev B's staff
   auth/profile/routes are in place; the volunteer claim flow and admin dashboard are next.
-- **GitHub Actions is in a major outage (2026-12-02/03).** PRs #19–#25 merged on local verification;
+- **GitHub Actions is in a major outage (2026-12-02/03).** PRs #19–#27 merged on local verification;
   the player workflow now supports `workflow_dispatch`. When Actions recovers, run
   `gh workflow run player.yml --ref main` to verify the accumulated main.
 
@@ -245,7 +248,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - **Real event content:** campus/grid size, station locations, and the 12–15 riddles; the demo
   placeholders are live.
 - **Staff migrations:** `20261203090000_a_staff_station_required` and
-  `20261203091000_b_staff_profile` are local-only; apply them to the remote before deploying.
+  `20261203091000_b_staff_profile` are applied to the remote (2026-12-03).
 - **B follow-ups:** the volunteer claim flow, admin dashboard, `admin-staff`, and the staff web
   deploy are not implemented. `staff.yml` and `db.yml` are in place.
 - **GitHub Actions** is still recovering; recent merges were locally verified.
@@ -254,8 +257,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - B: build the volunteer claim flow and admin dashboard; add the map once the Mapbox package/token
   and shared position feed are cleared; show the staff passcode after 1A.12.
-- A: implement 1A.12 and the remaining A RPCs; review the B-authored station invariant; add the
-  Mapbox package/define when B provides the token.
+- A: implement 1A.12 and the remaining A RPCs; add the Mapbox package/define when B provides the
+  token.
 - A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
 - When Actions recovers: run the player/staff/db workflows on `main`; after Codemagic is configured,
   tag `v0.0.2-alpha`.
