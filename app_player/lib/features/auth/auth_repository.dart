@@ -4,15 +4,22 @@ import '../../core/supabase_bootstrap.dart';
 import '../../domain/team_header.dart';
 
 class AuthFailure implements Exception {
-  const AuthFailure(this.message);
+  const AuthFailure(this.message, {this.code});
 
   final String message;
+
+  /// A stable code for paths that must distinguish an invalid session from a
+  /// transient network failure, such as `team_not_found` or `network`.
+  final String? code;
 
   @override
   String toString() => message;
 }
 
 abstract class AuthRepository {
+  /// True when the Supabase client restored a persisted session.
+  bool get hasSession;
+
   Future<String> resolveLoginEmail(String teamName);
 
   Future<void> signIn({required String email, required String password});
@@ -24,6 +31,9 @@ abstract class AuthRepository {
 
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseClient get _client => supabaseClient;
+
+  @override
+  bool get hasSession => _client.auth.currentSession != null;
 
   @override
   Future<String> resolveLoginEmail(String teamName) async {
@@ -62,9 +72,19 @@ class SupabaseAuthRepository implements AuthRepository {
       if (error.message == 'team_not_found') {
         throw const AuthFailure(
           'This account is not linked to a team. Ask an organiser.',
+          code: 'team_not_found',
         );
       }
-      throw const AuthFailure('Could not load your team. Try again.');
+      if (error.message == 'not_authenticated') {
+        throw const AuthFailure(
+          'Your session expired. Sign in again.',
+          code: 'not_authenticated',
+        );
+      }
+      throw const AuthFailure(
+        'Could not load your team. Try again.',
+        code: 'network',
+      );
     }
   }
 

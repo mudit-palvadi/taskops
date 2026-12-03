@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-03** — Player persistent login: the Supabase session is restored at startup behind a
+splash; a transient profile failure keeps the session; an invalid or removed team signs out.
+136 Flutter tests.
 **2026-12-03** — 1A.9 meltdown: reactor start, two site QRs, proximity/freshness, success payout,
 failure penalty/bounty, tick/cron, event-scoped snapshot, P-16 reactor. 228 DB assertions in 15
 files; 129 Flutter tests. Demo config uses 480 s/40 m/90 s/`each`/`points` as placeholders.
@@ -133,9 +136,11 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Current state
 
-- `app_player` has a login screen, auth cubit, snapshot model, `HomeCubit`, a riddle-list home,
-  a server clock, a `/map` route stub, the riddle screen, a leaderboard screen, the zone sheet, and
-  settings with sign-out. `flutter analyze` is clean and 88 tests pass.
+- `app_player` has a login screen with persisted Supabase session restore (splash on startup; a
+  transient failure keeps the session; an invalid or removed team signs out), auth cubit, snapshot
+  model, `HomeCubit`, a riddle-list home, a server clock, a `/map` route, the riddle screen, a
+  leaderboard screen, the shop/hint/sabotage screens, the zone sheet, and settings with sign-out.
+  `flutter analyze` is clean and 136 tests pass.
 - A single app-scoped `LocationService` shares the position stream and latest fix; the map reads it
   and never opens its own GPS stream. `GameSnapshot` exposes the zone geometry, blackouts, meltdown,
   lootboxes, shop, and the team shield time.
