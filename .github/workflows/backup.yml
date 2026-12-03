@@ -24,7 +24,9 @@ on:
 
 jobs:
   backup:
-    if: github.event_name == 'workflow_dispatch' || vars.BACKUP_ENABLED == 'true'
+    if: >
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.restore_drill != 'true') ||
+      (github.event_name == 'schedule' && vars.BACKUP_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
