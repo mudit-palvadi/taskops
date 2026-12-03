@@ -1,9 +1,13 @@
 # Dev B handoff — Gate 0 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-02** on `main` plus the map-interface changes.
+**2026-12-03** on `main` plus the map-interface changes and B's staff auth branch.
 
 ## Ready now
+
+- **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
+  `rpc_staff_me` profile/station loading, and the volunteer station invariant. `staff.yml` and
+  `db.yml` are in `.github/workflows`.
 
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
   `LocationService.fixes`, `latest`, `start()`, `stop()`, `dispose()`. It is app-scoped and starts
@@ -33,7 +37,7 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over designs. Agree whether A hands them over or B designs and A approves. |
 | Shop/items, imposter, meltdown | A + product | `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and meltdown RPCs are not implemented. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs. See `PRD.md` §8. |
-| B CI/deploy | B | `staff.yml`/`db.yml` are not in `.github/workflows`; the staff web deploy is not documented. |
+| B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
 ## Safe starting order
 

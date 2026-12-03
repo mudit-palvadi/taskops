@@ -92,7 +92,7 @@ zone entry ──▶ riddle list ──▶ OPEN RIDDLE
 2. Riddles are listed with **text only**. Coordinates are never sent in any payload or exposed by
    any readable table. The riddle is the clue.
 3. Entering a riddle opens a **session** and its first interval. The screen is locked: in-app
-   navigation back to the list or home is blocked. Leaving requires the event passcode, typed by a
+   navigation back to the list or home is blocked. Leaving requires a staff passcode, typed by a
    staff member. That closes the interval and pauses the session.
 4. A floating map button at the bottom of the riddle page **pushes the map over it** as a child
    route. The riddle stays open underneath, the session is unchanged, and the clock keeps running.
@@ -292,7 +292,7 @@ platform allowance. There is no lease scheme and no poll fallback.
 | --- | --- | --- | --- |
 | `ev:{eventId}:public` | all clients | sabotage start/resolve, meltdown phase change, rush start, rotation | on change |
 | `ev:{eventId}:team:{teamId}` | that team's device + its station volunteers | award, energy change, purchase, hint, penalty | on change |
-| `ev:{eventId}:staff` | volunteers + admin | claim redeemed, claim voided, fix confirmed | on change |
+| `ev:{eventId}:staff` | volunteers + admin | claim redeemed, claim voided, fix confirmed, passcode rotated | on change |
 
 Rules:
 
@@ -364,7 +364,7 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, event_passcode_hash` | one row per run or heat |
+| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, event_passcode_hash` | one row per run or heat; the per-staff rotating passcode (1A.12) may replace the static hash with an epoch/secret or current-code row |
 | `game_config` | `event_id, key, value jsonb, version` | every tunable rule |
 | `game_config_history` | `id, event_id, key, value, version, changed_at, changed_by` | every version, for dispute replay |
 | `zones` | `event_id, q, r, label, geom geometry(Polygon,4326), center geography(Point,4326), neighbors int[], ring smallint, blackout_until` | GiST on `geom`; adjacency precomputed |
@@ -412,7 +412,7 @@ erDiagram
 | Table | Purpose |
 | --- | --- |
 | `broadcast_outbox` | coalesced realtime events awaiting flush |
-| `audit_log` | every staff mutation, override, void, phase change |
+| `audit_log` | every staff mutation, override, void, phase change, and passcode pause |
 | `push_tokens` | FCM registration per device |
 | `rate_limits` | per-team and per-device counters |
 
@@ -431,7 +431,9 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_zone_riddles(zone_id)` | team | riddle text only, no coordinates |
 | `rpc_gate_passed(task_id, elapsed_s)` | team | records a cleared gate; required before opening a gated riddle |
 | `rpc_open_riddle(task_id)` | team | opens a new session or resumes a paused one; starts an interval; refuses if another session is already active |
-| `rpc_unlock_riddle(session_id, passcode)` | team device, passcode from staff | verifies the event passcode, voids any live claim, closes the interval, pauses the session, unlocks the screen; rate-limited |
+| `rpc_unlock_riddle(session_id, passcode)` | team device, passcode from staff | resolves the passcode to an active staff row; a volunteer code is rejected outside their station; audited; voids any live claim, closes the interval, pauses the session, unlocks the screen; rate-limited per team and staff |
+| `rpc_staff_passcode()` | active staff | returns the caller's own personal rotating passcode, its expiry, server time, and interval; never exposed to a team |
+| `rpc_staff_me()` | active staff | returns the caller's staff row, role, display name, and station; `not_staff` otherwise |
 | `rpc_complete_task(session_id)` | team device, pressed by staff | voids any live claim, creates a new claim stamped with server time, returns the QR payload; the interval keeps running until redemption |
 | `rpc_cancel_claim(claim_id)` | team | voids the claim so a dismissed QR cannot be redeemed; the interval keeps running |
 | `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the ledger; idempotent |
@@ -447,6 +449,10 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_use_item(item_code, target)` | team | shield / hint effects |
 | `rpc_admin_*` | admin | every call audited |
 | `rpc_admin_positions(updated_since)` | admin | throttled live-map pull |
+| `rpc_admin_rotate_passcode()` | admin | bumps the event epoch, rotating every staff code; audited |
+| `rpc_admin_staff_*` | admin | bulk volunteer/station management, audited |
+| `rpc_admin_stations_*` | admin | station management, audited |
+| `rpc_admin_audit(...)` / standings export | admin | audit and export; names to be confirmed as additive |
 
 ---
 
@@ -612,7 +618,7 @@ Commands carry a device-generated ULID. On failure they stay queued with backoff
 Five rules are enforced by the riddle feature, not by a generic guard:
 
 - **Screen lock.** `go_router` guards plus `PopScope(canPop: false)` keep the team on the page. The
-  back gesture opens the passcode sheet; a staff member types the event passcode to leave. That
+  back gesture opens the passcode sheet; a staff member types their staff passcode to leave. That
   closes the interval and pauses the session. The guard sits on the riddle route only, so the map
   route below it pops normally.
 - **Map is a pushed child route.** The floating button at the bottom pushes the map over the riddle
@@ -720,22 +726,89 @@ requires them is owned by Dev A. The interface is the gate record, not a shared 
 | Volunteer | Flutter Web | no install; works on a phone browser or a laptop; QR scan or typed claim code |
 | Admin | Flutter Web on Pages | large-screen map, bulk staff management, live ops |
 
-**Volunteer flow:** scan the team's finish QR with the browser camera, or type the claim code shown
-under it → the app shows team, task, and elapsed → enter quality and performance points (the screen
-shows the computed total) → confirm → the leaderboard updates. A staff member may also type the
-event passcode on a team's device to let them leave a riddle; this pauses the clock and lets the
-team attempt another riddle while a station is crowded.
+Both surfaces share one web app and one auth gate. The role is seeded in
+`app_metadata.role`; the app loads the active staff row and station through
+`rpc_staff_me` and routes on the staff row's role. Every RPC enforces the role
+again.
 
-Volunteers cannot close a session without a claim. A team whose device cannot produce one does not
-get scored — the volunteer has no override, by design.
+| Capability | Volunteer | Admin |
+| --- | --- | --- |
+| Sign in with email + password | yes | yes |
+| See own rotating staff passcode | yes | yes |
+| Scan or type a claim and score | own station's task | any station |
+| Pause a riddle with own passcode | own station | any station |
+| Create/assign/deactivate volunteers | no | yes |
+| Phase control, live map, imposter, sabotage, meltdown | no | yes |
+| Point corrections, award voids, audit, export | no | yes |
 
-**Staffing model:** each riddle is a station staffed by three volunteers. The admin console
-bulk-creates accounts per station, so account provisioning and station scoping must be a batch
-operation, not one-at-a-time.
+**Volunteer flow:** sign in → the app resolves the role → the volunteer home shows the volunteer's
+own passcode with its expiry and the station's task → scan the team's finish QR with the browser
+camera, or type the claim code shown under it → the app shows team, task, and elapsed → enter
+quality and performance points (the screen shows the computed total) → confirm → the leaderboard
+updates. To pause a riddle, the volunteer types their own passcode on the team's device; the
+volunteer app does not call a pause RPC itself. The code is rejected at another station.
 
-**Admin console:** phase control, live map of team positions, manual imposter grant, sabotage
-injection and cancellation, meltdown force-resolve, point corrections with reasons, station and
-staff management, audit log, final standings export.
+Volunteers cannot score without a claim. A team whose device cannot produce one does not get
+scored — the volunteer has no override, by design. The passcode pauses a riddle and voids a live
+claim; it does not finish or score the task.
+
+**Admin flow:** the admin dashboard is the only full-control surface: phase control, live map of
+team positions, team registration/password reset, volunteer creation/assignment/deactivation,
+imposter grant, sabotage injection/cancellation, meltdown force-resolve, point corrections, award
+voids, own-passcode view/force-rotate, audit log, and final standings export.
+
+**Staffing model:** each station holds one task and is staffed by several volunteers. A volunteer
+belongs to exactly one station (`staff.station_id`); a station can have many volunteers. No
+many-to-many table is needed. The database invariant `staff_volunteer_station_required` rejects a
+volunteer with no station, and `rpc_staff_me` refuses one. The station assignment is the task
+assignment: if a station ever holds several tasks, a volunteer would score all of them unless a
+task-level assignment is added. `rpc_claim_lookup` and `rpc_redeem_claim` already reject a task
+outside the volunteer's station.
+
+**Provisioning:** volunteer accounts are email/password accounts bound to a station. The admin
+creates or bulk-creates them, assigns a station, resets a password, and deactivates a volunteer to
+revoke their code. `create_volunteer` and `reset_volunteer_password` return a one-time password for
+the admin to hand over. This runs through an `admin-staff` Edge Function that verifies the caller's
+admin JWT before using `service_role`, alongside `admin-teams`. Dev B owns it; both developers
+approved the split. A volunteer's login password is static and personal; the rotating passcode is
+short-lived and personal.
+
+### 8.1 Per-volunteer rotating passcode
+
+- Each active staff member has a **personal** code. A volunteer's code is accepted only for a task
+  at the volunteer's station; an admin's code is accepted at any station. Codes are never sent to a
+  team in the snapshot.
+- The server is the only source. Clients cannot derive a code from a bundled secret;
+  `rpc_staff_passcode()` returns the caller's own
+  `{ code, expires_at, server_time, interval_seconds }` to an active staff row. The app renders a
+  server-synced countdown; the device clock is not trusted.
+- `rpc_staff_passcode()` resolves the event from the volunteer's station; for an admin it uses the
+  only non-published/live event. For heats or multiple live events, add an event parameter or
+  `staff.event_id`.
+- `rpc_unlock_riddle(session_id, passcode)` resolves the code to an active staff row, rejects a
+  volunteer code whose station does not match the task, accepts the current window plus a short
+  grace after a rotation, rate-limits per team and per staff member, voids any live claim, closes
+  the interval, pauses the session, and writes `audit_log` (`riddle.paused`) with the staff actor,
+  team, task, and station. The interval is 5 minutes; grace and format are open in `PRD.md` §8.
+- Rotation uses a common time window; each staff code is distinct. A code can be derived from the
+  staff id, the window, and a server secret, or stored per staff with an expiry; either way,
+  `rpc_staff_passcode` and `rpc_unlock_riddle` must agree. Codes must be unique among active staff
+  for the current window; a collision is a bug, not a random pick.
+- `rpc_admin_rotate_passcode()` bumps the event epoch and forces the next window for every staff
+  member. The server broadcasts `passcode.rotated` on the staff topic; clients refetch rather than
+  waiting for a local countdown.
+- Only the owner sees their code. An admin cannot read another volunteer's code; deactivating the
+  volunteer (`staff.active = false`) revokes it immediately.
+- The staff app loads `rpc_staff_me` after sign-in and on restore. A `not_staff` response signs the
+  app out, so a deactivated staff row does not keep the shell open. External sign-outs from the
+  Supabase auth stream also return the app to `/login`.
+- If the staff RPC fails, the app shows "passcode unavailable" rather than a possibly expired code.
+
+**Limits:** per-volunteer attribution and station scoping make a shared code traceable, but a team
+that sees a volunteer's code can still use it until the next rotation; the audit names the
+volunteer. Rotation and rate limiting are the mitigations. A hard control still requires a
+staff-authenticated pause RPC instead of a code typed on the team's device; that is not the chosen
+design. Residual risk is tracked as PI-17.
 
 ---
 
@@ -750,16 +823,18 @@ The anon key is public by design. Therefore:
 - All mutations go through `security definer` RPCs that re-check phase, identity, scope, rate, and
   proximity.
 - `search_path = ''` everywhere; no dynamic SQL from client input.
-- Staff role comes from `app_metadata`, which users cannot edit. Station scope is a join on
-  `staff.station_id`, checked inside the RPC.
+- Staff role comes from `app_metadata`, which users cannot edit; the active staff row is
+  authoritative and the app loads it through `rpc_staff_me`. Station scope is a join on
+  `staff.station_id`, checked inside the RPC; the `staff_volunteer_station_required` check keeps a
+  volunteer's station non-null.
 
 ### 9.2 Identity without email
 
 | Role | Credential | Provisioning |
 | --- | --- | --- |
 | Team | team name + password, admin-created | admin registers the team; one device per team is enforced at distribution |
-| Volunteer | password, bound to one station | admin bulk-creates `vol<n>@taskops.example`, `email_confirm = true`, no mail sent |
-| Admin | password + TOTP seed | created at setup |
+| Volunteer | email + password; personal rotating passcode shown after login | admin creates/assigns `vol<n>@taskops.example`, `email_confirm = true`, no mail sent; station-bound |
+| Admin | email + password; TOTP is not implemented yet | created at setup |
 
 Self-signup, email change, and recovery are disabled. A team password is reset by an admin. Account
 creation and password reset run through an Edge Function that verifies the caller's admin JWT before
@@ -772,10 +847,14 @@ using the `service_role` key.
 - Elapsed is **derived**: the sum of closed intervals plus the open one, recomputed every second
   from the measured clock offset. It is never a stored countdown, so turning the device off,
   killing the app, or changing the system clock does nothing.
-- `rpc_unlock_riddle(session_id, passcode)` verifies the event's hashed passcode, rate-limits
-  attempts, voids any live claim, closes the interval, pauses the session, and unlocks the screen.
-  Staff use it when a station is crowded so the team can leave and attempt another riddle; the
-  paused riddle does not decay while it is paused.
+- `rpc_unlock_riddle(session_id, passcode)` resolves the code to an active staff row, rejects a
+  volunteer code whose station does not match the task, accepts the current window with a short
+  grace after a rotation, rate-limits per team and per staff member, voids any live claim, closes
+  the interval, pauses the session, and unlocks the screen. Staff use it when a station is crowded
+  so the team can leave and attempt another riddle; the paused riddle does not decay while it is
+  paused. The pause is audited against the staff member.
+- `rpc_staff_passcode()` returns the caller's own code and its expiry to an active staff row. The
+  player snapshot never includes it.
 - `rpc_complete_task(session_id)` voids any live claim and creates a new one stamped with
   `created_at = now()`. It returns the QR payload
   `TO5|<claim_id>|<team>|<task>|<elapsed>`. There is no signature: the claim id is the authority,
@@ -804,7 +883,10 @@ using the `service_role` key.
 | Double award | ULID idempotency + `unique(team_id, task_id)` |
 | Lootbox race | primary key on `lootbox_id` |
 | Meltdown collusion | unique team and unique site constraints |
-| Passcode guessing | hashed passcode and rate limiting |
+| Passcode guessing | per-staff rotating code, per-team and per-staff rate limiting, short-lived window |
+| Passcode shoulder-surfing | per-volunteer attribution, station scoping, and short rotation; residual risk accepted as PI-17 |
+| Passcode attribution | the code resolves to the staff row; every pause is audited |
+| Passcode rotation race | accept the current window with a short grace; show a server-synced expiry |
 
 ### 9.5 Backups, tokens, keep-alive
 
@@ -893,7 +975,7 @@ The one way to break $0 is Mapbox usage or a leaked token; see §9.5.
 | --- | --- | --- |
 | **P0** | Repo, CI, auth/join, PostGIS grid, Mapbox + layers, position ingestion, admin skeleton | Two phones track themselves; zone resolve matches the polygon on screen; tiles load with the token |
 | **P1a** | Map complete: zones, self marker, proximity reveal, flags, rotation, riddle text | Entering a zone unlocks the right riddles |
-| **P1b** | Riddle sessions: lock screen, event passcode, interval clock, finish QR, volunteer redemption, decay, ledgers, leaderboard | Clock survives force-close; a dismissed QR is refused; edited time is ignored; retry does not double-award |
+| **P1b** | Riddle sessions: lock screen, staff passcode, interval clock, finish QR, volunteer redemption, decay, ledgers, leaderboard | Clock survives force-close; a dismissed QR is refused; edited time is ignored; retry does not double-award |
 | **P1c** | Sabotage: imposter grant, zone lockout with shield exemption, meltdown with sites and map state, FCM alerts | Two teams clear two sites; a lockout blocks scoring but not a shielded team |
 | **P1 exit** | Playable event: teams, volunteers, admin | A full dry run produces a defensible leaderboard |
 | **P2a** | Lootboxes: spawn, proximity claim, race, already-looted | concurrent claims → one winner |

@@ -59,9 +59,22 @@ The product is three surfaces over one server-authoritative game state:
 - Entering a zone unlocks the riddles of nearby zones. Riddles are presented as **text only**; the
   location they point to is never sent to the device before arrival.
 - Opening a riddle starts a session and a timer. The riddle screen is locked: the team cannot
-  return to the list or home without the event passcode.
-- The passcode is held by staff and pauses the session. Staff use it when a station is crowded, so
+  return to the list or home without a staff passcode.
+- A staff passcode pauses the session. Staff use it when a station is crowded, so
   the team can attempt another riddle and come back.
+- Each active volunteer has a **personal rotating passcode**, shown only to that volunteer in the
+  staff app. An admin has a personal code that can pause any station. Codes rotate every five
+  minutes (grace and format are open in §8).
+- The code identifies the staff member. A volunteer's code only pauses riddles at the volunteer's
+  own station; an admin's code can pause any station. Every accepted pause is audited against the
+  staff member.
+- The rotating passcode is **not** a login password. A volunteer's login is personal and static;
+  the passcode is short-lived.
+- A volunteer types their current code on the team's device. It pauses the session, closes the
+  current interval, and voids a live finish claim; it does not score or close the task.
+- Because a volunteer shows the code to enter it on a team's device, a team that sees it could use
+  it until the next rotation. Per-volunteer attribution, station scoping, rotation, and rate
+  limiting are the mitigations, not a hard guarantee; see §8 and `POTENTIAL_ISSUES.md` PI-17.
 - Any number of riddles may be **paused**; only one may be **active**.
 - Re-entering a paused riddle resumes its clock.
 - The clock is the sum of active intervals recorded on the server. Turning the device off,
@@ -201,7 +214,7 @@ shown to the player are the configured values, never hardcoded.
 | P-22 | Global error / offline | banner with last-updated time, retry | blocking and non-blocking variants |
 | P-23 | AR lootbox scan | camera preview, projected 3D marker, reticle, scan progress | permission denied, no fix, outside radius, success |
 
-**Modal surfaces to design:** event passcode entry, purchase confirmation, gate success, radar
+**Modal surfaces to design:** staff passcode entry, purchase confirmation, gate success, radar
 purchase confirmation, task-complete confirmation, network banner.
 
 Design ownership: Dev A designs every screen above and hands the B-owned screens to Dev B at Gate 0.
@@ -209,27 +222,37 @@ Implementation ownership is tracked in `split.md` §6.
 
 ## 4. Volunteer surface
 
-The volunteer surface is a **web app**. Staff open it on a phone browser or a laptop; there is no
-install.
+The staff surface is a **web app** with two roles. The role is seeded in
+`app_metadata.role`; the app loads the active staff row through `rpc_staff_me` and routes on the
+staff row's role. The server enforces it again on every RPC.
+The volunteer login password and the rotating staff passcode are different credentials; neither
+replaces the other.
 
-- Each riddle is a station staffed by three volunteers. A volunteer sees only their station's
-  tasks and the teams it is allowed to score.
+- A volunteer is allotted to exactly one station/task. A station can have several volunteers; a
+  volunteer belongs to one station and sees only that station's task and the teams it may score.
 - The volunteer scans a team's finish QR with the browser camera where available, or types the
-  claim code shown under the QR. It then sees the team, task, and elapsed time, enters quality and
-  performance points, and confirms.
-- The volunteer may type the event passcode on a team's device to pause a riddle when the station
-  is crowded.
-- Volunteers cannot score without a claim and cannot close a session manually.
+  claim code shown under the QR. The app shows the team, task, and elapsed time; the volunteer
+  enters quality and performance points and confirms. The server computes the total.
+- The volunteer sees their own current rotating passcode and its expiry. They type it on a team's
+  device to pause/back out a riddle at their station. The code does not work at another station.
+- The volunteer app never shows a stale passcode as valid. Without a server response it shows an
+  offline state.
+- Volunteers cannot score without a claim, cannot close a session manually, cannot correct or void
+  an award, and have no access to the admin dashboard.
 
 ## 5. Admin surface
 
+The admin has full control and the only dashboard. An admin may perform every volunteer action at
+any station, plus:
+
 - Start, pause, and end the event; force the rush phase.
 - Register a team from its name and password; reset a team's password.
+- Create stations and bulk-create volunteer accounts (three per riddle); assign each volunteer to
+  exactly one station; reset a login password; deactivate a volunteer to revoke their code.
 - Live map of all team positions.
 - Grant imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
 - Correct points with a reason; void an award.
-- Create stations and bulk-create volunteer accounts (three per riddle).
-- Set and rotate the event passcode.
+- See their own rotating passcode and force a rotation.
 - Review the audit log and export final standings.
 
 ## 6. Numbers the product claims
@@ -256,6 +279,10 @@ install.
 | Masked leaderboard positions | top 3 | spec |
 | Shield purchase limit | 1 per team | spec |
 | Radar reveal | all teams, a few seconds | product |
+| Staff roles | admin (full control), volunteer (station-scoped scoring + passcode) | product |
+| Staff passcode scope | one personal code per active staff member; volunteer code is station-scoped, admin code is not | product |
+| Staff passcode rotation | every 5 minutes | product |
+| Volunteer assignment | one station per volunteer; many volunteers per station | product |
 
 ## 7. Out of scope
 
@@ -293,3 +320,11 @@ Test/demo data is clearly labelled and does not decide these values.
 15. **Rotating blackout zone count and duration.**
 16. **Radar identity** — team names or markers only.
 17. **Finish QR validity** — does an unredeemed claim expire, or stay valid for the rest of the run?
+18. **Staff passcode grace and format** — grace after a rotation (30–60 seconds proposed) and
+    format/length (6 digits proposed). Codes are per staff member and rotate every 5 minutes; an
+    admin can force a rotation.
+
+**Resolved 2026-12-02 (A + B):** per-volunteer codes, station-scoped; an admin code works at any
+station; pauses are audited; one station per volunteer, many volunteers per station; admin creates,
+assigns, and deactivates volunteers; typed claim-code fallback retained. The residual
+shoulder-surfing risk is tracked as `POTENTIAL_ISSUES.md` PI-17.

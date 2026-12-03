@@ -16,6 +16,10 @@ decide the open product values in `PRD.md` §8.
 | Content | 3 stations / 3 tasks, no gates; all tasks pre-revealed to Demo Team |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
+> The demo still uses the static `taskops` passcode. The per-volunteer rotating passcode in
+> `PRD.md` §3.3 / `ARCHITECTURE.md` §8.1 is not implemented yet (1A.12); update this run book when
+> it lands.
+
 The placeholder center is not a campus decision. Arrival coordinates require a server-confirmed
 position report at the station; use a mock location app at the coordinates or physically visit
 them. The riddle flow itself works from anywhere because the tasks are pre-revealed.

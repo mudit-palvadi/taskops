@@ -42,6 +42,8 @@ between the two developers' code.
 | `app_staff/` | **Dev B** |
 | `supabase/` core objects and RPCs (§2.2) | **Dev A** |
 | `supabase/` lootbox, radar and gate objects/RPCs | **Dev B** |
+| `supabase/functions/admin-teams/` | **Dev A** |
+| `supabase/functions/admin-staff/` | **Dev B** |
 | `.github/workflows/player.yml` | **Dev A** |
 | `.github/workflows/staff.yml`, `db.yml` | **Dev B** |
 | `docs/PRD.md`, `docs/Rules.md`, `docs/ARCHITECTURE.md` | shared, edit by agreement |
@@ -71,8 +73,8 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
-| Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
+| Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_staff_me`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
 
@@ -81,6 +83,9 @@ Both developers may read and write the database. To keep that from becoming a me
 - Schema for events, teams, staff, zones, tasks, stations, sessions, intervals, claims, check-ins,
   ledgers, sabotages, meltdowns, economy, positions, outbox, audit.
 - All core RPCs in §2.3, RLS, realtime outbox, `pg_cron` phases/rotations/meltdown ticks, FCM.
+- Per-volunteer rotating staff passcode: server derivation/rotation, station scoping, pause audit,
+  grace window, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, and the `rpc_unlock_riddle`
+  verification change. Dev B only displays the caller's own code and enters it on a team's device.
 - Participant shell: bootstrap, join, permissions, home/riddle list, riddle session, arrival, finish
   QR, hints, shop, leaderboard, imposter flow, event end, settings.
 - Participant UI designs for every screen in §6.
@@ -94,9 +99,11 @@ Both developers may read and write the database. To keep that from becoming a me
 - Radar: scan RPC, table, full-map reveal overlay, expiry.
 - Gates: engine, three mini-games, gate route used by riddles and lootboxes; calls A's
   `rpc_gate_passed` to record a cleared gate.
-- Volunteer app (web): QR scan or typed claim code, claim lookup, point entry, passcode entry.
-- Admin console: phase control, live map, imposter grant, sabotage injection, corrections, staff
-  and station bulk management, audit, export.
+- Volunteer app (web): QR scan or typed claim code, claim lookup, point entry, own passcode display.
+- Volunteer app shows the caller's own rotating passcode with a server-synced expiry; the code is
+  station-scoped.
+- Admin console: phase control, live map, imposter grant, sabotage injection, corrections, volunteer
+  create/assign/deactivate, passcode view/force-rotate, audit, export.
 
 **Mini-games unlock two things:** randomly locked riddles (before the riddle session starts) and
 lootbox opening. Dev B owns the puzzle; Dev A's riddle session only requires that the gate record
@@ -112,7 +119,8 @@ consumes the same snapshot.
 - PostgREST RPC only, via `supabase_flutter`.
 - Player: `rpc_team_login_name(name)` → `signInWithPassword(email, password)` → `rpc_team_me`.
   No email, no anonymous session.
-- Staff: email + password; role from `app_metadata.role`.
+- Staff: email + password; role seeded in `app_metadata.role`; `rpc_staff_me` returns the active
+  staff row's role, which is authoritative.
 
 ### 4.2 Envelope and errors
 
@@ -348,7 +356,7 @@ Every message is an invalidation, not state:
 
 Types: `sabotage.started`, `sabotage.resolved`, `meltdown.started`, `meltdown.resolved`,
 `meltdown.failed`, `blackout.changed`, `rush.started`, `phase.changed`, `award.redeemed`,
-`energy.changed`, `session.paused`.
+`energy.changed`, `session.paused`, `passcode.rotated`.
 
 Clients call `rpc_event_snapshot(last_seq)` on any message.
 
@@ -408,6 +416,45 @@ Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_foun
 `checkin_not_found`, `points_below_zero`, and `invalid_limit`. Phase corrections/voids are audited
 and broadcast on the team topic; phase changes publish to the public and every team topic.
 
+### 4.9 Staff passcode (additive)
+
+`rpc_staff_passcode()` — active staff only. Returns the caller's **own personal** rotating
+passcode. The code never appears in `rpc_event_snapshot`, and an admin cannot read another
+volunteer's code.
+
+```json
+{ "code": "...", "expires_at": "...", "server_time": "...", "interval_seconds": 300 }
+```
+
+`interval_seconds` is 300 (5 minutes). Code length/format and the post-rotation grace are open in
+`PRD.md` §8.
+
+`rpc_unlock_riddle(p_session_id, p_passcode)` resolves the code to an active staff row. A
+volunteer code is rejected outside that volunteer's station; an admin code works at any station.
+The pause is audited. Grace and format are open in `PRD.md` §8.
+
+### 4.10 Staff provisioning
+
+Volunteer accounts are admin-created. `admin-staff` is an Edge Function that verifies the admin JWT
+before using `service_role`; `admin-teams` covers teams only. Owner: **Dev B** (approved by A + B).
+Actions: `create_volunteer` (returns a one-time password), `reset_volunteer_password` (returns a
+new one), `bulk_create_volunteers`, `assign_station`, `deactivate_volunteer`. A volunteer belongs to
+one station; a station can have several volunteers.
+
+### 4.11 Staff profile (additive)
+
+`rpc_staff_me()` — authenticated staff. Returns the caller's active staff row and station; the
+staff and station tables stay RLS-denied.
+
+```json
+{ "staff_id": "...", "role": "volunteer", "display_name": "...",
+  "station_id": "...", "station_name": "..." }
+```
+
+Errors: `not_authenticated`, `not_staff` (inactive, team, or unassigned volunteer). An admin has
+`station_id` and `station_name` null. The staff app calls this after auth and on restore; a
+deactivated or unassigned staff row signs the app out.
+
 ## 5. Map interface
 
 The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
@@ -456,7 +503,7 @@ P-14, P-18, P-19, P-23) to Dev B at Gate 0. Implementation owner is the last col
 | P-22 | Global error / offline | banner, retry, stale badge | A |
 | P-23 | AR lootbox scan | camera fallback for a lootbox | B |
 
-**Modals and sheets** that also need designs: event passcode entry, purchase confirmation, gate
+**Modals and sheets** that also need designs: staff passcode entry, purchase confirmation, gate
 result, radar purchase confirmation, task-complete confirmation, network banner.
 
 ## 7. Contract change policy
@@ -513,7 +560,10 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | --- | --- | --- |
 | 2026-12-01 | Contract v1 frozen | A + B |
 | 2026-12-01 | Feature split adopted; DB shared; gates added; contract v2 frozen | A + B |
+| 2026-12-02 | Staff decisions approved: per-volunteer rotating passcode, station-scoped volunteer code, admin code any station, pause audit, one station per volunteer, many volunteers per station, admin creates/assigns/deactivates, typed claim fallback; `rpc_staff_passcode` + `rpc_admin_rotate_passcode` added to A; `admin-staff` to B | A + B |
 | 2026-12-02 | Snapshot team/session field names aligned; map layers and `LocationService` typed; admin mutating payloads documented; run length 3–4 h | A |
+| 2026-12-03 | `rpc_staff_me` added to B for the auth gate: active staff row, role, display name, and station; `not_staff` for inactive or team accounts | A + B |
+| 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
 
 ## 11. When to delete this file
 

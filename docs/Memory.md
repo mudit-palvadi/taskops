@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-03** — Staff auth closes the profile and station-scope gaps: `rpc_staff_me` returns the
+active staff row and station, sign-in/restore reject inactive, team, or unassigned accounts, and the
+app signs out on an external Supabase sign-out. The `staff_volunteer_station_required` invariant
+keeps a volunteer's station non-null. 38 staff tests pass; the merged DB suite covers 90 assertions
+in 11 files.
 **2026-12-03** — Gate pass RPC: `rpc_gate_passed(task_id, elapsed_s)` records the server-side
 unlock idempotently; the existing `rpc_open_riddle` guard now has its writer. 76 database
 assertions pass; Flutter is unchanged at 88 tests.
@@ -18,6 +23,16 @@ assertions pass; Flutter is unchanged at 88 tests.
 feed without its own GPS; `GameSnapshot` now exposes `zones[].geom`, `blackouts`, `meltdown`,
 `lootboxes`, `shop`, and `TeamHeader.shieldUntil`; the handoff and remaining blockers are in
 `docs/B_HANDOFF.md`. 88 Flutter tests pass.
+**2026-12-02** — Staff model approved by A + B: admin full-control dashboard; volunteer
+station-scoped claim scoring plus a personal rotating passcode (station-scoped; an admin code works
+anywhere; pauses are audited). Codes rotate every 5 minutes; grace/format remain open. One station
+per volunteer, many volunteers per station; the admin creates, assigns, and deactivates volunteers;
+typed claim-code fallback retained. Implementation is blocked on 1A.12.
+**2026-12-02** — Staff web auth: email/password sign-in, role from the active staff row loaded
+through `rpc_staff_me`, session restore, sign-out, and a GoRouter auth gate with separate
+`/volunteer` and `/admin` surfaces and role guards. Non-staff sessions are cleared and auth errors
+distinguish bad credentials from network failure. 28 staff tests pass; `staff.yml` runs format,
+analyze, tests, and both web builds on Flutter 3.47.8.
 **2026-12-02** — Scheduled event phases: `advance_event_phases` plus the `taskops-advance-phases`
 pg_cron job (every minute) advances lobby → live → rush → frozen from the event times; each change
 is audited and broadcast. Published stays admin-only; paused is left alone. The demo has no end
@@ -133,15 +148,27 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   position interval is confirmed); it starts after permission. Android foreground permissions are
   declared. A reveal or arrival reloads the snapshot.
 - `app_staff` is **web only** (volunteer and admin entrypoints); its Android platform was removed.
+  It signs staff in with email/password, loads the role and station from the active staff row via
+  `rpc_staff_me` (seeded in `app_metadata.role`), rejects inactive, team, or unassigned accounts,
+  restores a session, signs out, and routes by role to `/volunteer` or `/admin` with role guards.
+  It also signs out on
+  an external Supabase sign-out. The volunteer shell shows its station and passcode/scan
+  placeholders; the admin shell lists the full-control sections. The passcode and claim/score
+  actions still wait on 1A.12 and the volunteer claim flow.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
   Play internal track; setup is in `docs/RELEASE.md`.
+- `.github/workflows/staff.yml` checks the staff app on the same pinned Flutter version: format,
+  analyze, test, and both web entrypoints.
+- `.github/workflows/db.yml` starts the local Supabase stack and runs `supabase test db` for every
+  migration or database-test change.
 - The app version is **0.0.1-alpha+1**; Android target SDK is 36. The adaptive launcher icon and
   the 512 × 512 Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 31 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
 - Twenty migrations are applied remotely, latest `20261202183600_gate_passed`.
-  The previous one is `20261202183213_admin_reads`.
-  The previous two are `20261202140405_zone_grid` and `20261202100802_admin_void`.
+- The staff migrations `20261203090000_a_staff_station_required` and
+  `20261203091000_b_staff_profile` are local-only; apply them to the remote before deploying the
+  staff app.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -154,7 +181,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   campus/grid and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
-  `rpc_claim_lookup`, `rpc_redeem_claim`, and `rpc_gate_passed` are live.
+  `rpc_claim_lookup`, `rpc_redeem_claim`, `rpc_gate_passed`, and `rpc_staff_me` are live.
 - `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`, and
   `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
   append to `broadcast_outbox`; phase changes publish to the public and every team topic.
@@ -166,16 +193,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
   (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), `008_phases.sql` covers
   the scheduled phases (6 assertions), `009_admin_reads.sql` covers the admin reads
-  (6 assertions), and `010_gate.sql` covers the gate pass (4 assertions). The snapshot still hides
-  task coordinates until arrival.
+  (6 assertions), `010_gate.sql` covers the gate pass (4 assertions), and `011_staff.sql` covers
+  the staff profile and station invariant (14 assertions). The snapshot still hides task
+  coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 20 migrations and `supabase test db`
-  passes 76 assertions across `001`–`010`.
+- Docker is running. The local stack is migrated through all 22 migrations and `supabase test db`
+  passes 90 assertions in 11 files.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
-  blocked (Mapbox package/token, seven designs, A RPCs, product values).
+  blocked (Mapbox package/token, seven designs, A RPCs, product values). Dev B's staff
+  auth/profile/routes are in place; the volunteer claim flow and admin dashboard are next.
 - **GitHub Actions is in a major outage (2026-12-02/03).** PRs #19–#25 merged on local verification;
   the player workflow now supports `workflow_dispatch`. When Actions recovers, run
   `gh workflow run player.yml --ref main` to verify the accumulated main.
@@ -210,20 +239,25 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   designs. Agree whether A hands them over or B designs and A approves.
 - **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
   meltdown split/scope/sites, and item costs (`PRD.md` §8).
-- **A RPCs:** `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and
-  meltdown. `rpc_gate_passed` is done.
+- **A RPCs:** `rpc_staff_passcode`/`rpc_admin_rotate_passcode` (1A.12), `rpc_purchase`/
+  `rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and meltdown. `rpc_gate_passed`
+  and the admin read RPCs are done.
 - **Real event content:** campus/grid size, station locations, and the 12–15 riddles; the demo
   placeholders are live.
-- **B CI/deploy:** `staff.yml`/`db.yml` and the staff web deploy are missing.
+- **Staff migrations:** `20261203090000_a_staff_station_required` and
+  `20261203091000_b_staff_profile` are local-only; apply them to the remote before deploying.
+- **B follow-ups:** the volunteer claim flow, admin dashboard, `admin-staff`, and the staff web
+  deploy are not implemented. `staff.yml` and `db.yml` are in place.
 - **GitHub Actions** is still recovering; recent merges were locally verified.
 
 ## Next step
 
-- B: start the volunteer web/admin shell and push a `b/*` branch; rebase on `main`.
-- A: add the Mapbox package/define when B provides the token; review B's branch; implement the
-  remaining A RPCs after the §8 values are fixed.
-- A+B: hand over the seven B screen designs and sign Gate 0.
-- When Actions recovers: `gh workflow run player.yml --ref main`. After Codemagic is configured,
+- B: build the volunteer claim flow and admin dashboard; add the map once the Mapbox package/token
+  and shared position feed are cleared; show the staff passcode after 1A.12.
+- A: implement 1A.12 and the remaining A RPCs; review the B-authored station invariant; add the
+  Mapbox package/define when B provides the token.
+- A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
+- When Actions recovers: run the player/staff/db workflows on `main`; after Codemagic is configured,
   tag `v0.0.2-alpha`.
 
 ## Decisions locked (do not reopen without a product change)
@@ -241,7 +275,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Map: Mapbox (`mapbox_maps_flutter`), public token injected at build time.
 - Scoring is server-computed; clients never write game state; points and energy are ledgers.
 - Riddle clock is the sum of server-stamped intervals; device off cannot stop it.
-- The event passcode is staff-held and pauses a riddle; teams cannot pause themselves.
+- The staff passcode is personal to each volunteer, station-scoped, and audited; an admin code works
+  at any station. Codes rotate every five minutes; grace and format are open.
+  A visible personal code is traceable but still shareable, so teams can pause themselves if they
+  see it; rotation and rate limiting are mitigations, not a hard guarantee.
+- One station per volunteer; a station can have several volunteers. The admin creates, assigns, and
+  deactivates volunteers through `admin-staff`; the typed claim-code fallback is retained.
 - One riddle may be active per team; any number may be paused.
 - A dismissed finish QR voids its claim; the volunteer cannot score without a QR.
 - Anti-spoofing and anti-camping mechanics are not modelled.

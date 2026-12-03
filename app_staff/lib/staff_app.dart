@@ -1,40 +1,182 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'features/home/staff_home_screen.dart';
+import 'core/supabase_bootstrap.dart';
+import 'domain/staff_identity.dart';
+import 'features/auth/staff_auth_cubit.dart';
+import 'features/auth/staff_auth_repository.dart';
+import 'features/auth/staff_login_screen.dart';
+import 'features/home/admin_home_screen.dart';
+import 'features/home/volunteer_home_screen.dart';
 import 'ui/theme.dart';
 
-enum StaffRole { volunteer, admin }
-
-/// Hosts both staff surfaces. The entrypoint picks the role.
+/// Hosts both staff surfaces. The role comes from the active staff row loaded
+/// after auth, so the volunteer and admin entrypoints share one gate.
 class StaffApp extends StatefulWidget {
-  const StaffApp({super.key, required this.role});
+  const StaffApp({super.key, this.authRepository});
 
-  final StaffRole role;
+  /// Injected by tests. Production uses the Supabase implementation.
+  final StaffAuthRepository? authRepository;
 
   @override
   State<StaffApp> createState() => _StaffAppState();
 }
 
 class _StaffAppState extends State<StaffApp> {
-  late final GoRouter _router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => StaffHomeScreen(role: widget.role),
-      ),
-    ],
-  );
+  StaffAuthCubit? _auth;
+  _AuthRefresh? _refresh;
+  GoRouter? _router;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.authRepository == null && !isSupabaseConfigured) return;
+
+    final auth = StaffAuthCubit(
+      widget.authRepository ?? SupabaseStaffAuthRepository(),
+    );
+    _auth = auth;
+    _refresh = _AuthRefresh(auth);
+    _router = GoRouter(
+      initialLocation: '/',
+      refreshListenable: _refresh,
+      redirect: (context, state) =>
+          _redirect(auth.state, state.matchedLocation),
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const _Splash()),
+        GoRoute(path: '/splash', builder: (context, state) => const _Splash()),
+        GoRoute(
+          path: '/login',
+          builder: (context, state) => const StaffLoginScreen(),
+        ),
+        GoRoute(
+          path: '/admin',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminHomeScreen(
+              displayName: current.identity.displayName,
+              onSignOut: () => auth.signOut(),
+            );
+          },
+        ),
+        GoRoute(
+          path: '/volunteer',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.volunteer) {
+              return const _Splash();
+            }
+            return VolunteerHomeScreen(
+              displayName: current.identity.displayName,
+              stationName: current.identity.stationName,
+              onSignOut: () => auth.signOut(),
+            );
+          },
+        ),
+      ],
+    );
+    unawaited(auth.restore());
+  }
+
+  String? _redirect(StaffAuthState auth, String location) {
+    final atLogin = location == '/login';
+    final atSplash = location == '/splash';
+    final atRoot = location == '/';
+
+    if (auth is StaffRestoring) return atSplash ? null : '/splash';
+    if (auth is StaffSignedIn) {
+      final home = auth.identity.role == StaffRole.admin
+          ? '/admin'
+          : '/volunteer';
+      if (atLogin || atSplash || atRoot) return home;
+
+      // Keep each role on its own surface. Server RPCs enforce the same rule;
+      // this only prevents a staff member from landing on the wrong shell.
+      if (home == '/volunteer' && location == '/admin') return '/volunteer';
+      if (home == '/admin' && location == '/volunteer') return '/admin';
+      return null;
+    }
+    return atLogin ? null : '/login';
+  }
+
+  @override
+  void dispose() {
+    _router?.dispose();
+    _refresh?.dispose();
+    _auth?.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isAdmin = widget.role == StaffRole.admin;
+    final auth = _auth;
+    if (auth == null) return const MissingConfigApp();
 
-    return MaterialApp.router(
-      title: isAdmin ? 'Task Ops 5 — Admin' : 'Task Ops 5 — Volunteer',
+    return BlocProvider.value(
+      value: auth,
+      child: MaterialApp.router(
+        title: 'Task Ops 5 — Staff',
+        debugShowCheckedModeBanner: false,
+        theme: buildStaffTheme(),
+        routerConfig: _router!,
+      ),
+    );
+  }
+}
+
+class _AuthRefresh extends ChangeNotifier {
+  _AuthRefresh(StaffAuthCubit cubit) {
+    _subscription = cubit.stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<StaffAuthState> _subscription;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
+}
+
+class MissingConfigApp extends StatelessWidget {
+  const MissingConfigApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Task Ops 5 — Staff',
       debugShowCheckedModeBanner: false,
       theme: buildStaffTheme(),
-      routerConfig: _router,
+      home: const Scaffold(
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Supabase is not configured.\n\n'
+              'Build with --dart-define=SUPABASE_URL=... and '
+              '--dart-define=SUPABASE_ANON_KEY=...',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
