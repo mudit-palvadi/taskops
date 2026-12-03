@@ -420,18 +420,39 @@ and broadcast on the team topic; phase changes publish to the public and every t
 
 `rpc_staff_passcode()` — active staff only. Returns the caller's **own personal** rotating
 passcode. The code never appears in `rpc_event_snapshot`, and an admin cannot read another
-volunteer's code.
+volunteer's code. Codes live in the RLS-denied `staff_passcodes` table, scoped to the event; the
+5-minute window and the event epoch are server-owned.
 
 ```json
 { "code": "...", "expires_at": "...", "server_time": "...", "interval_seconds": 300 }
 ```
 
-`interval_seconds` is 300 (5 minutes). Code length/format and the post-rotation grace are open in
-`PRD.md` §8.
+`interval_seconds` is 300 (5 minutes). The code length/format, post-rotation grace, and attempt
+limit are open in `PRD.md` §8. The demo seed sets `staff_passcode_interval_s` = 300,
+`staff_passcode_digits` = 6, `staff_passcode_grace_s` = 30, and
+`staff_passcode_attempts_per_minute` = 10 as test placeholders; an event without all four keys
+fails with `passcode_not_configured`.
+
+`rpc_admin_rotate_passcode()` — admin only. Bumps `events.staff_passcode_epoch`, regenerates every
+code, audits `admin.rotate_passcode`, and broadcasts `passcode.rotated` on the staff topic.
+
+```json
+{ "event_id": "...", "rotated_at": "...", "epoch": 1, "interval_seconds": 300 }
+```
 
 `rpc_unlock_riddle(p_session_id, p_passcode)` resolves the code to an active staff row. A
 volunteer code is rejected outside that volunteer's station; an admin code works at any station.
-The pause is audited. Grace and format are open in `PRD.md` §8.
+The pause is audited as `riddle.paused` with the staff actor, team, task, and station, and is
+broadcast on the team and staff topics. Passcode failures return an error object instead of
+raising so the rate-limit counter commits:
+
+```json
+{ "error": "invalid_passcode" | "station_mismatch" | "rate_limited" }
+```
+
+`not_authenticated`, `session_not_active`, and `passcode_not_configured` still raise. The player
+repository maps the `error` object to the same user-facing messages. The pg_cron job
+`taskops-rotate-passcodes` runs every minute for live/rush events and broadcasts the new window.
 
 ### 4.10 Staff provisioning
 
@@ -564,6 +585,7 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-02 | Snapshot team/session field names aligned; map layers and `LocationService` typed; admin mutating payloads documented; run length 3–4 h | A |
 | 2026-12-03 | `rpc_staff_me` added to B for the auth gate: active staff row, role, display name, and station; `not_staff` for inactive or team accounts | A + B |
 | 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
+| 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
 
 ## 11. When to delete this file
 

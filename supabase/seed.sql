@@ -21,16 +21,22 @@ begin
   );
 
   insert into public.events (
-    name, phase, starts_at, ends_at, timezone, event_passcode_hash
+    name, phase, starts_at, ends_at, timezone
   ) values (
     'Campus Demo (placeholders)',
     'live',
     now(),
     null,
-    'Asia/Kolkata',
-    extensions.crypt('taskops', extensions.gen_salt('bf'))
+    'Asia/Kolkata'
   )
   returning id into v_event;
+
+  insert into public.game_config (event_id, key, value)
+  values
+    (v_event, 'staff_passcode_interval_s', '300'::jsonb),
+    (v_event, 'staff_passcode_digits', '6'::jsonb),
+    (v_event, 'staff_passcode_grace_s', '30'::jsonb),
+    (v_event, 'staff_passcode_attempts_per_minute', '10'::jsonb);
 
   perform public.generate_zone_grid(
     v_event, 12.9716, 77.5946, 120, 3
@@ -189,6 +195,6 @@ begin
     'Demo Volunteer'
   );
 
-  raise notice 'Demo event %, team %, passcode taskops', v_event, v_team;
+  raise notice 'Demo event %, team %, rotating staff passcode enabled', v_event, v_team;
 end;
 $$;

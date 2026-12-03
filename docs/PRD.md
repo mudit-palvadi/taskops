@@ -323,6 +323,8 @@ Test/demo data is clearly labelled and does not decide these values.
 18. **Staff passcode grace and format** — grace after a rotation (30–60 seconds proposed) and
     format/length (6 digits proposed). Codes are per staff member and rotate every 5 minutes; an
     admin can force a rotation.
+19. **Staff passcode rate limit** — attempts per minute per team and per staff member. *The demo
+    seed uses 10 as a placeholder.*
 
 **Resolved 2026-12-02 (A + B):** per-volunteer codes, station-scoped; an admin code works at any
 station; pauses are audited; one station per volunteer, many volunteers per station; admin creates,

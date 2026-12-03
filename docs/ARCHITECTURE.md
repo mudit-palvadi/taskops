@@ -364,7 +364,8 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, event_passcode_hash` | one row per run or heat; the per-staff rotating passcode (1A.12) may replace the static hash with an epoch/secret or current-code row |
+| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, staff_passcode_epoch` | one row per run or heat; the static `event_passcode_hash` is no longer used; `staff_passcodes` owns the rotating codes |
+| `staff_passcodes` | `staff_id, event_id, code, window_start, expires_at, epoch` | RLS-denied; current and previous windows kept for grace; codes unique per event |
 | `game_config` | `event_id, key, value jsonb, version` | every tunable rule |
 | `game_config_history` | `id, event_id, key, value, version, changed_at, changed_by` | every version, for dispute replay |
 | `zones` | `event_id, q, r, label, geom geometry(Polygon,4326), center geography(Point,4326), neighbors int[], ring smallint, blackout_until` | GiST on `geom`; adjacency precomputed |
@@ -778,25 +779,35 @@ short-lived and personal.
 - Each active staff member has a **personal** code. A volunteer's code is accepted only for a task
   at the volunteer's station; an admin's code is accepted at any station. Codes are never sent to a
   team in the snapshot.
-- The server is the only source. Clients cannot derive a code from a bundled secret;
+- The server is the only source. Codes live in the RLS-denied `staff_passcodes` table, keyed by
+  staff and window; `events.staff_passcode_epoch` invalidates every code on an admin force-rotate.
   `rpc_staff_passcode()` returns the caller's own
   `{ code, expires_at, server_time, interval_seconds }` to an active staff row. The app renders a
   server-synced countdown; the device clock is not trusted.
+- The event config keys are `staff_passcode_interval_s` (300), `staff_passcode_digits`,
+  `staff_passcode_grace_s`, and `staff_passcode_attempts_per_minute`; an event missing any key fails
+  with `passcode_not_configured`. The demo seed sets 300/6/30/10 as placeholders.
 - `rpc_staff_passcode()` resolves the event from the volunteer's station; for an admin it uses the
-  only non-published/live event. For heats or multiple live events, add an event parameter or
+  latest lobby/live/rush/paused event. For heats or multiple live events, add an event parameter or
   `staff.event_id`.
 - `rpc_unlock_riddle(session_id, passcode)` resolves the code to an active staff row, rejects a
   volunteer code whose station does not match the task, accepts the current window plus a short
   grace after a rotation, rate-limits per team and per staff member, voids any live claim, closes
   the interval, pauses the session, and writes `audit_log` (`riddle.paused`) with the staff actor,
-  team, task, and station. The interval is 5 minutes; grace and format are open in `PRD.md` §8.
-- Rotation uses a common time window; each staff code is distinct. A code can be derived from the
-  staff id, the window, and a server secret, or stored per staff with an expiry; either way,
-  `rpc_staff_passcode` and `rpc_unlock_riddle` must agree. Codes must be unique among active staff
-  for the current window; a collision is a bug, not a random pick.
+  team, task, and station. Passcode failures return
+  `{error: "invalid_passcode" | "station_mismatch" | "rate_limited"}` instead of raising so the
+  attempt counter commits; `not_authenticated`, `session_not_active`, and `passcode_not_configured`
+  still raise. The interval is 5 minutes; grace, format, and the attempt limit are open in
+  `PRD.md` §8.
+- Rotation uses a common time window; each staff code is distinct. Codes are stored per staff in
+  `staff_passcodes` with the window and expiry; `rpc_staff_passcode` and `rpc_unlock_riddle` read
+  the same row. The generator retries until the code is unique among active staff for the event; a
+  collision is a bug, not a random pick. The `taskops-rotate-passcodes` pg_cron job runs every
+  minute for live/rush events and broadcasts the new window.
 - `rpc_admin_rotate_passcode()` bumps the event epoch and forces the next window for every staff
-  member. The server broadcasts `passcode.rotated` on the staff topic; clients refetch rather than
-  waiting for a local countdown.
+  member. It returns `{event_id, rotated_at, epoch, interval_seconds}`, audits
+  `admin.rotate_passcode`, and broadcasts `passcode.rotated` on the staff topic; clients refetch
+  rather than waiting for a local countdown.
 - Only the owner sees their code. An admin cannot read another volunteer's code; deactivating the
   volunteer (`staff.active = false`) revokes it immediately.
 - The staff app loads `rpc_staff_me` after sign-in and on restore. A `not_staff` response signs the
