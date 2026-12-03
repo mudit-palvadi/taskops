@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-03** — 1A.7 shop/energy: the `items` catalog, `rpc_purchase`, `rpc_use_item` with
+idempotent item uses, task energy award/void reversal, snapshot `purchase_limit`, admin check-in
+energy, and the shop/hint UI. 154 DB assertions in 13 files; 107 Flutter tests. Item costs, task
+energy, and shield duration are demo placeholders.
 **2026-12-03** — Released player `v0.0.2-alpha`: applied `20261203120000_a_staff_passcode` and the
 demo `staff_passcode_*` config to the remote (23 migrations), then pushed the tag. Codemagic builds
 and uploads the signed AAB to the internal track.
@@ -188,6 +192,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
+- The 1A.7 migration `20261203140000_a_shop` is local-only; apply it with the shop app release. The
+  remote is at 23.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -207,6 +213,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `staff_passcodes` table is RLS-denied; `events.staff_passcode_epoch` invalidates codes on force
   rotate. The demo seed sets the four `staff_passcode_*` game_config keys (300/6/30/10) as test
   placeholders.
+- `rpc_purchase` and `rpc_use_item` are live; `items` has shield/radar/hint and `item_uses` is the
+  idempotent consumption log. The demo seed sets shield 40, radar 30, hint 20, task energy 50, and
+  100 starting energy as test placeholders. `rpc_redeem_claim` awards the task energy and
+  `rpc_admin_void_award` reverses it.
 - `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`, and
   `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
   append to `broadcast_outbox`; phase changes publish to the public and every team topic.
@@ -214,18 +224,19 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, and
   `rpc_admin_audit` are live for the admin console. They are admin-guarded read-only calls and are
   not audited (they are polls).
-- Sessions and claims are covered by `003_sessions.sql` (25 assertions); `004_time.sql` covers the
+- Sessions and claims are covered by `003_sessions.sql` (29 assertions); `004_time.sql` covers the
   clock, `005_realtime.sql` covers the outbox trigger, `006_admin.sql` covers the admin RPCs
-  (12 assertions), `007_grid.sql` covers the hex grid (3 assertions), `008_phases.sql` covers
+  (14 assertions), `007_grid.sql` covers the hex grid (3 assertions), `008_phases.sql` covers
   the scheduled phases (6 assertions), `009_admin_reads.sql` covers the admin reads
   (6 assertions), `010_gate.sql` covers the gate pass (4 assertions), `011_staff.sql` covers
-  the staff profile and station invariant (14 assertions), and `012_staff_passcode.sql` covers
-  the rotating code, station scope, grace, rate limit, and force rotation (26 assertions). The
-  snapshot still hides task coordinates until arrival.
+  the staff profile and station invariant (14 assertions), `012_staff_passcode.sql` covers the
+  rotating code, station scope, grace, rate limit, and force rotation (26 assertions), and
+  `013_shop.sql` covers purchases, limits, idempotent uses, hints, and the energy award (31
+  assertions). The snapshot still hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 23 migrations and `supabase test db`
-  passes 117 assertions in 12 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+- Docker is running. The local stack is migrated through all 24 migrations and `supabase test db`
+  passes 154 assertions in 13 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
   cannot parse `[local_smtp]`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
@@ -265,9 +276,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - **B screen designs:** P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over
   designs. Agree whether A hands them over or B designs and A approves.
 - **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
-  meltdown split/scope/sites, and item costs (`PRD.md` §8).
-- **A RPCs:** `rpc_purchase`/`rpc_use_item`, `rpc_use_imposter`/`rpc_admin_inject_sabotage`, and
-  meltdown. `rpc_gate_passed`, the admin read RPCs, and the staff passcode RPCs are done.
+  meltdown split/scope/sites, item costs, task energy, and shield duration (`PRD.md` §8).
+- **A RPCs:** `rpc_use_imposter`/`rpc_admin_inject_sabotage` and meltdown. The shop, gate, admin
+  read, and staff passcode RPCs are done.
 - **Real event content:** campus/grid size, station locations, and the 12–15 riddles; the demo
   placeholders are live.
 - **Staff migrations:** `20261203090000_a_staff_station_required` and
@@ -278,10 +289,11 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Next step
 
-- B: build the volunteer claim flow and admin dashboard; show the rotating passcode from
-  `rpc_staff_passcode`; add the map once the Mapbox package/token and shared position feed are
-  cleared.
-- A: implement the remaining A RPCs; add the Mapbox package/define when B provides the token.
+- B: build the volunteer claim flow and admin dashboard; show the rotating passcode; use
+  `rpc_use_item('radar', null, key)` before the radar reveal; add the map once the Mapbox
+  package/token and shared position feed are cleared.
+- A: start 1A.8 imposter/sabotage, then 1A.9 meltdown; add the Mapbox package/define when B
+  provides the token.
 - A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
 - `v0.0.2-alpha` is tagged; watch the Codemagic build and verify the internal-track upload.
 

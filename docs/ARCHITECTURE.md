@@ -387,7 +387,7 @@ erDiagram
 | `riddle_sessions` | `id, event_id, team_id, task_id, state, entered_at, finished_at` | `state ∈ active, paused, finished, abandoned`; one **active** session per team, any number paused |
 | `riddle_intervals` | `id, session_id, started_at, ended_at, closed_by` | elapsed is the sum of these; `closed_by ∈ passcode, finish` |
 | `finish_claims` | `id, code unique, session_id, team_id, task_id, created_at, voided_at, redeemed_at, redeemed_by` | at most one live claim per session |
-| `checkins` | `id, event_id, team_id, task_id, station_id, session_id, elapsed_seconds, quality, volunteer_points, base_awarded, time_mult, rush_mult, created_at` | `unique(team_id, task_id)` |
+| `checkins` | `id, event_id, team_id, task_id, station_id, session_id, elapsed_seconds, quality, volunteer_points, base_awarded, time_mult, rush_mult, energy_awarded, created_at` | `unique(team_id, task_id)` |
 | `score_ledger` | `id, team_id, delta, reason, ref_table, ref_id, created_at` | append-only truth |
 | `energy_ledger` | `id, team_id, delta, reason, ref_id, created_at` | append-only truth |
 
@@ -404,7 +404,8 @@ erDiagram
 | `meltdown_fixes` | `meltdown_id, team_id, site_id, confirmed_at` | `unique(meltdown_id, team_id)` and `unique(meltdown_id, site_id)` |
 | `items` | `code, name, cost, purchase_limit, config jsonb` | catalog |
 | `team_items` | `team_id, item_code, qty, used_at` | |
-| `shop_purchases` | `id, team_id, item_code, cost, idempotency_key unique` | replay-safe |
+| `shop_purchases` | `id, team_id, item_code, cost, idempotency_key unique, payload jsonb` | replay-safe; the payload is the idempotent response |
+| `item_uses` | `id, team_id, item_code, idempotency_key unique, payload jsonb, created_at` | replay-safe item consumption |
 | `radar_scans` | `id, team_id, result jsonb, active, expires_at, created_at` | one active per team |
 | `positions` | `team_id PK, lat, lng, accuracy_m, heading_deg, speed_mps, zone_q, zone_r, source, updated_at, seq` | latest only |
 
@@ -437,17 +438,17 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_staff_me()` | active staff | returns the caller's staff row, role, display name, and station; `not_staff` otherwise |
 | `rpc_complete_task(session_id)` | team device, pressed by staff | voids any live claim, creates a new claim stamped with server time, returns the QR payload; the interval keeps running until redemption |
 | `rpc_cancel_claim(claim_id)` | team | voids the claim so a dismissed QR cannot be redeemed; the interval keeps running |
-| `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the ledger; idempotent |
+| `rpc_redeem_claim(claim_id, quality, volunteer_points)` | volunteer | rejects a voided claim, computes elapsed up to `claim.created_at`, closes the interval, writes the score and task-energy ledgers, returns `energy_awarded`/`energy`; idempotent |
 | `rpc_claim_lookup(code)` | volunteer | returns team, task, elapsed, and claim state for a scanned QR |
 | `rpc_leaderboard()` | any | masked standings plus the caller's own rank and score |
-| `rpc_void_award(checkin_id, reason)` | admin | reverses the ledger entry, audited |
+| `rpc_admin_void_award(checkin_id, reason)` | admin | reverses the score and energy ledger entries, audited |
 | `rpc_open_lootbox(lootbox_id, idempotency_key)` | team | proximity, atomic claim, weighted roll |
 | `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use, broadcasts sabotage |
 | `rpc_confirm_meltdown_fix(site_qr)` | team | proximity, distinct team and site |
 | `rpc_resolve_meltdown(meltdown_id, outcome)` | server / cron | penalty math and redistribution |
 | `rpc_radar_scan()` | team | energy debit, frozen snapshot |
-| `rpc_purchase(item_code, idempotency_key)` | team | energy, limit, ledger |
-| `rpc_use_item(item_code, target)` | team | shield / hint effects |
+| `rpc_purchase(item_code, idempotency_key)` | team | energy, purchase limit, ledger; replay-safe |
+| `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar consumption; a hint returns the clue; replay-safe |
 | `rpc_admin_*` | admin | every call audited |
 | `rpc_admin_positions(updated_since)` | admin | throttled live-map pull |
 | `rpc_admin_rotate_passcode()` | admin | bumps the event epoch, rotating every staff code; audited |

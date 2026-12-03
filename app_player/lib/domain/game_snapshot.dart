@@ -279,17 +279,24 @@ class ShopItemView {
     required this.code,
     required this.name,
     required this.cost,
+    this.purchaseLimit,
   });
 
   final String code;
   final String name;
   final int? cost;
 
+  /// How many a team may buy in total; `null` means unlimited.
+  final int? purchaseLimit;
+
   factory ShopItemView.fromJson(Map<String, dynamic> json) {
     return ShopItemView(
       code: json['code'] as String,
       name: json['name'] as String? ?? '',
       cost: json['cost'] == null ? null : _int(json['cost']),
+      purchaseLimit: json['purchase_limit'] == null
+          ? null
+          : _int(json['purchase_limit']),
     );
   }
 }

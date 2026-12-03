@@ -200,7 +200,7 @@ an app check.
   "blackouts": [ { "zone_ids": ["uuid"], "ends_at": "...", "reason": "rotation" } ],
   "meltdown": null,
   "lootboxes": [ { "id": "uuid", "lat": 0.0, "lng": 0.0, "status": "available" } ],
-  "shop": { "items": [ { "code": "radar", "name": "Radar", "cost": null } ],
+  "shop": { "items": [ { "code": "radar", "name": "Radar", "cost": null, "purchase_limit": null } ],
             "owned": [ { "code": "shield", "qty": 1 } ] },
   "leaderboard": { "top": [ { "rank": 1, "name": "Team 2", "points": 500 } ],
                    "self": { "rank": 4, "points": 430 } }
@@ -279,7 +279,7 @@ Error `gate_required` if `gate_required = true` and `gate_passed = false`.
 { "checkin_id": "uuid", "team_id": "uuid", "task_id": "uuid",
   "elapsed_seconds": 150, "base_points": 100,
   "time_mult": 0.9, "rush_mult": 1.0, "volunteer_points": 20,
-  "total": 110, "team_total": 540 }
+  "total": 110, "team_total": 540, "energy_awarded": 50, "energy": 90 }
 ```
 
 **`rpc_gate_passed(p_task_id, p_elapsed_s)`** — Dev B's gate calls it; Dev A owns the write
@@ -311,11 +311,24 @@ new scan is inserted.
 { "item_code": "radar", "qty": 1, "energy": 80 }
 ```
 
-**`rpc_use_item(p_item_code, p_target)`**
+Errors: `team_not_found`, `event_not_live`, `item_not_found`, `item_not_configured`,
+`purchase_limit_reached`, `insufficient_energy`, `idempotency_key_required`.
+
+**`rpc_use_item(p_item_code, p_target, p_idempotency_key)`**
+
+`p_target` is the task id for a hint; null for shield/radar.
 
 ```json
 { "item_code": "shield", "effect": "active", "shield_until": "..." }
+{ "item_code": "hint", "effect": "hint", "task_id": "...", "hint": "...", "already_used": false }
+{ "item_code": "radar", "effect": "consumed" }
 ```
+
+A hint on the same task returns the existing hint with `already_used: true` and consumes nothing.
+The radar effect is consumed here; B's `rpc_radar_scan` calls this RPC and then reveals.
+Errors: `team_not_found`, `event_not_live`, `item_not_found`, `item_not_owned`,
+`item_not_configured`, `shield_active`, `task_not_found`, `hint_not_available`,
+`idempotency_key_required`.
 
 **`rpc_use_imposter(p_kind, p_zone_ids)`**
 
@@ -391,7 +404,7 @@ rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
 { team_id, is_imposter, changed }
 
 rpc_admin_void_award(p_checkin_id uuid, p_reason text)
-{ checkin_id, team_id, delta, team_total, changed }
+{ checkin_id, team_id, delta, team_total, energy_delta, energy, changed }
 
 rpc_admin_events()
 [ { id, name, phase, starts_at, ends_at, timezone, campus_bbox } ]
@@ -403,7 +416,7 @@ rpc_admin_teams(p_event_id uuid)
 rpc_admin_checkins(p_event_id uuid)
 [ { id, team_id, team_name, task_id, riddle_md, station_id, station_name,
     elapsed_seconds, quality, volunteer_points, base_awarded, time_mult,
-    rush_mult, total, created_at, voided } ]
+    rush_mult, total, energy_awarded, created_at, voided } ]
 
 rpc_admin_standings(p_event_id uuid)
 [ { rank, team_id, name, color, points, energy, is_imposter } ]
@@ -586,6 +599,7 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-03 | `rpc_staff_me` added to B for the auth gate: active staff row, role, display name, and station; `not_staff` for inactive or team accounts | A + B |
 | 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
 | 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
+| 2026-12-03 | 1A.7 shop/energy: `items` catalog, `rpc_purchase`, `rpc_use_item` (idempotent item uses), task energy award, and the shop snapshot `purchase_limit` | A |
 
 ## 11. When to delete this file
 

@@ -25,6 +25,8 @@ import 'features/map/map_screen.dart';
 import 'features/riddle/riddle_repository.dart';
 import 'features/riddle/riddle_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/shop/shop_repository.dart';
+import 'features/shop/shop_screen.dart';
 import 'ui/theme.dart';
 
 Future<void> main() async {
@@ -44,6 +46,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
     this.clockRepository,
     this.snapshotEvents,
     this.riddleRepository,
+    this.shopRepository,
     this.locationPermissions,
     this.snapshotCache,
   });
@@ -57,6 +60,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
   final ClockRepository? clockRepository;
   final SnapshotEvents? snapshotEvents;
   final RiddleRepository? riddleRepository;
+  final ShopRepository? shopRepository;
   final LocationPermissions? locationPermissions;
   final SnapshotCache? snapshotCache;
 
@@ -88,6 +92,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
       ),
+      GoRoute(path: '/shop', builder: (context, state) => const ShopScreen()),
       GoRoute(
         path: '/riddle/:taskId',
         builder: (context, state) {
@@ -125,6 +130,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         widget.clockRepository != null ||
         widget.snapshotEvents != null ||
         widget.riddleRepository != null ||
+        widget.shopRepository != null ||
         widget.locationPermissions != null;
 
     if (!hasInjectedRepository && !isSupabaseConfigured) {
@@ -141,6 +147,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     final clockRepo = widget.clockRepository ?? SupabaseClockRepository();
     final events = widget.snapshotEvents ?? SupabaseSnapshotEvents();
     final riddles = widget.riddleRepository ?? SupabaseRiddleRepository();
+    final shop = widget.shopRepository ?? SupabaseShopRepository();
     final permissions = widget.locationPermissions ?? GeolocatorPermissions();
 
     return MultiRepositoryProvider(
@@ -155,6 +162,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         RepositoryProvider<ClockRepository>.value(value: clockRepo),
         RepositoryProvider<SnapshotEvents>.value(value: events),
         RepositoryProvider<RiddleRepository>.value(value: riddles),
+        RepositoryProvider<ShopRepository>.value(value: shop),
         RepositoryProvider<LocationPermissions>.value(value: permissions),
       ],
       child: BlocProvider(

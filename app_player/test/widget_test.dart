@@ -15,6 +15,7 @@ import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_repository.dart';
 import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/features/riddle/riddle_repository.dart';
+import 'package:player/features/shop/shop_repository.dart';
 import 'package:player/main.dart';
 
 import 'support/fixtures.dart';
@@ -138,6 +139,21 @@ class FakeRiddleRepository implements RiddleRepository {
   Future<void> unlock(String sessionId, String passcode) async {}
 }
 
+class FakeShopRepository implements ShopRepository {
+  @override
+  Future<PurchaseResult> purchase(
+    String itemCode, {
+    String? idempotencyKey,
+  }) async {
+    return PurchaseResult(itemCode: itemCode, qty: 1, energy: 80);
+  }
+
+  @override
+  Future<HintResult> useHint(String taskId, {String? idempotencyKey}) async {
+    return HintResult(taskId: taskId, hint: 'A test clue.', alreadyUsed: false);
+  }
+}
+
 void main() {
   testWidgets('team signs in and sees the riddle list', (tester) async {
     await tester.pumpWidget(
@@ -149,6 +165,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -178,6 +195,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -207,6 +225,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -231,6 +250,7 @@ void main() {
         clockRepository: FakeClockRepository(),
         snapshotEvents: EmptySnapshotEvents(),
         riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
         locationPermissions: FakeLocationPermissions(),
         snapshotCache: FakeSnapshotCache(),
       ),
@@ -250,5 +270,34 @@ void main() {
 
     expect(find.byKey(const Key('team-name')), findsOneWidget);
     expect(find.text('Blue Falcons'), findsNothing);
+  });
+
+  testWidgets('the home shop button opens the shop', (tester) async {
+    await tester.pumpWidget(
+      TaskOpsPlayerApp(
+        authRepository: FakeAuthRepository(),
+        snapshotRepository: FakeSnapshotRepository(),
+        positionSource: EmptyPositionSource(),
+        positionRepository: FakePositionRepository(),
+        clockRepository: FakeClockRepository(),
+        snapshotEvents: EmptySnapshotEvents(),
+        riddleRepository: FakeRiddleRepository(),
+        shopRepository: FakeShopRepository(),
+        locationPermissions: FakeLocationPermissions(),
+        snapshotCache: FakeSnapshotCache(),
+      ),
+    );
+
+    await tester.enterText(find.byKey(const Key('team-name')), 'Blue Falcons');
+    await tester.enterText(find.byKey(const Key('password')), 'secret123');
+    await tester.tap(find.byKey(const Key('login-button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Shop'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shop'), findsOneWidget);
+    expect(find.text('120 energy'), findsOneWidget);
+    expect(find.text('The shop is empty right now.'), findsOneWidget);
   });
 }

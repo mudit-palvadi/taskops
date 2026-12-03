@@ -26,6 +26,15 @@ class HomeScreen extends StatelessWidget {
                 ? null
                 : [
                     IconButton(
+                      tooltip: 'Shop',
+                      icon: const Icon(Icons.storefront_outlined),
+                      onPressed: () async {
+                        await context.push('/shop');
+                        if (!context.mounted) return;
+                        await context.read<HomeCubit>().refresh();
+                      },
+                    ),
+                    IconButton(
                       tooltip: 'Leaderboard',
                       icon: const Icon(Icons.leaderboard_outlined),
                       onPressed: () => context.push('/leaderboard'),

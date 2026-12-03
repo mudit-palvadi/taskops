@@ -325,6 +325,10 @@ Test/demo data is clearly labelled and does not decide these values.
     admin can force a rotation.
 19. **Staff passcode rate limit** — attempts per minute per team and per staff member. *The demo
     seed uses 10 as a placeholder.*
+20. **Zone-block duration and shield duration** — the block is 5–10 minutes in §3.8; the exact
+    block and the shield duration are open. *The demo seed uses 600 seconds for the shield.*
+21. **Task energy reward** — energy awarded when a task is redeemed. *The demo seed uses 50 as a
+    placeholder.*
 
 **Resolved 2026-12-02 (A + B):** per-volunteer codes, station-scoped; an admin code works at any
 station; pauses are audited; one station per volunteer, many volunteers per station; admin creates,

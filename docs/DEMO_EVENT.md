@@ -13,7 +13,8 @@ decide the open product values in `PRD.md` §8.
 | Passcode | Per-volunteer rotating code; see below |
 | Center | 12.9716, 77.5946 (Bengaluru placeholder) |
 | Grid | 12 hex zones, 120 m cells, 3-cell radius (placeholders) |
-| Content | 3 stations / 3 tasks, no gates; all tasks pre-revealed to Demo Team |
+| Content | 3 stations / 3 tasks, no gates; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
+| Shop | Shield 40, Radar 30, Hint 20 energy; task energy reward 50; shield duration 600 s (placeholders) |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
 > The pause sheet accepts the demo volunteer's current rotating code, not the old static `taskops`
@@ -58,6 +59,8 @@ station-scoped.
 - The grid size and campus are open; the seed uses 120 m cells and a 3-cell radius, producing 12
   zones. Replace the center and size when the campus is confirmed.
 - The 3 riddles are placeholders; the real run targets 12–15.
+- The shop costs, task energy reward, and shield duration are test placeholders; the real values are
+  open in `PRD.md` §8.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.
   Real teams should continue to use the `admin-teams` Edge Function.
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo

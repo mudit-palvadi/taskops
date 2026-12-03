@@ -36,7 +36,19 @@ begin
     (v_event, 'staff_passcode_interval_s', '300'::jsonb),
     (v_event, 'staff_passcode_digits', '6'::jsonb),
     (v_event, 'staff_passcode_grace_s', '30'::jsonb),
-    (v_event, 'staff_passcode_attempts_per_minute', '10'::jsonb);
+    (v_event, 'staff_passcode_attempts_per_minute', '10'::jsonb),
+    (v_event, 'task_energy_reward', '50'::jsonb);
+
+  insert into public.items (code, name, cost, purchase_limit, config)
+  values
+    ('shield', 'Sabotage Shield', 40, 1, '{"duration_s": 600}'::jsonb),
+    ('radar', 'Radar', 30, null, '{}'::jsonb),
+    ('hint', 'Riddle Hint', 20, null, '{}'::jsonb)
+  on conflict (code) do update set
+    name = excluded.name,
+    cost = excluded.cost,
+    purchase_limit = excluded.purchase_limit,
+    config = excluded.config;
 
   perform public.generate_zone_grid(
     v_event, 12.9716, 77.5946, 120, 3
@@ -104,6 +116,13 @@ begin
     '#3FA9F5'
   )
   returning id into v_team;
+
+  insert into public.energy_ledger (team_id, delta, reason)
+  values (v_team, 100, 'demo_seed');
+
+  update public.teams
+    set energy_cached = 100
+  where id = v_team;
 
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password,

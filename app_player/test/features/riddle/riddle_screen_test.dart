@@ -12,6 +12,7 @@ import 'package:player/domain/riddle_session.dart';
 import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/features/riddle/riddle_repository.dart';
 import 'package:player/features/riddle/riddle_screen.dart';
+import 'package:player/features/shop/shop_repository.dart';
 
 import '../../support/fixtures.dart';
 
@@ -82,6 +83,21 @@ class _FakeSnapshotEvents implements SnapshotEvents {
   Future<void> resume() async {}
 }
 
+class _FakeShopRepository implements ShopRepository {
+  @override
+  Future<PurchaseResult> purchase(
+    String itemCode, {
+    String? idempotencyKey,
+  }) async {
+    return PurchaseResult(itemCode: itemCode, qty: 1, energy: 80);
+  }
+
+  @override
+  Future<HintResult> useHint(String taskId, {String? idempotencyKey}) async {
+    return HintResult(taskId: taskId, hint: 'A test clue.', alreadyUsed: false);
+  }
+}
+
 Widget _app(
   _FakeRepository repository, {
   String? zoneLabel,
@@ -105,6 +121,7 @@ Widget _app(
       RepositoryProvider<SnapshotEvents>.value(
         value: events ?? _FakeSnapshotEvents(),
       ),
+      RepositoryProvider<ShopRepository>.value(value: _FakeShopRepository()),
       RepositoryProvider<ServerClock>.value(
         value: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 9)),
       ),
