@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-03** — Renamed the Supabase build key to `SUPABASE_PUBLISHABLE_KEY` across the player and
+staff bootstraps, Codemagic, and the docs. The `mapbox` Codemagic group now holds
+`MAPBOX_ACCESS_TOKEN`; B's map PR wires it into the release build. The Edge Function's runtime
+`SUPABASE_ANON_KEY` is Supabase-managed and unchanged.
 **2026-12-03** — Codemagic now publishes tag builds to the Google Play **closed testing** track
 (`--track alpha`, Play track “Closed testing - Alpha”), not internal. Promoted and submitted
 `0.0.3-alpha` (version code 1004) to the closed testing track; Play is finishing its pre-review

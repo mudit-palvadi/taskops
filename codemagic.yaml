@@ -6,7 +6,7 @@
 #
 # Setup is documented in docs/RELEASE.md. In short:
 #   - code signing identity `taskops_upload` (upload keystore)
-#   - variable group `supabase`     (SUPABASE_URL, SUPABASE_ANON_KEY)
+#   - variable group `supabase`     (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
 #   - variable group `google_play`  (GCLOUD_SERVICE_ACCOUNT_CREDENTIALS)
 #
 # A build is released by pushing a version tag:
@@ -107,12 +107,12 @@ workflows:
             exit 0
           fi
           : "${SUPABASE_URL:?SUPABASE_URL is not set}"
-          : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY is not set}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?SUPABASE_PUBLISHABLE_KEY is not set}"
           flutter build appbundle --release \
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
 
     artifacts:
       - build/app/outputs/bundle/release/*.aab

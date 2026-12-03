@@ -171,7 +171,7 @@ class MissingConfigApp extends StatelessWidget {
             child: Text(
               'Supabase is not configured.\n\n'
               'Build with --dart-define=SUPABASE_URL=... and '
-              '--dart-define=SUPABASE_ANON_KEY=...',
+              '--dart-define=SUPABASE_PUBLISHABLE_KEY=...',
               textAlign: TextAlign.center,
             ),
           ),

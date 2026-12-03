@@ -8,12 +8,12 @@ Volunteer and admin surfaces. Both are web; there is no Android build.
 # admin console
 flutter run -d chrome -t lib/main_admin.dart \
   --dart-define=SUPABASE_URL=https://<project>.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<publishable key>
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key>
 
 # volunteer scanner
 flutter run -d chrome -t lib/main_volunteer.dart \
   --dart-define=SUPABASE_URL=https://<project>.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<publishable key>
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key>
 ```
 
 ## Build

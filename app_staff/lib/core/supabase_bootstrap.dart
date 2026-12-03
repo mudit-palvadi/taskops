@@ -1,10 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+);
 
 bool get isSupabaseConfigured =>
-    supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+    supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 
 bool _initialized = false;
 
@@ -12,7 +14,10 @@ bool _initialized = false;
 /// Tests inject a fake repository and never call this.
 Future<void> bootstrapSupabase() async {
   if (!isSupabaseConfigured || _initialized) return;
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  );
   _initialized = true;
 }
 

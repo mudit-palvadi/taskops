@@ -45,7 +45,7 @@ Codemagic discovers `codemagic.yaml` at the repository root; the workflow sets
    from `key.properties`.
 3. Create the environment variable group `supabase`:
    - `SUPABASE_URL` — `https://dsgusfotdnfompcnbboj.supabase.co`
-   - `SUPABASE_ANON_KEY` — the project's publishable/anon key (secret)
+   - `SUPABASE_PUBLISHABLE_KEY` — the project's publishable/anon key (secret)
 4. Create the Google Play service account:
    - In Google Cloud, enable **Google Play Android Developer API** and create a service account.
    - Download its JSON key.
@@ -101,7 +101,7 @@ flutter build appbundle --release \
   --build-name=0.0.1-alpha \
   --build-number=1 \
   --dart-define=SUPABASE_URL=https://dsgusfotdnfompcnbboj.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<publishable-key>
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 ```
 
 Output: `app_player/build/app/outputs/bundle/release/app-release.aab`.
