@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-03** — Tagged player `v0.0.3-alpha`: applied `20261203140000_a_shop`,
+`20261203160000_a_sabotage`, and `20261203170000_a_meltdown` to the remote (26 migrations),
+synced the demo item costs/shop/sabotage/meltdown config and the missing 100 demo energy. Clean
+`db reset` plus 15 files / 228 DB assertions; 136 Flutter tests; analyze and format clean. The tag
+carries shop, sabotage, meltdown, and persistent login; the map is not in this release.
 **2026-12-03** — Player persistent login: the Supabase session is restored at startup behind a
 splash; a transient profile failure keeps the session; an invalid or removed team signs out.
 136 Flutter tests.
