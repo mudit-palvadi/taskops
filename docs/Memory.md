@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-03** — Codemagic tag build #4 finished: format/analyze/136 tests green, AAB 54.4 MB;
+published `0.0.3-alpha` (version code 1004) to the Google Play internal track. Play upload log:
+`Successfully published App Bundle to Google Play track internal`.
 **2026-12-03** — Tagged player `v0.0.3-alpha`: applied `20261203140000_a_shop`,
 `20261203160000_a_sabotage`, and `20261203170000_a_meltdown` to the remote (26 migrations),
 synced the demo item costs/shop/sabotage/meltdown config and the missing 100 demo energy. Clean
