@@ -93,6 +93,7 @@ to match the event name exactly.
 
 Restore a full dump into a blank Postgres 17 database that has the Supabase extensions available
 (PostGIS and pgcrypto), using a superuser/owner role. The dump includes the `public`, `auth`, and
-`extensions` schemas; do not restore it over a live database. The local drill proves the dump is
-complete and restorable; a production recovery still needs the event runbook and the operator's
-approval.
+`extensions` schemas; do not restore it over a live database. The dump excludes `pg_cron`, so
+recreate the `taskops-*` cron jobs from the migrations after a real restore. The local drill proves
+the dump is complete and restorable; a production recovery still needs the event runbook and the
+operator's approval.
