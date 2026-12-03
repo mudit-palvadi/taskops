@@ -8,9 +8,9 @@
 ## Latest change
 
 **2026-12-03** — Codemagic now publishes tag builds to the Google Play **closed testing** track
-(`--track alpha`, Play track “Closed testing - Alpha”), not internal. Promoted `0.0.3-alpha`
-(version code 1004) to the closed testing track; Play is running its pre-review checks before the
-change can be submitted for review. The internal track still has 0.0.3.
+(`--track alpha`, Play track “Closed testing - Alpha”), not internal. Promoted and submitted
+`0.0.3-alpha` (version code 1004) to the closed testing track; Play is finishing its pre-review
+checks, then sends it to review. The internal track still has 0.0.3.
 **2026-12-03** — Codemagic tag build #4 finished: format/analyze/136 tests green, AAB 54.4 MB;
 published `0.0.3-alpha` (version code 1004) to the Google Play internal track. Play upload log:
 `Successfully published App Bundle to Google Play track internal`.
