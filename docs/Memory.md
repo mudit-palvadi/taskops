@@ -7,6 +7,8 @@
 
 ## Latest change
 
+**2026-12-03** — GitHub Actions recovered; the player, staff, and db workflows are green on `main`
+through the 1A.12 merge. The outage-era PRs remain locally verified; normal CI is back.
 **2026-12-03** — Codemagic manual/branch builds are check-only: the tag resolver writes
 `RELEASE_BUILD=false`, and the signing, AAB, and `google-play` publishing steps skip. `v*` tags
 still resolve the version and upload to the internal track. `docs/RELEASE.md` documents the
@@ -226,9 +228,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
   blocked (Mapbox package/token, seven designs, A RPCs, product values). Dev B's staff
   auth/profile/routes are in place; the volunteer claim flow and admin dashboard are next.
-- **GitHub Actions is in a major outage (2026-12-02/03).** PRs #19–#27 merged on local verification;
-  the player workflow now supports `workflow_dispatch`. When Actions recovers, run
-  `gh workflow run player.yml --ref main` to verify the accumulated main.
+- GitHub Actions recovered on 2026-12-03. The player, staff, and db workflows are green on `main`
+  through the 1A.12 merge; the player workflow keeps `workflow_dispatch`. The outage-era PRs
+  (#19–#28) were locally verified.
 
 ## Decisions and notes
 
@@ -268,7 +270,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `20261203091000_b_staff_profile` are applied to the remote (2026-12-03).
 - **B follow-ups:** the volunteer claim flow, admin dashboard, `admin-staff`, and the staff web
   deploy are not implemented. `staff.yml` and `db.yml` are in place.
-- **GitHub Actions** is still recovering; recent merges were locally verified.
+- **GitHub Actions:** recovered; the workflows are green on `main`.
 
 ## Next step
 
@@ -277,8 +279,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   cleared.
 - A: implement the remaining A RPCs; add the Mapbox package/define when B provides the token.
 - A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
-- When Actions recovers: run the player/staff/db workflows on `main`; after Codemagic is configured,
-  tag `v0.0.2-alpha`.
+- Release `v0.0.2-alpha` after applying `20261203120000_a_staff_passcode` to the remote; Codemagic
+  tag builds now upload the signed AAB to the internal track.
 
 ## Decisions locked (do not reopen without a product change)
 
