@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(41);
+select plan(42);
 
 create temp table mt_ids (
   imposter_uid uuid,
@@ -21,7 +21,12 @@ create temp table mt_ids (
   site1 uuid,
   site2 uuid,
   qr1 text,
-  qr2 text
+  qr2 text,
+  other_uid uuid,
+  other_event uuid,
+  other_team uuid,
+  other_sabotage uuid,
+  other_meltdown uuid
 ) on commit drop;
 
 insert into mt_ids default values;
@@ -65,6 +70,13 @@ insert into auth.users (
   'mt-second@taskops.test',
   extensions.crypt('Second-2026', extensions.gen_salt('bf')),
   now(), '{"role":"team"}'::jsonb, '{}'::jsonb, now(), now()
+),
+(
+  '00000000-0000-0000-0000-000000000000',
+  gen_random_uuid(), 'authenticated', 'authenticated',
+  'mt-other@taskops.test',
+  extensions.crypt('Other-2026', extensions.gen_salt('bf')),
+  now(), '{"role":"team"}'::jsonb, '{}'::jsonb, now(), now()
 );
 
 update mt_ids
@@ -72,7 +84,8 @@ set imposter_uid = (select id from auth.users where email = 'mt-imposter@taskops
     shield_uid = (select id from auth.users where email = 'mt-shield@taskops.test'),
     normal_uid = (select id from auth.users where email = 'mt-normal@taskops.test'),
     admin_uid = (select id from auth.users where email = 'mt-admin@taskops.test'),
-    second_uid = (select id from auth.users where email = 'mt-second@taskops.test');
+    second_uid = (select id from auth.users where email = 'mt-second@taskops.test'),
+    other_uid = (select id from auth.users where email = 'mt-other@taskops.test');
 
 insert into public.events (name, phase, starts_at, timezone)
 values ('Meltdown Test', 'live', now() - interval '21 minutes', 'UTC')
@@ -107,6 +120,19 @@ set imposter_team = (select id from public.teams where name = 'Imposter'),
     shield_team = (select id from public.teams where name = 'Shield'),
     normal_team = (select id from public.teams where name = 'Normal'),
     second_team = (select id from public.teams where name = 'Second');
+
+insert into public.events (name, phase, starts_at, timezone)
+values ('Other Meltdown Test', 'live', now() - interval '21 minutes', 'UTC');
+
+update mt_ids
+set other_event = (select id from public.events where name = 'Other Meltdown Test');
+
+insert into public.teams (event_id, name, login_name, login_email, auth_uid, color)
+select other_event, 'Other', 'other', 'mt-other@teams.taskops.example', other_uid, '#9B51E0'
+from mt_ids;
+
+update mt_ids
+set other_team = (select id from public.teams where name = 'Other');
 
 update public.teams set is_imposter = true where id in (select imposter_team from mt_ids);
 update public.teams set is_imposter = true where id in (select second_team from mt_ids);
@@ -312,10 +338,39 @@ select is((select points_cached from public.teams where id = (select imposter_te
 select is((select count(*)::int from public.score_ledger where reason = 'meltdown_payout'), 2,
   'two payout ledger rows exist');
 
+-- cross-event isolation: leave another event with an active meltdown ---------
+insert into public.sabotages (
+  event_id, kind, imposter_team_id, target_zone_ids, state, started_at, ends_at
+)
+select other_event, 'reactor', other_team, '{}'::uuid[], 'active',
+  now(), now() + interval '8 minutes'
+from mt_ids;
+
+update mt_ids
+set other_sabotage = (
+  select id from public.sabotages
+  where event_id = (select other_event from mt_ids) and state = 'active'
+);
+
+insert into public.meltdowns (
+  sabotage_id, started_at, expires_at, state, penalty_pct
+)
+select other_sabotage, now(), now() + interval '8 minutes', 'active', 10
+from mt_ids;
+
+update mt_ids
+set other_meltdown = (
+  select id from public.meltdowns
+  where sabotage_id = (select other_sabotage from mt_ids)
+);
+
 create temp table snap1 as
 select public.rpc_event_snapshot(0) as j;
 
-select is((select j -> 'meltdown' from snap1), 'null'::jsonb, 'the snapshot clears the meltdown');
+select is((select j -> 'meltdown' from snap1), 'null'::jsonb,
+  'the snapshot does not leak another event meltdown');
+select is((select state from public.meltdowns where id = (select other_meltdown from mt_ids)), 'active',
+  'the other event meltdown remains active');
 
 select throws_ok(
   format('select public.rpc_confirm_meltdown_fix(%L)', (select qr1 from mt_ids)),

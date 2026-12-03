@@ -7,6 +7,12 @@
 
 ## Latest change
 
+**2026-12-04** — 1A hardening (`0027_a_hardening`): the same-site fix race returns
+`site_already_green`, reactor starts take an event-scoped advisory lock, the tick honours the
+configured `expires_at`, force-resolve audits `admin.meltdown_resolved`, zone-cancel matches the
+sabotage start/end window, and a `game_config` trigger validates the two site coordinates. PI-28 to
+PI-34 are resolved; PI-27 (site QR print) remains B's. 242 DB assertions in 16 files; 136 Flutter
+tests; analyze and format clean.
 **2026-12-03** — Renamed the Supabase build key to `SUPABASE_PUBLISHABLE_KEY` across the player and
 staff bootstraps, Codemagic, and the docs. The `mapbox` Codemagic group now holds
 `MAPBOX_ACCESS_TOKEN`; B's map PR wires it into the release build. The Edge Function's runtime
@@ -277,8 +283,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 26 migrations and `supabase test db`
-  passes 228 assertions in 15 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+- Docker is running. The local stack is migrated through all 27 migrations and `supabase test db`
+  passes 242 assertions in 16 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
   cannot parse `[local_smtp]`.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
@@ -313,32 +319,32 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Blocked or waiting
 
-- **Mapbox package + token:** B provides the public token; A adds `mapbox_maps_flutter` and the
-  build define. B must not edit `pubspec.yaml`.
-- **B screen designs:** P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over
-  designs. Agree whether A hands them over or B designs and A approves.
+- **Mapbox:** B's `b/map-foundation` PR (draft, changes requested) adds `mapbox_maps_flutter`,
+  the `mapbox` group and `MAPBOX_ACCESS_TOKEN`; re-review after B fixes the colour expressions and
+  the stale-arrival refresh.
+- **B screen designs:** design ownership is shared; B designs the B-owned screens with A's input,
+  with no formal approval gate.
 - **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
   meltdown split/scope/sites, item costs, task energy, and shield duration (`PRD.md` §8).
-- **A RPCs:** none remaining. The shop, sabotage, meltdown, gate, admin read, and staff passcode
-  RPCs are done.
-- **Real event content:** campus/grid size, station locations, and the 12–15 riddles; the demo
+- **A RPCs:** none remaining. The shop, sabotage, meltdown, gate, admin read, staff passcode, and
+  hardening RPCs are done.
+- **Real event content:** campus/grid size, station locations, and the 12-15 riddles; the demo
   placeholders are live.
 - **Staff migrations:** `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote (2026-12-03).
-- **B follow-ups:** the volunteer claim flow, admin dashboard, `admin-staff`, and the staff web
-  deploy are not implemented. `staff.yml` and `db.yml` are in place.
+- **B follow-ups:** the volunteer claim flow, admin dashboard, `admin-staff`, the P-18/P-19 site
+  QR surface, and the staff web deploy are not implemented. `staff.yml` and `db.yml` are in place.
 - **GitHub Actions:** recovered; the workflows are green on `main`.
 
 ## Next step
 
-- B: build the volunteer claim flow and admin dashboard; show the rotating passcode; use
-  `rpc_use_item('radar', null, key)` before the radar reveal; add the map once the Mapbox
-  package/token and shared position feed are cleared.
-- A: 1A.9 is done; the remaining work is B's P-18/P-19 and staff surfaces, the real
-  content/product values, and the app release with `0024`–`0026`. Add the Mapbox package/define
-  when B provides the token.
-- A+B: hand over the seven B screen designs and sign Gate 0; decide the §8 values.
-- `v0.0.2-alpha` is tagged; watch the Codemagic build and verify the internal-track upload.
+- A: the hardening pass is done; the next release tag waits for B's map merge and the §8 radar
+  decision. Apply `0027_a_hardening` to the remote when this branch merges.
+- B: fix the map PR blockers, then build the volunteer claim flow, admin dashboard, P-18/P-19 site
+  QR, and deploy the staff web.
+- A+B: decide the §8 values and the real campus/grid/riddles.
+- `v0.0.3-alpha` is on the internal track and submitted to closed testing review; `v0.0.4-alpha`
+  follows the map merge.
 
 ## Decisions locked (do not reopen without a product change)
 
