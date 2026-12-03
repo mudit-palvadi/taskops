@@ -20,8 +20,16 @@ void main() {
       'The event is not open right now.',
     );
     expect(
+      sabotageFailureMessage('meltdown_active'),
+      'A meltdown is already active.',
+    );
+    expect(
       sabotageFailureMessage('meltdown_config'),
       'The meltdown is not available right now.',
+    );
+    expect(
+      sabotageFailureMessage('config_not_configured'),
+      'This feature is not configured for the event.',
     );
     expect(
       sabotageFailureMessage('zone_required'),

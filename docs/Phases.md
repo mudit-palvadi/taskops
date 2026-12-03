@@ -1,9 +1,9 @@
 # Task Ops 5 — Phases
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
-**Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1 in progress: Dev A's core
-loop is largely live; Dev B's staff auth, profile gate, and role routes are in place. The staff
-passcode work (1A.12) is not started.
+**Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
+hardening are complete; Dev B's staff auth, profile gate, role routes, and map foundation are in
+progress. 2A.1/2A.3/2A.4 are live; 2A.2 radar awaits the §8 cooldown value.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -76,7 +76,8 @@ A's schema, RPC stubs, shell, and position service.
 (events, teams, check-ins, standings, audit) are live, so 1B.5/1B.7 can build their lists. 1A.12
 is live; the staff passcode display and force-rotate are 1B.4/1B.5. 1A.7's server and shop/hint UI
 are live; item costs, task energy, and shield duration are demo placeholders. 1A.8's server and
-P-16 UI are live; 1A.9's server and P-16 reactor are live. B owns the P-18 map and P-19 site QR.
+P-16 UI are live; 1A.9's server and P-16 reactor are live. The 1A hardening pass (PI-28 to PI-34)
+is in `0027_a_hardening`. B owns the P-18 map and P-19 site QR.
 
 ### Dev B (starts at Gate 0)
 
@@ -100,10 +101,13 @@ event, then on the local database.
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| 2A.1 | Shield purchase and effect | 1A.7 |
+| [x] 2A.1 | Shield purchase and effect | 1A.7 |
 | 2A.2 | Radar purchase and cooldown | 1A.7 |
-| 2A.3 | Rush phase, multipliers, leaderboard masking | 1A.6 |
-| 2A.4 | Point corrections and void flow | 1A.10 |
+| [x] 2A.3 | Rush phase, multipliers, leaderboard masking | 1A.6 |
+| [x] 2A.4 | Point corrections and void flow | 1A.10 |
+
+**Notes:** 2A.1/2A.3/2A.4 are live in 1A.7/1A.10. 2A.2's purchase is live; the scan/cooldown waits
+on PRD §8 #14 and B's 2B.3 radar RPC.
 
 ### Dev B
 
