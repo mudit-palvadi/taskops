@@ -23,11 +23,13 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 - **Imposter/sabotage:** `rpc_use_imposter` black-outs 1–3 zones; `rpc_admin_inject_sabotage` and
   `rpc_admin_cancel_sabotage` are live. The snapshot team has `sabotage`, the map has the
   `blackouts` rows, and `rpc_redeem_claim` refuses `zone_blocked` unless the team is the imposter
-  or shielded. The P-16 UI is A's; B's map shows the block and the admin console can inject/cancel.
+  or shielded. The P-16 UI is A's; B's map shows the block. The inject/cancel RPCs are live; the
+  admin console UI is still disabled (1B.5/2B.5).
 - **Meltdown:** `rpc_use_imposter('reactor')`, `rpc_confirm_meltdown_fix`, and
   `rpc_resolve_meltdown` are live; the snapshot `meltdown` has the state, expiry, penalty, and the
   two site lat/lng/state rows. The tick and site/resolved/failed broadcasts go to every team topic.
-  B owns the P-18 map and P-19 site QR; the admin console can force-resolve. Site QRs are in
+  B owns the P-18 map and P-19 site QR; the force-resolve RPC is live but the admin console UI is
+  still disabled (1B.5). Site QRs are in
   `meltdown_sites.qr_code`; no read/print RPC exists yet (PI-27), so the demo reads them from the DB.
 
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
@@ -46,7 +48,8 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
   their result and `rpc_open_riddle` will accept the task.
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
-  `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8.
+  `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8. The
+  admin console UI is still disabled.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
 - **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, 12 zones, 3 tasks, Demo Team

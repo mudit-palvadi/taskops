@@ -43,8 +43,8 @@ synced the demo item costs/shop/sabotage/meltdown config and the missing 100 dem
 `db reset` plus 15 files / 228 DB assertions; 136 Flutter tests; analyze and format clean. The tag
 carries shop, sabotage, meltdown, and persistent login; the map is not in this release.
 **2026-12-03** — PR #32 review fixes: map expressions use CSS colour strings; `MapCubit` refreshes
-on position reports (arrivals and reveals); a non-`pk.` Mapbox token is rejected at the map gate;
-GitHub Actions injects the build secrets and uploads the APK/staff web artifacts. 160 Flutter tests.
+on position reports (zone, arrival, and reveal changes); a non-`pk.` Mapbox token is rejected at the map gate;
+GitHub Actions injects the build secrets and uploads the APK/staff web artifacts. 161 Flutter tests.
 **2026-12-03** — Supabase key naming: client builds read `SUPABASE_PUBLISHABLE_KEY` (the
 `sb_publishable_...` key) instead of `SUPABASE_ANON_KEY`; Codemagic and the local
 `dart_defines.json` use the same name. The Flutter client already passed it as `publishableKey`.
@@ -189,7 +189,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   transient failure keeps the session; an invalid or removed team signs out), auth cubit, snapshot
   model, `HomeCubit`, a riddle-list home, a server clock, the Mapbox map foundation, the riddle
   screen, a leaderboard screen, the shop/hint/sabotage screens, the zone sheet, and settings with
-  sign-out. `flutter analyze` is clean and 157 tests pass.
+  sign-out. `flutter analyze` is clean and 161 tests pass.
 - A single app-scoped `LocationService` shares the position stream and latest fix; the map reads it
   and never opens its own GPS stream. `GameSnapshot` exposes the zone geometry, blackouts, meltdown,
   lootboxes, shop, and the team shield time.
@@ -257,12 +257,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
-- The 1A.7 migration `20261203140000_a_shop` is local-only; apply it with the shop app release. The
-  remote is at 23.
-- The 1A.8 migration `20261203160000_a_sabotage` is local-only; apply it with the sabotage app
-  release.
-- The 1A.9 migration `20261203170000_a_meltdown` is local-only; apply it with the meltdown app
-  release. The remote is at 23.
+- The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest is
+  `20261203190000_a_archive` (28 total).
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -321,7 +317,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
-  blocked (Mapbox token/manual check, remaining screen designs, meltdown RPCs, product values).
+  blocked (Mapbox token/manual check, remaining screen designs, radar cooldown, product values).
   Dev B's staff auth/profile/routes and the map foundation are in place; the volunteer claim flow
   and admin dashboard are next.
 - GitHub Actions recovered on 2026-12-03. The player, staff, and db workflows are green on `main`
