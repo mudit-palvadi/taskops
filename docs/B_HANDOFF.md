@@ -1,7 +1,7 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-04** on `b/staff-claims`: volunteer claim scoring and the admin phase/passcode core are
+**2026-12-04** in PR #37: volunteer claim scoring and the admin phase/passcode core are
 implemented; map PR #32 is merged with the manual token/device check still pending.
 
 ## Ready now
@@ -77,9 +77,9 @@ implemented; map PR #32 is merged with the manual token/device check still pendi
 
 ## Safe starting order
 
-1. Volunteer claim scoring (1B.4): implemented on `b/staff-claims`; run the phone-browser scan and
+1. Volunteer claim scoring (1B.4): implemented in PR #37; run the phone-browser scan and
    typed code checks against the demo event.
-2. Admin phase/passcode/claim core (1B.5): implemented on `b/staff-claims`; the live map still
+2. Admin phase/passcode/claim core (1B.5): implemented in PR #37; the live map still
    needs `rpc_admin_positions`, and staff/station management still needs `admin-staff`.
 3. Map (1B.1/1B.2): the foundation is merged on `main`; the snapshot now carries the meltdown
    object, so 1B.3 is unblocked. Set `MAPBOX_ACCESS_TOKEN` and do the manual tile/device
