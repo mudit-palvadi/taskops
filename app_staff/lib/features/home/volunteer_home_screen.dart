@@ -1,18 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// Volunteer scanner shell. The claim flow and the rotating passcode arrive in
-/// their feature slices; the role gate already keeps volunteers out of admin.
+import '../passcode/passcode_card.dart';
+import '../passcode/passcode_repository.dart';
+
+/// Volunteer scanner shell: personal rotating passcode and claim scoring.
 class VolunteerHomeScreen extends StatelessWidget {
   const VolunteerHomeScreen({
     super.key,
     required this.displayName,
     this.stationName,
     this.onSignOut,
+    this.onScanClaim,
+    this.onTypeClaim,
+    this.passcodeRepository,
+    this.passcodeTicker = true,
   });
 
   final String displayName;
   final String? stationName;
   final VoidCallback? onSignOut;
+  final VoidCallback? onScanClaim;
+  final VoidCallback? onTypeClaim;
+  final PasscodeRepository? passcodeRepository;
+  final bool passcodeTicker;
 
   @override
   Widget build(BuildContext context) {
@@ -37,14 +47,11 @@ class VolunteerHomeScreen extends StatelessWidget {
         children: [
           Text('Signed in as $displayName.', style: theme.textTheme.bodyMedium),
           const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.password_outlined),
-              title: const Text('Your staff passcode'),
-              subtitle: const Text('Personal, rotates every 5 minutes.'),
-              trailing: const Text('Unavailable'),
-            ),
+          PasscodeCard(
+            repository: passcodeRepository,
+            enableTicker: passcodeTicker,
           ),
+          const SizedBox(height: 8),
           Card(
             child: ListTile(
               leading: const Icon(Icons.place_outlined),
@@ -58,20 +65,21 @@ class VolunteerHomeScreen extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             key: const Key('scan_claim'),
-            onPressed: null,
+            onPressed: onScanClaim,
             icon: const Icon(Icons.qr_code_scanner),
             label: const Text('Scan claim QR'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('type_claim'),
-            onPressed: null,
+            onPressed: onTypeClaim,
             icon: const Icon(Icons.keyboard_outlined),
             label: const Text('Enter claim code'),
           ),
           const SizedBox(height: 8),
           Text(
-            'Scanning, scoring, and the passcode display arrive in 1B.4.',
+            'Show the team the points after checking their team, task, and '
+            'elapsed time. The server computes the final score.',
             style: theme.textTheme.bodySmall,
           ),
         ],

@@ -1,37 +1,86 @@
 import 'package:flutter/material.dart';
 
-/// Admin dashboard shell. The sections are placeholders until their feature
-/// slices land; the role gate already prevents a volunteer from reaching it.
+/// Admin dashboard shell. Sections without a callback are still placeholders
+/// for their later feature slices; the role gate keeps volunteers out.
 class AdminHomeScreen extends StatelessWidget {
-  const AdminHomeScreen({super.key, required this.displayName, this.onSignOut});
+  const AdminHomeScreen({
+    super.key,
+    required this.displayName,
+    this.onSignOut,
+    this.onEventPhase,
+    this.onClaimScan,
+    this.onPasscode,
+  });
 
   final String displayName;
   final VoidCallback? onSignOut;
+  final VoidCallback? onEventPhase;
+  final VoidCallback? onClaimScan;
+  final VoidCallback? onPasscode;
 
-  static const _sections = <(IconData, String, String)>[
-    (Icons.tune, 'Event phase', 'Start, pause, rush, freeze, publish'),
-    (Icons.map_outlined, 'Live map', 'All team positions'),
-    (Icons.groups_outlined, 'Teams', 'Register and reset team passwords'),
-    (Icons.badge_outlined, 'Volunteers', 'Create, assign, deactivate'),
-    (Icons.place_outlined, 'Stations', 'Create and assign tasks'),
-    (Icons.qr_code_scanner, 'Claim scan / score', 'Any station'),
-    (Icons.password_outlined, 'Staff passcode', 'Your code and force rotation'),
-    (
-      Icons.warning_amber_outlined,
-      'Sabotage / meltdown',
-      'Inject, cancel, resolve',
+  List<_Section> get _sections => [
+    _Section(
+      icon: Icons.tune,
+      title: 'Event phase',
+      subtitle: 'Start, pause, rush, freeze, publish',
+      onTap: onEventPhase,
+      keyName: 'event_phase',
     ),
-    (Icons.edit_note_outlined, 'Corrections', 'Points and award voids'),
-    (
-      Icons.receipt_long_outlined,
-      'Audit / export',
-      'Review and export standings',
+    const _Section(
+      icon: Icons.map_outlined,
+      title: 'Live map',
+      subtitle: 'All team positions · needs the positions RPC',
+    ),
+    const _Section(
+      icon: Icons.groups_outlined,
+      title: 'Teams',
+      subtitle: 'Register and reset team passwords · 1B.7',
+    ),
+    const _Section(
+      icon: Icons.badge_outlined,
+      title: 'Volunteers',
+      subtitle: 'Create, assign, deactivate · 1B.6',
+    ),
+    const _Section(
+      icon: Icons.place_outlined,
+      title: 'Stations',
+      subtitle: 'Create and assign tasks · 1B.6',
+    ),
+    _Section(
+      icon: Icons.qr_code_scanner,
+      title: 'Claim scan / score',
+      subtitle: 'Any station',
+      onTap: onClaimScan,
+      keyName: 'claim_scan',
+    ),
+    _Section(
+      icon: Icons.password_outlined,
+      title: 'Staff passcode',
+      subtitle: 'Your code and force rotation',
+      onTap: onPasscode,
+      keyName: 'staff_passcode',
+    ),
+    const _Section(
+      icon: Icons.warning_amber_outlined,
+      title: 'Sabotage / meltdown',
+      subtitle: 'Inject, cancel, resolve · 2B.5',
+    ),
+    const _Section(
+      icon: Icons.edit_note_outlined,
+      title: 'Corrections',
+      subtitle: 'Points and award voids · 2B.6',
+    ),
+    const _Section(
+      icon: Icons.receipt_long_outlined,
+      title: 'Audit / export',
+      subtitle: 'Review and export standings · 2B.6',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sections = _sections;
 
     return Scaffold(
       key: const Key('admin_home'),
@@ -47,25 +96,96 @@ class AdminHomeScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Full control', style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          Text('Signed in as $displayName.', style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 16),
-          for (final (icon, title, subtitle) in _sections)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                enabled: false,
-                leading: Icon(icon),
-                title: Text(title),
-                subtitle: Text(subtitle),
-                trailing: const Icon(Icons.chevron_right),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 900;
+          final header = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Full control', style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                'Signed in as $displayName.',
+                style: theme.textTheme.bodyMedium,
               ),
-            ),
-        ],
+            ],
+          );
+
+          if (!wide) {
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                header,
+                const SizedBox(height: 16),
+                for (final section in sections) _SectionTile(section),
+              ],
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              header,
+              const SizedBox(height: 16),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                childAspectRatio: 4.4,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                children: [
+                  for (final section in sections) _SectionTile(section),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Section {
+  const _Section({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    this.keyName,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final String? keyName;
+}
+
+class _SectionTile extends StatelessWidget {
+  const _SectionTile(this.section);
+
+  final _Section section;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = section.onTap != null;
+
+    return Card(
+      key: section.keyName == null
+          ? null
+          : Key('admin_section_${section.keyName}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        enabled: enabled,
+        onTap: section.onTap,
+        leading: Icon(section.icon),
+        title: Text(section.title),
+        subtitle: Text(section.subtitle),
+        trailing: Icon(
+          enabled ? Icons.chevron_right : Icons.lock_outline,
+          size: 18,
+        ),
       ),
     );
   }

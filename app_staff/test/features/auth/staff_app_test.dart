@@ -56,6 +56,23 @@ void main() {
     expect(find.byKey(const Key('admin_home')), findsNothing);
   });
 
+  testWidgets('a volunteer opens the typed claim entry', (tester) async {
+    final repository = FakeStaffAuthRepository(identity: volunteerIdentity);
+    await pumpApp(tester, repository);
+    await submitCredentials(tester, email: volunteerIdentity.email);
+
+    final button = tester.widget<OutlinedButton>(
+      find.byKey(const Key('type_claim')),
+    );
+    expect(button.onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const Key('type_claim')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const Key('claim_code')), findsOneWidget);
+  });
+
   testWidgets('an admin signs in and sees the admin shell', (tester) async {
     final repository = FakeStaffAuthRepository(identity: adminIdentity);
     await pumpApp(tester, repository);

@@ -8,7 +8,10 @@ import 'core/supabase_bootstrap.dart';
 import 'domain/staff_identity.dart';
 import 'features/auth/staff_auth_cubit.dart';
 import 'features/auth/staff_auth_repository.dart';
+import 'features/admin/admin_passcode_screen.dart';
+import 'features/admin/admin_phase_screen.dart';
 import 'features/auth/staff_login_screen.dart';
+import 'features/claims/claim_screen.dart';
 import 'features/home/admin_home_screen.dart';
 import 'features/home/volunteer_home_screen.dart';
 import 'ui/theme.dart';
@@ -63,6 +66,9 @@ class _StaffAppState extends State<StaffApp> {
             return AdminHomeScreen(
               displayName: current.identity.displayName,
               onSignOut: () => auth.signOut(),
+              onEventPhase: () => context.push('/admin/phase'),
+              onClaimScan: () => context.push('/claim?mode=scan'),
+              onPasscode: () => context.push('/admin/passcode'),
             );
           },
         ),
@@ -78,7 +84,42 @@ class _StaffAppState extends State<StaffApp> {
               displayName: current.identity.displayName,
               stationName: current.identity.stationName,
               onSignOut: () => auth.signOut(),
+              onScanClaim: () => context.push('/claim?mode=scan'),
+              onTypeClaim: () => context.push('/claim?mode=code'),
             );
+          },
+        ),
+        GoRoute(
+          path: '/claim',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn) return const _Splash();
+            final mode = state.uri.queryParameters['mode'] == 'code'
+                ? ClaimEntryMode.code
+                : ClaimEntryMode.scan;
+            return ClaimScreen(initialMode: mode);
+          },
+        ),
+        GoRoute(
+          path: '/admin/phase',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return const AdminPhaseScreen();
+          },
+        ),
+        GoRoute(
+          path: '/admin/passcode',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return const AdminPasscodeScreen();
           },
         ),
       ],
@@ -100,7 +141,9 @@ class _StaffAppState extends State<StaffApp> {
 
       // Keep each role on its own surface. Server RPCs enforce the same rule;
       // this only prevents a staff member from landing on the wrong shell.
-      if (home == '/volunteer' && location == '/admin') return '/volunteer';
+      if (home == '/volunteer' && location.startsWith('/admin')) {
+        return '/volunteer';
+      }
       if (home == '/admin' && location == '/volunteer') return '/admin';
       return null;
     }
