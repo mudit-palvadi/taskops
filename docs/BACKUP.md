@@ -24,7 +24,7 @@ Repository secrets:
 
 | Secret | Value |
 | --- | --- |
-| `SUPABASE_DB_URL` | Direct Postgres URL on port 5432, not the pooler URL |
+| `SUPABASE_DB_URL` | Supabase **session pooler** URL on port 5432 (IPv4), not the transaction pooler on 6543 |
 | `BACKUP_GPG_PASSPHRASE` | Long random passphrase; store it in the password manager |
 
 Repository variable:
@@ -32,6 +32,17 @@ Repository variable:
 | Variable | Value |
 | --- | --- |
 | `BACKUP_ENABLED` | `true` during the event, `false` afterwards |
+
+The direct `db.<project-ref>.supabase.co` host is IPv6-only and GitHub-hosted runners do not have
+IPv6. Use the session pooler connection string from Supabase Dashboard → Project Settings →
+Database:
+
+```text
+postgresql://postgres.<project-ref>:<URL-ENCODED-PASSWORD>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+The username is `postgres.<project-ref>`, not just `postgres`. Do not use the transaction pooler on
+port 6543; `pg_dump` needs a session connection.
 
 The database role must be able to read the schema and data for `pg_dump`. The restore drill needs a
 role that can create schemas and extensions; the local `supabase_admin` role is a superuser.

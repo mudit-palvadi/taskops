@@ -3,7 +3,8 @@ name: backup
 # Hourly play-data dumps while BACKUP_ENABLED is true; the 00:00 UTC run is a
 # full logical dump. Manual runs always work and can run the local restore
 # drill. Required repository secrets:
-#   SUPABASE_DB_URL          direct Postgres URL (port 5432, not the pooler)
+#   SUPABASE_DB_URL          session pooler URL on port 5432 (IPv4); not the
+#                            transaction pooler on 6543
 #   BACKUP_GPG_PASSPHRASE    AES-256 passphrase for the encrypted artifacts
 # Required repository variable during the event:
 #   BACKUP_ENABLED=true
