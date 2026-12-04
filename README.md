@@ -4,8 +4,9 @@ An app-driven campus treasure hunt with a hexagonal zone map, riddles, lootboxes
 
 **Status:** Phase 1 in progress. Phase 0 core is complete except Gate 0 sign-off (0.14). The player
 loop, shop, sabotage, meltdown, staff passcode, staff auth, and the Mapbox map foundation are
-implemented; PR #32 is merged and the manual tile/device check remains. The volunteer claim flow
-and the admin console are next.
+implemented; PR #32 is merged and the manual tile/device check remains. Volunteer claim scoring
+and the admin phase/passcode/claim core are implemented on `b/staff-claims`; the admin live map,
+staff/station management, and team registration UI remain.
 
 ## Docs
 

@@ -2,8 +2,9 @@
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
-hardening are complete. Dev B's staff auth/profile/routes are live; the Mapbox map foundation is
-merged on `main`, with the manual token/device check pending. 2A.1's server side is live (use
+hardening are complete. Dev B's staff auth/profile/routes and Mapbox map foundation are merged;
+volunteer claim scoring and the admin phase/passcode/claim core are implemented on
+`b/staff-claims`, with the manual browser/device check pending. 2A.1's server side is live (use
 UI pending), 2A.3/2A.4 are live; 2A.2 radar awaits the §8 cooldown value.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
@@ -96,8 +97,11 @@ server and P-16 UI are live; 1A.9's server and P-16 reactor are live. The 1A har
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
 event, then on the local database.
 
-**Notes:** 1B.1/1B.2 are merged on `main` (PR #32); tick them after the manual token/device check. Public-topic invalidations (1B.2 blackouts) are fixed in
-`SnapshotEvents`. 1B.3 is unblocked now that 1A.9 is live; P-18/P-19 remain.
+**Notes:** 1B.1/1B.2 are merged on `main` (PR #32); tick them after the manual token/device check.
+Public-topic invalidations (1B.2 blackouts) are fixed in `SnapshotEvents`. 1B.4 and the
+phase/passcode/claim parts of 1B.5 are implemented on `b/staff-claims`; tick them after merge and
+the phone-browser check. The 1B.5 live map is blocked on `rpc_admin_positions`; 1B.6 is blocked on
+`admin-staff` and the station RPCs. 1B.3 is unblocked now that 1A.9 is live; P-18/P-19 remain.
 
 ## Phase 2 — Lootboxes, economy, radar
 

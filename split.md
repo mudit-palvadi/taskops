@@ -268,16 +268,23 @@ Error `gate_required` if `gate_required = true` and `gate_passed = false`.
 { "claim_id": "uuid", "state": "voided" }
 ```
 
-**`rpc_claim_lookup(p_code)`** — volunteer
+**`rpc_claim_lookup(p_code default null, p_claim_id default null)`** — staff
+
+Caller passes exactly one key: the typed short code, or the claim id parsed from the finish QR
+(`TO5|<claim_id>|...`). Passing both or neither returns `invalid_input`. The response carries the
+current event phase and the same multipliers used by redeem so the volunteer can see a projected
+base score before entering points.
 
 ```json
 { "claim_id": "uuid", "state": "live",
+  "event_id": "uuid", "event_phase": "live",
   "team": { "id": "uuid", "name": "Team 7", "color": "#3FA9F5" },
   "task": { "id": "uuid", "zone_label": "A3", "base_points": 100 },
-  "elapsed_seconds": 150 }
+  "elapsed_seconds": 150,
+  "time_mult": 0.8, "rush_mult": 1.0, "projected_total": 80 }
 ```
 
-**`rpc_redeem_claim(p_claim_id, p_quality, p_volunteer_points)`** — volunteer
+**`rpc_redeem_claim(p_claim_id, p_quality, p_volunteer_points)`** — staff
 
 ```json
 { "checkin_id": "uuid", "team_id": "uuid", "task_id": "uuid",
@@ -285,6 +292,10 @@ Error `gate_required` if `gate_required = true` and `gate_passed = false`.
   "time_mult": 0.9, "rush_mult": 1.0, "volunteer_points": 20,
   "total": 110, "team_total": 540, "energy_awarded": 50, "energy": 90 }
 ```
+
+`p_volunteer_points` must be 0–100 (`invalid_points`); `p_quality` is optional text up to 120
+characters (`invalid_quality`). A replay of an already-redeemed claim returns the existing award
+before the zone-block guard, so a retry after a sabotage starts stays idempotent.
 
 A task in an active sabotage blackout is refused with `zone_blocked` unless the team is the
 imposter or has an active shield.
@@ -430,7 +441,8 @@ These mutating calls are implemented. The admin **read** calls below are also im
 not audited (they are polls).
 
 ```
-rpc_admin_set_phase(p_event_id uuid, p_phase event_phase, p_reason text default null)
+rpc_admin_set_phase(p_event_id uuid, p_phase event_phase, p_reason text default null,
+  p_expected_phase event_phase default null)
 { event_id, phase, previous, changed }
 
 rpc_admin_correct_points(p_team_id uuid, p_delta integer, p_reason text)
@@ -468,7 +480,8 @@ rpc_admin_audit(p_limit integer default 100)
 ```
 
 Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_found`,
-`checkin_not_found`, `points_below_zero`, and `invalid_limit`. Phase corrections/voids are audited
+`checkin_not_found`, `points_below_zero`, `invalid_limit`, and `phase_changed` when the caller's
+expected current phase is stale. Phase corrections/voids are audited
 and broadcast on the team topic; phase changes publish to the public and every team topic.
 
 ### 4.9 Staff passcode (additive)
@@ -479,7 +492,8 @@ volunteer's code. Codes live in the RLS-denied `staff_passcodes` table, scoped t
 5-minute window and the event epoch are server-owned.
 
 ```json
-{ "code": "...", "expires_at": "...", "server_time": "...", "interval_seconds": 300 }
+{ "code": "...", "expires_at": "...", "server_time": "...", "interval_seconds": 300,
+  "event_id": "uuid", "event_name": "Event" }
 ```
 
 `interval_seconds` is 300 (5 minutes). The code length/format, post-rotation grace, and attempt
@@ -647,6 +661,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
 | 2026-12-03 | 1A.7 shop/energy: `items` catalog, `rpc_purchase`, `rpc_use_item` (idempotent item uses), task energy award, and the shop snapshot `purchase_limit` | A |
 | 2026-12-03 | 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel, sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot | A |
+| 2026-12-04 | Volunteer claim scoring + admin core: `rpc_claim_lookup` accepts code or scanned claim id and returns event/multipliers/projection; redeem validates points/quality and replays before the blackout guard; `rpc_staff_passcode` returns the event id/name; staff web adds scan/typed scoring, passcode countdown/rotate, and phase control | B |
 | 2026-12-04 | PR #32 merged (`556f802`): Mapbox map foundation, public-topic invalidation, publishable-key checks, and GitHub build artifacts; manual token/device check remains | B |
 | 2026-12-03 | 1A.9 meltdown: reactor start, two site QRs, proximity fix, payout/penalty split, resolve tick, `rpc_confirm_meltdown_fix`/`rpc_resolve_meltdown` | A |
 

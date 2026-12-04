@@ -7,6 +7,16 @@
 
 ## Latest change
 
+**2026-12-04** — Volunteer claim scoring and admin core: the staff web can scan the finish QR
+or type the claim code, preview team/task/elapsed, enter quality and 0–100 volunteer points, and
+redeem; the server is authoritative. The volunteer home shows the server-synced rotating passcode,
+and the admin console enables phase control, claim scoring at any station, and passcode
+view/force-rotate. `rpc_claim_lookup` now accepts either the short code or the scanned claim id and
+returns the event phase, multipliers, and projected base score; `rpc_redeem_claim` rejects invalid
+points/quality, locks the claim row so concurrent redeems cannot double-award, and keeps replay
+idempotent across a later blackout. Phase changes carry the expected current phase, and passcode
+cards subscribe to the staff topic for force rotations. 58 staff tests and 290 DB assertions in 18
+files pass; `0029_b_staff_claims` is local-only until the remote is migrated.
 **2026-12-04** — PR #32 merged as `556f802`: Mapbox 3.36.1, the map screen/cubit/surface, the
 zone picker, public-topic invalidations, publishable-key enforcement, and GitHub build artifacts.
 `player` and `staff` are green on `main`; the real-token map/device and two-client blackout checks
@@ -241,9 +251,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   `rpc_staff_me` (seeded in `app_metadata.role`), rejects inactive, team, or unassigned accounts,
   restores a session, signs out, and routes by role to `/volunteer` or `/admin` with role guards.
   It also signs out on
-  an external Supabase sign-out. The volunteer shell shows its station and passcode/scan
-  placeholders; the admin shell lists the full-control sections. The passcode server and display
-  RPC are live; the volunteer claim flow is 1B.4.
+  an external Supabase sign-out. The volunteer shell shows the personal rotating passcode, station,
+  and claim scan/typed entry; the admin shell enables phase control, claim scoring at any station,
+  and passcode view/force-rotate. The remaining admin sections are still placeholders. 58 staff
+  tests pass.
 - `.github/workflows/player.yml` pins Flutter **3.47.8** and runs format, analyze, test, and a debug
   APK build. `codemagic.yaml` adds a tag-triggered release workflow that uploads a signed AAB to the
   Play **closed testing** (`alpha`) track; manual/branch starts are check-only and skip signing,
@@ -275,13 +286,15 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   campus/grid and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
-  `rpc_claim_lookup`, `rpc_redeem_claim`, `rpc_gate_passed`, and `rpc_staff_me` are live.
+  `rpc_claim_lookup`, `rpc_redeem_claim`, `rpc_gate_passed`, and `rpc_staff_me` are live. Claim
+  lookup accepts `p_code` or `p_claim_id` and returns the event phase, multipliers, and projected
+  base score; redeem rejects negative/over-100 points and over-long quality text.
 - `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, and the `taskops-rotate-passcodes` cron are
   live. `rpc_unlock_riddle` accepts the rotating code, scopes a volunteer to their station, audits
   `riddle.paused`, and returns `{error: ...}` for passcode failures so the rate limit commits. The
   `staff_passcodes` table is RLS-denied; `events.staff_passcode_epoch` invalidates codes on force
-  rotate. The demo seed sets the four `staff_passcode_*` game_config keys (300/6/30/10) as test
-  placeholders.
+  rotate. The response also carries `event_id` and `event_name`. The demo seed sets the four
+  `staff_passcode_*` game_config keys (300/6/30/10) as test placeholders.
 - `rpc_purchase` and `rpc_use_item` are live; `items` has shield/radar/hint and `item_uses` is the
   idempotent consumption log. The demo seed sets shield 40, radar 30, hint 20, task energy 50, and
   100 starting energy as test placeholders. `rpc_redeem_claim` awards the task energy and
@@ -315,15 +328,16 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 28 migrations and `supabase test db`
-  passes 262 assertions in 17 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
-  cannot parse `[local_smtp]`.
+- Docker is running. The local stack is migrated through all 29 migrations and `supabase test db`
+  passes 290 assertions in 18 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+  cannot parse `[local_smtp]`. The remote still has 28 migrations until `0029_b_staff_claims` is
+  applied.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
   blocked (Mapbox token/manual check, remaining screen designs, radar cooldown, product values).
-  Dev B's staff auth/profile/routes and the map foundation are in place; the volunteer claim flow
-  and admin dashboard are next.
+  Dev B's staff auth/profile/routes, map foundation, volunteer claim flow, and admin phase/passcode
+  core are in place; the admin live map and staff/station management remain.
 - GitHub Actions recovered on 2026-12-03. The player, staff, and db workflows are green on `main`
   through the 1A.12 merge; the player workflow keeps `workflow_dispatch`. The outage-era PRs
   (#19–#28) were locally verified.
