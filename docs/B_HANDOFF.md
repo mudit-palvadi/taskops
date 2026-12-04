@@ -1,13 +1,13 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-03** on `main` plus 1A.9 meltdown, staff passcode, map foundation, and the public-topic fix.
+**2026-12-04** on `main`: map PR #32 merged; manual token/device check pending.
 
 ## Ready now
 
-- **Map foundation:** `mapbox_maps_flutter` 3.36.1 is pinned on `b/map-foundation` (PR #32, draft);
-  the map screen/cubit render zones, self/accuracy, arrived pins, flags, lootbox markers, blackouts,
-  and the zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`; an empty token shows
+- **Map foundation:** `mapbox_maps_flutter` 3.36.1 is merged on `main` (PR #32); the map
+  screen/cubit render zones, self/accuracy, arrived pins, flags, lootbox markers, blackouts, and the
+  zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`; an empty token shows
   the placeholder. Realtime invalidation covers the public topic too, so blackouts and phase changes
   reach every client.
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
@@ -59,7 +59,7 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 
 | Blocker | Owner | Notes |
 | --- | --- | --- |
-| Mapbox token | B | The package is pinned and the map is implemented; set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device check. |
+| Mapbox token | B | The map is merged; set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device check. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements. Design ownership is shared: B designs them with A's input, no formal approval gate. |
 | Meltdown surfaces | B | The server is live; B's P-18 map and P-19 site QR remain. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and the staff passcode format/grace/attempt limit. See `PRD.md` §8. |
@@ -72,8 +72,8 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 2. Admin shell + phase control/live map (1B.5): phase/grant/correct/void, sabotage inject/cancel,
    and the read lists are available; the own-passcode and force-rotate RPCs are live but their UI is
    not; `rpc_admin_positions` is B-owned.
-3. Map (1B.1/1B.2): the foundation is implemented on PR #32 (draft); the snapshot now carries the
-   meltdown object, so 1B.3 is unblocked. Set `MAPBOX_ACCESS_TOKEN` and do the manual tile/device
+3. Map (1B.1/1B.2): the foundation is merged on `main`; the snapshot now carries the meltdown
+   object, so 1B.3 is unblocked. Set `MAPBOX_ACCESS_TOKEN` and do the manual tile/device
    and two-client blackout check. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16 uses it
    with a fallback list. B designs the remaining map screens with A's input.
 4. Gates/lootboxes/radar/meltdown sites: gate integration and the shop RPCs are ready

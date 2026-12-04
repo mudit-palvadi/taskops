@@ -647,6 +647,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
 | 2026-12-03 | 1A.7 shop/energy: `items` catalog, `rpc_purchase`, `rpc_use_item` (idempotent item uses), task energy award, and the shop snapshot `purchase_limit` | A |
 | 2026-12-03 | 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel, sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot | A |
+| 2026-12-04 | PR #32 merged (`556f802`): Mapbox map foundation, public-topic invalidation, publishable-key checks, and GitHub build artifacts; manual token/device check remains | B |
 | 2026-12-03 | 1A.9 meltdown: reactor start, two site QRs, proximity fix, payout/penalty split, resolve tick, `rpc_confirm_meltdown_fix`/`rpc_resolve_meltdown` | A |
 
 ## 11. When to delete this file

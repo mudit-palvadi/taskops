@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-04** — PR #32 merged as `556f802`: Mapbox 3.36.1, the map screen/cubit/surface, the
+zone picker, public-topic invalidations, publishable-key enforcement, and GitHub build artifacts.
+`player` and `staff` are green on `main`; the real-token map/device and two-client blackout checks
+remain.
 **2026-12-04** — Post-event archive (5.8): `event_archives`, `build_event_archive`,
 `rpc_admin_archive_event(event_id, event_name)`, and `rpc_admin_event_archive(event_id)`. The
 archive snapshots the event, standings, config, ledgers, sessions, claims, shop/loot/radar,
@@ -60,8 +64,8 @@ sabotage/meltdown blackouts refresh every client. Blackouts no longer wait for t
 **2026-12-03** — Map foundation: pinned `mapbox_maps_flutter` 3.36.1, added the
 `MAPBOX_ACCESS_TOKEN` build define and no-token placeholder, zones/self/accuracy, arrived pins,
 flags, lootbox markers, blackout styling, zone sheet taps, and `/map?mode=zone_pick` selection. The
-render model and cubit are covered through an injected fake surface; 145 Flutter tests pass. PR
-#32 is open as a draft; real tiles/device checks remain.
+render model and cubit are covered through an injected fake surface; 145 Flutter tests passed at
+the time. PR #32 merged on 2026-12-04; real tiles/device checks remain.
 **2026-12-03** — 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel,
 sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot, and the P-16 UI.
 188 DB assertions in 14 files; 124 Flutter tests. The demo config uses 20/600/3 as placeholders.
@@ -348,9 +352,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Blocked or waiting
 
-- **Mapbox:** PR #32 (draft) is ready for re-review: the colour expressions and stale-arrival
-  refresh are fixed. Set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device and
-  two-client blackout check.
+- **Mapbox:** PR #32 is merged. Set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual
+  tile/device and two-client blackout check.
 - **B screen designs:** P-05 is B-owned; P-17 is A's zone picker on B's map. P-11, P-12, P-14,
   P-18, P-19, P-23 are still requirements. Design ownership is shared: B designs them with A's
   input, no formal approval gate.
@@ -369,12 +372,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Next step
 
 - A: hardening, 5.6, and 5.8 are done; `0027_a_hardening` and `0028_a_archive` are on the remote.
-  Review PR #32. The next release tag waits for B's map merge and the §8 radar decision.
-- B: PR #32 fixes are in; re-review and merge, then build the volunteer claim flow, admin console,
-  P-18/P-19 site QR, and deploy the staff web.
+  The next release tag waits on the manual map check and the §8 radar decision.
+- B: run the manual map/token and two-client blackout checks, then build the volunteer claim flow,
+  admin console, P-18/P-19 site QR, and deploy the staff web.
 - A+B: decide the §8 values and the real campus/grid/riddles.
 - `v0.0.3-alpha` is on the internal track and submitted to closed testing review; `v0.0.4-alpha`
-  follows the map merge.
+  follows the manual map check.
 
 ## Decisions locked (do not reopen without a product change)
 
