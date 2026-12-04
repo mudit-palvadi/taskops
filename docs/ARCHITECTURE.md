@@ -503,6 +503,10 @@ every client agrees independently, weighted toward clusters with high task densi
 
 Blocked zones refuse new awards, stop arrival reveals, and notify every team inside.
 
+The tick resolves an active zone block at `ends_at` and clears `teams.is_imposter`; a meltdown
+resolution or failure clears the same marker in `resolve_meltdown`. An admin cancel returns the
+power, so it does not clear the flag and the imposter can start another sabotage.
+
 ### 6.4 Reactor meltdown
 
 ```

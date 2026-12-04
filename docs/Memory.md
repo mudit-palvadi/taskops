@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-04** — Imposter marker expiry (`20261204130000_a_imposter_expiry`): the one-minute tick
+resolves an expired zone block and clears `teams.is_imposter`; `resolve_meltdown` clears the same
+marker on success or failure. An admin cancel returns the power and keeps the marker. `014`/`015`
+cover the zone-block and meltdown paths; 296 DB assertions in 18 files.
 **2026-12-04** — Volunteer claim scoring and admin core: the staff web can scan the finish QR
 or type the claim code, preview team/task/elapsed, enter quality and 0–100 volunteer points, and
 redeem; the server is authoritative. The volunteer home shows the server-synced rotating passcode,
@@ -264,16 +268,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `.github/workflows/db.yml` starts the local Supabase stack and runs `supabase test db` for every
   migration or database-test change.
 - The pubspec version is **0.0.1-alpha+1**; release tags override the build name/number (the current
-  tag is `v0.0.3-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
+  tag is `v0.0.4-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
   Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 33 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty-eight migrations are applied remotely, latest `20261203190000_a_archive`.
+- Twenty-eight migrations are applied remotely, latest `20261203190000_a_archive`; B's
+  `20261204120000_b_staff_claims` and A's `20261204130000_a_imposter_expiry` are local-only.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
-- The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest is
-  `20261203190000_a_archive` (28 total).
+- The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
+  `20261203190000_a_archive` (28 total). The local stack is at 30 after B's
+  `20261204120000_b_staff_claims` and A's `20261204130000_a_imposter_expiry`.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -329,9 +335,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
 - Docker is running. The local stack is migrated through all 29 migrations and `supabase test db`
-  passes 290 assertions in 18 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
-  cannot parse `[local_smtp]`. The remote still has 28 migrations until `0029_b_staff_claims` is
-  applied.
+  passes 296 assertions in 18 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+  cannot parse `[local_smtp]`. The remote still has 28 migrations until B's
+  `20261204120000_b_staff_claims` and A's `20261204130000_a_imposter_expiry` are applied.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still

@@ -78,8 +78,9 @@ schema, RPCs, shell, and position service are live; the remaining B surfaces sti
 (events, teams, check-ins, standings, audit) are live, so 1B.5/1B.7 can build their lists. 1A.12
 is live; the staff passcode display and force-rotate UI are 1B.4/1B.5. 1A.7's server and
 shop/hint UI are live; item costs, task energy, and shield duration are demo placeholders. 1A.8's
-server and P-16 UI are live; 1A.9's server and P-16 reactor are live. The 1A hardening pass
-(PI-28 to PI-34) is in `0027_a_hardening`. B owns the P-18 map and P-19 site QR.
+server and P-16 UI are live; 1A.9's server and P-16 reactor are live. The imposter marker clears
+when the zone block expires or the meltdown resolves/fails; an admin cancel returns the power. The
+1A hardening pass (PI-28 to PI-34) is in `0027_a_hardening`. B owns the P-18 map and P-19 site QR.
 
 ### Dev B (Gate 0 open by agreement)
 

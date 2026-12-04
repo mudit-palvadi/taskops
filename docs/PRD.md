@@ -129,7 +129,10 @@ Energy comes from tasks and lootboxes. Costs are **open** (§8).
 
 ### 3.8 Sabotage
 
-An imposter team may use its power once, choosing one of two sabotages.
+An imposter team may use its power once, choosing one of two sabotages. The imposter marker is
+shown while the power is available or its sabotage is active; it clears when the zone block expires
+or the meltdown resolves or fails. An admin cancel returns the power, so the marker stays until the
+power is used again.
 
 **Zone block**
 

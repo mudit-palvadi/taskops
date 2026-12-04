@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(33);
+select plan(37);
 
 create temp table sab_ids (
   imposter_uid uuid,
@@ -466,6 +466,47 @@ select is((
   where event_id = (select event_id from sab_ids)
     and payload ->> 'kind' = 'sabotage.resolved'
 ), 4, 'each cancel broadcasts to the public and team topics');
+
+-- natural zone-block expiry clears the imposter marker -------------------
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select imposter_uid from sab_ids), 'role', 'authenticated')::text,
+  true
+);
+
+create temp table use3 as
+select public.rpc_use_imposter(
+  'zone_lockout', array[(select zone3 from sab_ids)]
+) as j;
+
+update sab_ids
+set sabotage_id = (select (j ->> 'sabotage_id')::uuid from use3);
+
+update public.sabotages
+set started_at = now() - interval '2 seconds',
+    ends_at = now() - interval '1 second'
+where id = (select sabotage_id from sab_ids);
+
+update public.zone_blackouts
+set starts_at = now() - interval '2 seconds',
+    ends_at = now() - interval '1 second'
+where event_id = (select event_id from sab_ids) and reason = 'sabotage';
+
+create temp table expiry_tick as
+select public.tick_meltdowns() as changed;
+
+select is((select is_imposter from public.teams where id = (select imposter_team from sab_ids)), false,
+  'the expiry clears the imposter marker');
+select is((select state from public.sabotages where id = (select sabotage_id from sab_ids)), 'resolved',
+  'the expired zone block is resolved');
+select is((select changed from expiry_tick), 1,
+  'the tick reports the zone-block expiry');
+
+create temp table snap3 as
+select public.rpc_event_snapshot(0) as j;
+
+select is((select j -> 'team' ->> 'is_imposter' from snap3), 'false',
+  'the snapshot no longer marks the team as the imposter');
 
 select * from finish();
 rollback;

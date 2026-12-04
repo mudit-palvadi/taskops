@@ -68,6 +68,8 @@ station-scoped.
 - The demo team is not an imposter; grant it and start a meltdown via the P-16 or the admin inject.
   The site QRs are generated in the database but no RPC exposes them yet; read
   `meltdown_sites.qr_code` directly for the demo. The site coordinates are placeholders.
+- The imposter marker clears when the zone block expires or the meltdown resolves/fails. An admin
+  cancel returns the power and keeps the marker.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.
   Real teams should continue to use the `admin-teams` Edge Function.
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo

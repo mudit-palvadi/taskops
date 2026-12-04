@@ -664,6 +664,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-04 | Volunteer claim scoring + admin core: `rpc_claim_lookup` accepts code or scanned claim id and returns event/multipliers/projection; redeem validates points/quality and replays before the blackout guard; `rpc_staff_passcode` returns the event id/name; staff web adds scan/typed scoring, passcode countdown/rotate, and phase control | B |
 | 2026-12-04 | PR #32 merged (`556f802`): Mapbox map foundation, public-topic invalidation, publishable-key checks, and GitHub build artifacts; manual token/device check remains | B |
 | 2026-12-03 | 1A.9 meltdown: reactor start, two site QRs, proximity fix, payout/penalty split, resolve tick, `rpc_confirm_meltdown_fix`/`rpc_resolve_meltdown` | A |
+| 2026-12-04 | Imposter marker: natural zone-block expiry and meltdown resolution/failure clear `teams.is_imposter`; an admin cancel returns the power and keeps the marker | A |
 
 ## 11. When to delete this file
 
