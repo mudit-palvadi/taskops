@@ -42,7 +42,10 @@ postgresql://postgres.<project-ref>:<URL-ENCODED-PASSWORD>@aws-0-<region>.pooler
 ```
 
 The username is `postgres.<project-ref>`, not just `postgres`. Do not use the transaction pooler on
-port 6543; `pg_dump` needs a session connection.
+port 6543; `pg_dump` needs a session connection. Paste the URI as one line without a trailing
+newline; a newline becomes part of the database name and produces
+`database "postgres\n" does not exist`. The backup script strips CR/LF and surrounding whitespace,
+but keep the secret clean.
 
 The database role must be able to read the schema and data for `pg_dump`. The restore drill needs a
 role that can create schemas and extensions; the local `supabase_admin` role is a superuser.

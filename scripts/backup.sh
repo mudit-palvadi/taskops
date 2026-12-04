@@ -13,6 +13,14 @@ out_dir="${2:-backups}"
 
 : "${SUPABASE_DB_URL:?SUPABASE_DB_URL is required}"
 
+# GitHub secret values pasted from a UI can carry a trailing newline; libpq
+# would treat it as part of the database name. A URI must be a single line.
+SUPABASE_DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+if [ -z "$SUPABASE_DB_URL" ]; then
+  echo "SUPABASE_DB_URL is empty after trimming whitespace" >&2
+  exit 2
+fi
+
 case "$mode" in
   data | full) ;;
   *)
