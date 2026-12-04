@@ -454,8 +454,9 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar consumption; a hint returns the clue; replay-safe |
 | `rpc_admin_inject_sabotage(team_id, kind, zone_ids, reason)` | admin | injects a zone block, audited |
 | `rpc_admin_cancel_sabotage(sabotage_id, reason)` | admin | cancels an active block, audited |
-| `rpc_admin_*` | admin | every call audited |
-| `rpc_admin_positions(updated_since)` | admin | throttled live-map pull |
+| `rpc_admin_*` mutations | admin | every mutating call audited |
+| `rpc_admin_positions(event_id, updated_since)` | admin | latest team positions for the live map; pull |
+| `rpc_admin_meltdown(event_id)` | admin | latest meltdown and both site QR codes for P-19 |
 | `rpc_admin_rotate_passcode()` | admin | bumps the event epoch, rotating every staff code; audited |
 | `rpc_admin_staff_*` | admin | bulk volunteer/station management, audited |
 | `rpc_admin_stations_*` | admin | station management, audited |
