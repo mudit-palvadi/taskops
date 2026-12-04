@@ -71,8 +71,7 @@ class VolunteerHomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Scanning and scoring arrive with the volunteer claim flow. '
-            'The passcode needs 1A.12.',
+            'Scanning, scoring, and the passcode display arrive in 1B.4.',
             style: theme.textTheme.bodySmall,
           ),
         ],

@@ -35,10 +35,10 @@
 
 - RLS is enabled on every table and defaults to deny. A new table ships with `enable row level
   security` in its own migration; the baseline loop is not repeated.
-- The Supabase anon key is public. It must never be treated as a secret, and it must never be the
-  only check in front of a mutation.
-- The `service_role` key never ships to a client. Admin-only operations go through an Edge Function
-  that verifies the caller's admin JWT.
+- The Supabase publishable key (`sb_publishable_...`, legacy anon) is public. It must never be
+  treated as a secret, and it must never be the only check in front of a mutation.
+- The secret key (`sb_secret_...`, legacy `service_role`) never ships to a client. Admin-only
+  operations go through an Edge Function that verifies the caller's admin JWT.
 - No secret in the repository. Mapbox tokens and keystores are injected at build time or stored
   outside the repo, and rotated after each event.
 

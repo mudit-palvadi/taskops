@@ -22,11 +22,14 @@ abstract class SnapshotEvents {
 class SupabaseSnapshotEvents implements SnapshotEvents {
   final _controller = StreamController<void>.broadcast();
 
-  RealtimeChannel? _channel;
+  /// The team topic carries this team's changes; the public topic carries
+  /// event-wide changes (phase, sabotage, meltdown) for every client.
+  List<RealtimeChannel> _channels = const [];
   String? _eventId;
   String? _teamId;
   bool _paused = false;
   bool _firstSubscribe = true;
+  int _subscribed = 0;
 
   @override
   Stream<void> watch({required String eventId, required String teamId}) {
@@ -48,26 +51,36 @@ class SupabaseSnapshotEvents implements SnapshotEvents {
     final teamId = _teamId;
     if (eventId == null || teamId == null) return;
 
-    final previous = _channel;
-    _channel = null;
-    if (previous != null) {
-      await supabaseClient.removeChannel(previous);
+    final previous = _channels;
+    _channels = const [];
+    for (final channel in previous) {
+      await supabaseClient.removeChannel(channel);
     }
     if (_paused) return;
 
-    final channel = supabaseClient.channel('ev:$eventId:team:$teamId');
-    _channel = channel;
+    final channels = [
+      supabaseClient.channel('ev:$eventId:team:$teamId'),
+      supabaseClient.channel('ev:$eventId:public'),
+    ];
+    _channels = channels;
+    _subscribed = 0;
 
-    channel
-      ..onBroadcast(event: 'outbox', callback: (_) => _emit())
-      ..subscribe((status, error) {
-        if (status != RealtimeSubscribeStatus.subscribed) return;
-        if (_firstSubscribe) {
-          _firstSubscribe = false;
-        } else {
-          _emit();
-        }
-      });
+    for (final channel in channels) {
+      channel
+        ..onBroadcast(event: 'outbox', callback: (_) => _emit())
+        ..subscribe((status, error) => _onSubscribed(status));
+    }
+  }
+
+  void _onSubscribed(RealtimeSubscribeStatus status) {
+    if (status != RealtimeSubscribeStatus.subscribed) return;
+    if (_firstSubscribe) {
+      // Wait for both initial subscriptions before allowing a refresh; the
+      // caller loads the snapshot itself on the first connect.
+      if (++_subscribed == 2) _firstSubscribe = false;
+      return;
+    }
+    _emit();
   }
 
   void _emit() {
@@ -79,9 +92,9 @@ class SupabaseSnapshotEvents implements SnapshotEvents {
   @override
   Future<void> pause() async {
     _paused = true;
-    final channel = _channel;
-    _channel = null;
-    if (channel != null) {
+    final channels = _channels;
+    _channels = const [];
+    for (final channel in channels) {
       await supabaseClient.removeChannel(channel);
     }
   }

@@ -18,8 +18,8 @@ Shared, by agreement:
 - the Postgres database and every migration;
 - the JSON contract in §4;
 - the Flutter app shell of `app_player` (owned by Dev A);
-- the participant screen designs (prepared by Dev A and handed to Dev B for the screens Dev B
-  implements).
+- the participant screen designs (shared: B designs the B-owned screens with A's input, no formal
+  approval gate).
 
 Owned separately:
 
@@ -36,7 +36,8 @@ between the two developers' code.
 
 | Path | Owner |
 | --- | --- |
-| `app_player/lib/main.dart`, `lib/core/`, `lib/data/`, `lib/ui/`, `pubspec.yaml`, router | **Dev A** |
+| `app_player/lib/main.dart`, `lib/core/`, `lib/data/`, `lib/ui/`, router | **Dev A** |
+| `app_player/pubspec.yaml` | **Dev A**, except the Mapbox dependency/token define handed to **Dev B** |
 | `app_player/lib/features/riddle/`, `session/`, `scoring/`, `sabotage/`, `leaderboard/`, `shop/`, `settings/`, `event_end/` | **Dev A** |
 | `app_player/lib/features/map/`, `lootbox/`, `radar/`, `gate/`, `ar/` | **Dev B** |
 | `app_staff/` | **Dev B** |
@@ -50,8 +51,9 @@ between the two developers' code.
 | `docs/Phases.md`, `docs/Memory.md`, `docs/POTENTIAL_ISSUES.md` | shared, append-only |
 | `split.md` | shared, temporary |
 
-Dev B never edits the shell, core, router, or `pubspec.yaml`. Package additions are requested from
-Dev A. Dev A never edits Dev B's feature folders.
+Dev B never edits the shell, core, router, or `pubspec.yaml`, except the Mapbox
+dependency/token define and the agreed `SnapshotEvents` public-topic fix; other package additions
+are requested from Dev A. Dev A never edits Dev B's feature folders.
 
 ### 2.2 Database access
 
@@ -88,7 +90,7 @@ Both developers may read and write the database. To keep that from becoming a me
   verification change. Dev B only displays the caller's own code and enters it on a team's device.
 - Participant shell: bootstrap, join, permissions, home/riddle list, riddle session, arrival, finish
   QR, hints, shop, leaderboard, imposter flow, event end, settings.
-- Participant UI designs for every screen in §6.
+- Participant UI for A-owned screens; B-owned screens are designed by B with A's input.
 - Volunteer RPCs (`claim_lookup`, `redeem_claim`).
 
 ### Dev B — spatial, loot, staff, gates
@@ -548,8 +550,8 @@ The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
 
 ## 6. Participant app screens
 
-Dev A designs every screen in `docs/PRD.md` §3.10 and hands the B-owned screens (P-05, P-11, P-12,
-P-14, P-18, P-19, P-23) to Dev B at Gate 0. Implementation owner is the last column.
+Screen designs are shared. B designs the B-owned screens (P-05, P-11, P-12, P-14, P-18, P-19,
+P-23) with A's input, with no formal approval gate. Implementation owner is the last column.
 
 | ID | Screen | Purpose | Owner |
 | --- | --- | --- | --- |
@@ -589,8 +591,8 @@ result, radar purchase confirmation, task-complete confirmation, network banner.
 
 ## 8. Sequence
 
-Dev B does not start coding until Gate 0 passes. That is the cost of the core-first split: every B
-surface depends on A's schema, RPC stubs, shell, and position service.
+Gate 0 is still open. B started 1B.0–1B.2 by agreement because A's schema, RPCs, shell, and
+position service are live; the remaining B surfaces still depend on them.
 
 ### Stage 0 — Core and contract (Dev A only)
 
@@ -599,12 +601,12 @@ surface depends on A's schema, RPC stubs, shell, and position service.
    fixtures, seed skeleton, PostGIS grid, position ingestion, player shell + core, map route stub.
 3. **Gate 0:** the player app runs on fixtures; every frozen payload matches this file; the map
    route and `LocationService` interfaces exist; the staff app skeleton builds.
-4. Hand the seven B-owned screen designs to Dev B.
+4. Agree the remaining B-owned screen designs; Gate 0 stays open until 0.14 is signed.
 
-### Stage 1 — Parallel build (starts at Gate 0)
+### Stage 1 — Parallel build (Gate 0 open by agreement)
 
 A implements core rules and the riddle/sabotage/scoring UI. B implements map, lootbox, radar,
-gates, AR, and the staff apps from A's designs. Both run against the same local database.
+gates, AR, and the staff apps from the shared design work. Both run against the same local database.
 
 ### Stage 2 — Integration gates
 
@@ -619,7 +621,8 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 ## 9. Parallel working rules
 
 - Branches: `a/<topic>` and `b/<topic>`; merge to `main` daily.
-- Never edit a path you do not own. Request shell or package changes from Dev A.
+- Never edit a path you do not own. Request shell or package changes from Dev A; agreed cross-owner
+  fixes are logged in §10.
 - No code copied between features; use the contract.
 - Both run `flutter analyze` and their tests before a PR.
 - Dev A runs pgTAP for core RPCs; Dev B runs pgTAP for lootbox/radar/gate.
@@ -638,6 +641,9 @@ gates, AR, and the staff apps from A's designs. Both run against the same local 
 | 2026-12-02 | Snapshot team/session field names aligned; map layers and `LocationService` typed; admin mutating payloads documented; run length 3–4 h | A |
 | 2026-12-03 | `rpc_staff_me` added to B for the auth gate: active staff row, role, display name, and station; `not_staff` for inactive or team accounts | A + B |
 | 2026-12-03 | B authored for A review: `staff_volunteer_station_required` invariant so a volunteer cannot have a NULL station; A should also harden the claim guards with `is distinct from` | B (A to review) |
+| 2026-12-03 | A handed the Mapbox package/token/build wiring and B-owned map designs to B; B may edit `app_player/pubspec.yaml` for `mapbox_maps_flutter` and the `MAPBOX_ACCESS_TOKEN` define | A + B |
+| 2026-12-03 | B fixed `SnapshotEvents` to subscribe to `ev:{eventId}:public` as well as the team topic, so sabotage/meltdown blackouts and phase changes reach every client without a second realtime path | A + B |
+| 2026-12-03 | B opened `b/map-foundation` (PR #32, draft): Mapbox 3.36.1, map screen/cubit/surface, zone picker, and the public-topic fix; manual token/device check pending | B |
 | 2026-12-03 | 1A.12 staff passcode: `staff_passcodes` + event epoch, `rpc_staff_passcode`, `rpc_admin_rotate_passcode`, `rpc_unlock_riddle` station scope/audit/rate limit; passcode failures return `{error}` so attempts commit | A |
 | 2026-12-03 | 1A.7 shop/energy: `items` catalog, `rpc_purchase`, `rpc_use_item` (idempotent item uses), task energy award, and the shop snapshot `purchase_limit` | A |
 | 2026-12-03 | 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel, sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot | A |

@@ -1,24 +1,61 @@
 import 'dart:async';
 
-/// App-scoped arrival signals for the signed-in team.
+/// App-scoped position-report signals for the signed-in team.
 ///
 /// The tracker reports server-confirmed arrivals; the riddle screen listens so
-/// the "you're here" state appears without reopening the riddle.
+/// the "you're here" state appears without reopening the riddle. Open screens
+/// also listen to [updates], which fires when the current zone, the current
+/// arrived set, or the revealed tasks change.
 class ArrivalEvents {
-  final _controller = StreamController<String>.broadcast();
-  final _arrived = <String>{};
+  final _arrivals = StreamController<String>.broadcast();
+  final _updates = StreamController<void>.broadcast();
+  final _everArrived = <String>{};
+  Set<String> _currentArrived = const {};
 
-  Stream<String> get arrivals => _controller.stream;
+  String? _zoneId;
 
-  bool hasArrived(String taskId) => _arrived.contains(taskId);
+  Stream<String> get arrivals => _arrivals.stream;
 
-  void addAll(Iterable<String> taskIds) {
-    for (final taskId in taskIds) {
-      if (_arrived.add(taskId)) {
-        _controller.add(taskId);
+  /// Fires when a report changes the zone, the current arrivals, or reveals.
+  Stream<void> get updates => _updates.stream;
+
+  bool hasArrived(String taskId) => _everArrived.contains(taskId);
+
+  /// Returns whether the report changed map-visible state.
+  bool addReport({
+    String? zoneId,
+    required Iterable<String> arrived,
+    required Iterable<String> unlocked,
+  }) {
+    final current = arrived.toSet();
+    var changed = unlocked.isNotEmpty;
+
+    for (final taskId in current) {
+      if (_everArrived.add(taskId)) {
+        _arrivals.add(taskId);
+        changed = true;
       }
     }
+
+    if (zoneId != _zoneId || !_sameSet(current, _currentArrived)) {
+      changed = true;
+    }
+
+    _zoneId = zoneId;
+    _currentArrived = current;
+    if (changed) _updates.add(null);
+    return changed;
   }
 
-  Future<void> close() => _controller.close();
+  void addAll(Iterable<String> taskIds) {
+    addReport(zoneId: _zoneId, arrived: taskIds, unlocked: const []);
+  }
+
+  bool _sameSet(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
+
+  Future<void> close() async {
+    await _arrivals.close();
+    await _updates.close();
+  }
 }

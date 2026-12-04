@@ -17,6 +17,9 @@ jobs:
     defaults:
       run:
         working-directory: app_staff
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -25,10 +28,29 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Validate build key
+        run: |
+          if [ -n "$SUPABASE_PUBLISHABLE_KEY" ] && [[ "$SUPABASE_PUBLISHABLE_KEY" != sb_publishable_* ]]; then
+            echo "SUPABASE_PUBLISHABLE_KEY must be an sb_publishable_ key" >&2
+            exit 1
+          fi
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
       - name: Build volunteer web
-        run: flutter build web -t lib/main_volunteer.dart
+        run: |
+          flutter build web -t lib/main_volunteer.dart --output build/web_volunteer \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
       - name: Build admin web
-        run: flutter build web -t lib/main_admin.dart
+        run: |
+          flutter build web -t lib/main_admin.dart --output build/web_admin \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskops-staff-web
+          path: |
+            app_staff/build/web_volunteer
+            app_staff/build/web_admin
+          if-no-files-found: error

@@ -45,8 +45,10 @@ Codemagic discovers `codemagic.yaml` at the repository root; the workflow sets
    from `key.properties`.
 3. Create the environment variable group `supabase`:
    - `SUPABASE_URL` — `https://dsgusfotdnfompcnbboj.supabase.co`
-   - `SUPABASE_PUBLISHABLE_KEY` — the project's publishable/anon key (secret)
-4. Create the Google Play service account:
+   - `SUPABASE_PUBLISHABLE_KEY` — the project's publishable key (`sb_publishable_...`); keep it out of the repo
+4. Create the environment variable group `mapbox`:
+   - `MAPBOX_ACCESS_TOKEN` — the public Mapbox token used by the map (secret; never commit it)
+5. Create the Google Play service account:
    - In Google Cloud, enable **Google Play Android Developer API** and create a service account.
    - Download its JSON key.
    - In Play Console **Users and permissions**, invite the service account with release
@@ -57,6 +59,13 @@ Codemagic discovers `codemagic.yaml` at the repository root; the workflow sets
 
 The Codemagic free tier includes 500 build minutes per month. A release run (format, analyze,
 test, bundle) takes roughly 6–10 minutes on the included M2 machine.
+
+## GitHub Actions dev builds
+
+The `player` workflow uploads `taskops-player-debug-apk` and the `staff` workflow uploads
+`taskops-staff-web` (admin and volunteer web builds). Add repository secrets `SUPABASE_URL`,
+`SUPABASE_PUBLISHABLE_KEY`, and `MAPBOX_ACCESS_TOKEN`; without them the artifacts show the
+missing-config or map placeholder, but still build.
 
 ## Release flow
 
@@ -72,7 +81,7 @@ Pushing a `v*` tag triggers the `play-release` workflow. It:
    manual first upload (version code 1);
 3. writes `key.properties` from the Codemagic keystore;
 4. runs format, analyze, and all Flutter tests;
-5. builds a signed AAB with the Supabase defines;
+5. builds a signed AAB with the Supabase and Mapbox defines;
 6. uploads it to the **closed testing** track (`alpha`).
 
 Promote the build to open testing or production in Play Console when ready. The first manual
@@ -101,7 +110,8 @@ flutter build appbundle --release \
   --build-name=0.0.1-alpha \
   --build-number=1 \
   --dart-define=SUPABASE_URL=https://dsgusfotdnfompcnbboj.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key> \
+  --dart-define=MAPBOX_ACCESS_TOKEN=<public-mapbox-token>
 ```
 
 Output: `app_player/build/app/outputs/bundle/release/app-release.aab`.
@@ -122,6 +132,4 @@ used for release.
 - Target SDK is 36 (Flutter 3.47.8), which satisfies the current Play requirement.
 - The main manifest declares `INTERNET` and the foreground location permissions. Release builds
   need all three at runtime.
-- The player app currently shows the default Flutter launcher icon. Replace it before a public
-  production listing; the Play listing icon is uploaded separately in any case.
 - `android/key.properties` and `*.jks` must never be committed.

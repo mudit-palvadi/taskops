@@ -23,8 +23,8 @@ flutter build web -t lib/main_admin.dart
 flutter build web -t lib/main_volunteer.dart
 ```
 
-The volunteer surface accepts a typed claim code when the browser camera is not
-available.
+The volunteer and admin routes are role-gated shells. The volunteer claim flow,
+passcode display, and admin sections are placeholders until 1B.4–1B.7.
 
 Both entrypoints use the same auth gate. The active staff row's role (seeded in
 `app_metadata.role`) selects `/admin` or `/volunteer`; the router keeps each role

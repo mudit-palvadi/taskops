@@ -1,0 +1,35 @@
+import 'package:flutter/material.dart';
+import 'package:player/features/map/map_render_model.dart';
+import 'package:player/features/map/map_surface.dart';
+
+class FakeMapSurface extends StatelessWidget {
+  const FakeMapSurface({
+    super.key,
+    required this.model,
+    required this.onZoneTap,
+    required this.onError,
+  });
+
+  final MapRenderModel model;
+  final ValueChanged<String> onZoneTap;
+  final ValueChanged<Object> onError;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      key: const Key('fake_map_surface'),
+      color: const Color(0xFFE5E7EB),
+      child: const Center(child: Text('Fake map')),
+    );
+  }
+}
+
+Widget fakeMapSurfaceBuilder({
+  required MapRenderModel model,
+  required MapRecenterController controller,
+  required ValueChanged<String> onZoneTap,
+  required ValueChanged<Object> onError,
+  required VoidCallback onReady,
+}) {
+  return FakeMapSurface(model: model, onZoneTap: onZoneTap, onError: onError);
+}

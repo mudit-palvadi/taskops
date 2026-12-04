@@ -6,7 +6,8 @@ const supabasePublishableKey = String.fromEnvironment(
 );
 
 bool get isSupabaseConfigured =>
-    supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+    supabaseUrl.isNotEmpty &&
+    supabasePublishableKey.startsWith('sb_publishable_');
 
 bool _initialized = false;
 

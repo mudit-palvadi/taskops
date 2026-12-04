@@ -29,6 +29,7 @@ workflows:
       groups:
         - supabase
         - google_play
+        - mapbox
       android_signing:
         - taskops_upload
 
@@ -108,11 +109,21 @@ workflows:
           fi
           : "${SUPABASE_URL:?SUPABASE_URL is not set}"
           : "${SUPABASE_PUBLISHABLE_KEY:?SUPABASE_PUBLISHABLE_KEY is not set}"
+          : "${MAPBOX_ACCESS_TOKEN:?MAPBOX_ACCESS_TOKEN is not set}"
+          if [[ "$MAPBOX_ACCESS_TOKEN" != pk.* ]]; then
+            echo "MAPBOX_ACCESS_TOKEN must be a public token (pk.)" >&2
+            exit 1
+          fi
+          if [[ "$SUPABASE_PUBLISHABLE_KEY" != sb_publishable_* ]]; then
+            echo "SUPABASE_PUBLISHABLE_KEY must be an sb_publishable_ key" >&2
+            exit 1
+          fi
           flutter build appbundle --release \
             --build-name="$VERSION_NAME" \
             --build-number="$VERSION_CODE" \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=MAPBOX_ACCESS_TOKEN="$MAPBOX_ACCESS_TOKEN"
 
     artifacts:
       - build/app/outputs/bundle/release/*.aab

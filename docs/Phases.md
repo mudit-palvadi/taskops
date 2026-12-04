@@ -2,15 +2,16 @@
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
-hardening are complete; Dev B's staff auth, profile gate, role routes, and map foundation are in
-progress. 2A.1/2A.3/2A.4 are live; 2A.2 radar awaits the §8 cooldown value.
+hardening are complete. Dev B's staff auth/profile/routes are live; the Mapbox map foundation is on
+PR #32 (draft) pending re-review and the manual token/device check. 2A.1's server side is live (use
+UI pending), 2A.3/2A.4 are live; 2A.2 radar awaits the §8 cooldown value.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
 reviewable in one sitting, split it before starting.
 
-**Critical path:** Dev B does not start coding until Phase 0.14 (Gate 0). Every B surface depends on
-A's schema, RPC stubs, shell, and position service.
+**Critical path:** Gate 0 (0.14) is still unsigned. B started 1B.0–1B.2 by agreement because A's
+schema, RPCs, shell, and position service are live; the remaining B surfaces still depend on them.
 
 ---
 
@@ -44,7 +45,7 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 0.11 | Player shell: clock sync, session bootstrap, error states | A | 0.1, 0.6 |
 | [x] 0.12 | Core `LocationService` and outbound queue | A | 0.10, 0.11 |
 | [x] 0.13 | `/map` route stub and `/map?mode=zone_pick` interface | A | 0.11 |
-| 0.14 | **Gate 0:** fixtures match the contract, interfaces exist, B screen designs handed over | A + B | all above |
+| 0.14 | **Gate 0:** fixtures match the contract, interfaces exist, B screen designs agreed | A + B | all above |
 
 **Exit:** the player app runs end-to-end on fixtures; Dev B is unblocked.
 
@@ -72,14 +73,14 @@ A's schema, RPC stubs, shell, and position service.
 | [x] 1A.13 | Staff volunteer station invariant (B-authored, A review) | 1A.5 |
 
 **Notes:** 1A.5's server side (lookup, redeem, ledger) is complete; the volunteer UI is 1B.4.
-1A.10 is live; the admin inject/cancel are in. The admin read RPCs
+1A.10 is live: phase, grant, correct, void, and sabotage inject/cancel. The admin read RPCs
 (events, teams, check-ins, standings, audit) are live, so 1B.5/1B.7 can build their lists. 1A.12
-is live; the staff passcode display and force-rotate are 1B.4/1B.5. 1A.7's server and shop/hint UI
-are live; item costs, task energy, and shield duration are demo placeholders. 1A.8's server and
-P-16 UI are live; 1A.9's server and P-16 reactor are live. The 1A hardening pass (PI-28 to PI-34)
-is in `0027_a_hardening`. B owns the P-18 map and P-19 site QR.
+is live; the staff passcode display and force-rotate UI are 1B.4/1B.5. 1A.7's server and
+shop/hint UI are live; item costs, task energy, and shield duration are demo placeholders. 1A.8's
+server and P-16 UI are live; 1A.9's server and P-16 reactor are live. The 1A hardening pass
+(PI-28 to PI-34) is in `0027_a_hardening`. B owns the P-18 map and P-19 site QR.
 
-### Dev B (starts at Gate 0)
+### Dev B (Gate 0 open by agreement)
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
@@ -95,19 +96,23 @@ is in `0027_a_hardening`. B owns the P-18 map and P-19 site QR.
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
 event, then on the local database.
 
+**Notes:** 1B.1/1B.2 are implemented on `b/map-foundation` (PR #32, draft); tick them after merge
+and the manual token/device check. Public-topic invalidations (1B.2 blackouts) are fixed in
+`SnapshotEvents`. 1B.3 is unblocked now that 1A.9 is live; P-18/P-19 remain.
+
 ## Phase 2 — Lootboxes, economy, radar
 
 ### Dev A
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| [x] 2A.1 | Shield purchase and effect | 1A.7 |
+| 2A.1 | Shield purchase and effect (server live; use UI pending) | 1A.7 |
 | 2A.2 | Radar purchase and cooldown | 1A.7 |
 | [x] 2A.3 | Rush phase, multipliers, leaderboard masking | 1A.6 |
 | [x] 2A.4 | Point corrections and void flow | 1A.10 |
 
-**Notes:** 2A.1/2A.3/2A.4 are live in 1A.7/1A.10. 2A.2's purchase is live; the scan/cooldown waits
-on PRD §8 #14 and B's 2B.3 radar RPC.
+**Notes:** 2A.3/2A.4 are live in 1A.6/1A.10. 2A.1's purchase and effect are server-side; the use UI
+is pending. 2A.2's purchase is live; the scan/cooldown waits on PRD §8 #14 and B's 2B.3 radar RPC.
 
 ### Dev B
 
