@@ -57,6 +57,72 @@ class HintResult {
   }
 }
 
+class RadarTeamView {
+  const RadarTeamView({
+    required this.teamId,
+    required this.name,
+    required this.color,
+    this.lat,
+    this.lng,
+    this.accuracyM,
+    this.updatedAt,
+  });
+
+  final String teamId;
+  final String name;
+  final String color;
+  final double? lat;
+  final double? lng;
+  final double? accuracyM;
+  final DateTime? updatedAt;
+
+  factory RadarTeamView.fromJson(Map<String, dynamic> json) {
+    return RadarTeamView(
+      teamId: json['team_id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      color: json['color'] as String? ?? '#3FA9F5',
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+      accuracyM: _double(json['accuracy_m']),
+      updatedAt: _date(json['updated_at']),
+    );
+  }
+}
+
+class ItemUseResult {
+  const ItemUseResult({
+    required this.itemCode,
+    required this.effect,
+    this.shieldUntil,
+    this.expiresAt,
+    this.teams = const [],
+  });
+
+  final String itemCode;
+  final String effect;
+  final DateTime? shieldUntil;
+  final DateTime? expiresAt;
+  final List<RadarTeamView> teams;
+
+  bool get isShield => itemCode == 'shield' && effect == 'active';
+  bool get isRadar => itemCode == 'radar' && effect == 'radar';
+
+  factory ItemUseResult.fromJson(Map<String, dynamic> json) {
+    return ItemUseResult(
+      itemCode: json['item_code'] as String? ?? '',
+      effect: json['effect'] as String? ?? '',
+      shieldUntil: _date(json['shield_until']),
+      expiresAt: _date(json['expires_at']),
+      teams: ((json['teams'] as List?) ?? [])
+          .map(
+            (team) =>
+                RadarTeamView.fromJson((team as Map).cast<String, dynamic>()),
+          )
+          .toList(),
+    );
+  }
+}
+
 abstract class ShopRepository {
   /// Buys one item. Pass the same [idempotencyKey] when retrying an action so
   /// the server can recognise the replay; a fresh key is generated when none
@@ -65,6 +131,9 @@ abstract class ShopRepository {
 
   /// Uses a hint on [taskId]. Pass the same [idempotencyKey] when retrying.
   Future<HintResult> useHint(String taskId, {String? idempotencyKey});
+
+  /// Uses a shield or radar. Pass the same [idempotencyKey] when retrying.
+  Future<ItemUseResult> useItem(String itemCode, {String? idempotencyKey});
 }
 
 class SupabaseShopRepository implements ShopRepository {
@@ -108,6 +177,28 @@ class SupabaseShopRepository implements ShopRepository {
     }
   }
 
+  @override
+  Future<ItemUseResult> useItem(
+    String itemCode, {
+    String? idempotencyKey,
+  }) async {
+    try {
+      final map = await _rpc('rpc_use_item', {
+        'p_item_code': itemCode,
+        'p_target': null,
+        'p_idempotency_key': idempotencyKey ?? newIdempotencyKey(),
+      });
+      _throwOnError(map);
+      return ItemUseResult.fromJson(map);
+    } on ShopFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw ShopFailure(shopFailureMessage(error.message), code: error.message);
+    } catch (_) {
+      throw const ShopFailure('Could not use that item. Try again.');
+    }
+  }
+
   Future<Map<String, dynamic>> _rpc(
     String name,
     Map<String, dynamic> params,
@@ -131,6 +222,17 @@ int _int(Object? value) {
   return 0;
 }
 
+double? _double(Object? value) {
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value);
+  return null;
+}
+
+DateTime? _date(Object? value) {
+  if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
+  return null;
+}
+
 String shopFailureMessage(String code) {
   return switch (code) {
     'team_not_found' => 'This account is not linked to a team.',
@@ -144,6 +246,7 @@ String shopFailureMessage(String code) {
     'idempotency_key_required' => 'Could not confirm that. Try again.',
     'item_not_owned' => "You don't own that item.",
     'shield_active' => 'A shield is already active.',
+    'radar_active' => 'A radar is already active.',
     'task_not_found' => 'This riddle no longer exists.',
     'hint_not_available' => 'No hint is available for this riddle.',
     _ => 'Something went wrong. Try again.',

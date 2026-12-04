@@ -7,13 +7,16 @@
 
 ## Latest change
 
+**2026-12-04** — Shop use UI: an owned shield or radar now has a **Use** action. The shield shows its
+active expiry; the radar returns the captured team list in a 30-second sheet. The shop repository
+uses `rpc_use_item` for both. Player tests are at **162**.
 **2026-12-04** — Radar and shield purchase limits (`20261204150000_a_radar`): each team may buy one
 radar and one shield. Using the radar writes one active `radar_scans` row for **30 seconds** and
 returns the positions captured at use time; the item is then gone and cannot be rebought. `013`
 covers both purchase limits, the 30 s expiry, the returned team positions, and the active scan.
 310 DB assertions in 19 files. Applied to the remote (32 migrations); the smoke test returned
-`effect=radar`, 1 team, and a 30 s expiry. The shop's shield use button and B's radar overlay
-remain.
+`effect=radar`, 1 team, and a 30 s expiry. The shop use UI landed separately; B's map overlay
+remains.
 **2026-12-04** — Admin map reads (`20261204140000_a_admin_map_reads`):
 `rpc_admin_positions(event_id, updated_since)` returns the latest team positions for B's live map;
 `rpc_admin_meltdown(event_id)` returns the latest meltdown and both site QR codes for P-19. Both are
@@ -219,8 +222,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - `app_player` has a login screen with persisted Supabase session restore (splash on startup; a
   transient failure keeps the session; an invalid or removed team signs out), auth cubit, snapshot
   model, `HomeCubit`, a riddle-list home, a server clock, the Mapbox map foundation, the riddle
-  screen, a leaderboard screen, the shop/hint/sabotage screens, the zone sheet, and settings with
-  sign-out. `flutter analyze` is clean and 161 tests pass.
+  screen, a leaderboard screen, the shop with shield/radar/hint use, the sabotage screens, the zone
+  sheet, and settings with sign-out. `flutter analyze` is clean and 162 tests pass.
 - A single app-scoped `LocationService` shares the position stream and latest fix; the map reads it
   and never opens its own GPS stream. `GameSnapshot` exposes the zone geometry, blackouts, meltdown,
   lootboxes, shop, and the team shield time.

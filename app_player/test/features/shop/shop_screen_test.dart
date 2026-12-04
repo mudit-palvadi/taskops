@@ -33,6 +33,7 @@ class _FakeShop implements ShopRepository {
   void Function(String itemCode)? onPurchase;
   final purchases = <String>[];
   final purchaseKeys = <String?>[];
+  final uses = <String>[];
 
   @override
   Future<PurchaseResult> purchase(
@@ -54,6 +55,35 @@ class _FakeShop implements ShopRepository {
   Future<HintResult> useHint(String taskId, {String? idempotencyKey}) async {
     return HintResult(taskId: taskId, hint: 'Clue.', alreadyUsed: false);
   }
+
+  @override
+  Future<ItemUseResult> useItem(
+    String itemCode, {
+    String? idempotencyKey,
+  }) async {
+    uses.add(itemCode);
+    if (itemCode == 'radar') {
+      return ItemUseResult(
+        itemCode: itemCode,
+        effect: 'radar',
+        expiresAt: DateTime.now().add(const Duration(seconds: 30)),
+        teams: const [
+          RadarTeamView(
+            teamId: 'team-1',
+            name: 'Blue Falcons',
+            color: '#3FA9F5',
+            lat: 12.9716,
+            lng: 77.5946,
+          ),
+        ],
+      );
+    }
+    return ItemUseResult(
+      itemCode: itemCode,
+      effect: 'active',
+      shieldUntil: DateTime.now().add(const Duration(minutes: 10)),
+    );
+  }
 }
 
 Map<String, dynamic> _shopJson({
@@ -66,7 +96,7 @@ Map<String, dynamic> _shopJson({
   json['shop'] = {
     'items': [
       {'code': 'shield', 'name': 'Shield', 'cost': 60, 'purchase_limit': 1},
-      {'code': 'radar', 'name': 'Radar', 'cost': 40, 'purchase_limit': null},
+      {'code': 'radar', 'name': 'Radar', 'cost': 40, 'purchase_limit': 1},
       {'code': 'hint', 'name': 'Hint', 'cost': null, 'purchase_limit': null},
     ],
     'owned': [
@@ -108,7 +138,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text("Reveals every team's position for a few seconds."),
+      find.text("Reveals every team's position for 30 seconds."),
       findsOneWidget,
     );
     expect(
@@ -125,7 +155,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('shop-item-radar')),
-        matching: find.text('No limit'),
+        matching: find.text('Limit reached'),
       ),
       findsOneWidget,
     );
@@ -202,7 +232,7 @@ void main() {
   });
 
   testWidgets('a limit-reached item cannot be bought', (tester) async {
-    final snapshots = _FakeSnapshots(_shopJson(shieldOwned: 1));
+    final snapshots = _FakeSnapshots(_shopJson(shieldOwned: 1, radarOwned: 0));
     final shop = _FakeShop();
     await _pump(tester, snapshots, shop);
 
@@ -316,5 +346,20 @@ void main() {
 
     expect(find.text('Buy Shield?'), findsOneWidget);
     expect(find.text('Buy for 60 energy'), findsOneWidget);
+  });
+
+  testWidgets('an owned shield can be used', (tester) async {
+    final shop = _FakeShop();
+    await _pump(
+      tester,
+      _FakeSnapshots(_shopJson(shieldOwned: 1, radarOwned: 0)),
+      shop,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('shop-use-shield')));
+    await tester.pumpAndSettle();
+
+    expect(shop.uses, ['shield']);
+    expect(find.textContaining('Shield active until'), findsOneWidget);
   });
 }

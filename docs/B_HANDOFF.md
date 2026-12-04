@@ -25,7 +25,8 @@ implemented; map PR #32 is merged with the manual token/device check still pendi
   one purchase per team and 30 seconds active: `rpc_use_item('radar', null, key)` inserts one active
   `radar_scans` row and returns `{ effect: 'radar', expires_at, teams: [...] }` with the positions
   captured at use time. B's radar overlay can use that payload; a `rpc_radar_scan` wrapper is
-  optional. Shield is one purchase per team.
+  optional. Shield is one purchase per team. The shop now has **Use** for an owned shield or radar:
+  the shield shows its active expiry and the radar shows the captured team list for 30 s.
 - **Imposter/sabotage:** `rpc_use_imposter` black-outs 1–3 zones; `rpc_admin_inject_sabotage` and
   `rpc_admin_cancel_sabotage` are live. The snapshot team has `sabotage`, the map has the
   `blackouts` rows, and `rpc_redeem_claim` refuses `zone_blocked` unless the team is the imposter
