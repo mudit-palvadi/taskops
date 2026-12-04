@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(35);
 
 create temp table shop_ids (
   team_uid uuid,
@@ -99,7 +99,7 @@ set cost = 40, purchase_limit = 1, config = '{"duration_s": 600}'::jsonb
 where code = 'shield';
 
 update public.items
-set cost = 30, purchase_limit = null, config = '{}'::jsonb
+set cost = 30, purchase_limit = 1, config = '{"duration_s": 30}'::jsonb
 where code = 'radar';
 
 update public.items
@@ -155,6 +155,11 @@ create temp table buy_radar as
 select public.rpc_purchase('radar', 'buy-radar') as j;
 
 select is((select (j ->> 'energy')::int from buy_radar), 10, 'the radar costs 30 energy');
+
+select throws_ok(
+  format('select public.rpc_purchase(%L, %L)', 'radar', 'buy-radar-2'),
+  'P0001', 'purchase_limit_reached', 'the radar purchase limit is enforced'
+);
 
 select throws_ok(
   format('select public.rpc_purchase(%L, %L)', 'hint', 'buy-hint-2'),
@@ -215,10 +220,25 @@ select throws_ok(
   'P0001', 'item_not_owned', 'a second shield use is refused'
 );
 
+insert into public.positions (team_id, geom, accuracy_m, source, updated_at)
+select team_id, extensions.st_point(77.5946, 12.9716)::extensions.geography,
+  5, 'test', now()
+from shop_ids;
+
 create temp table use_radar as
 select public.rpc_use_item('radar', null, 'use-radar') as j;
 
-select is((select j ->> 'effect' from use_radar), 'consumed', 'uses the radar');
+select is((select j ->> 'effect' from use_radar), 'radar', 'uses the radar');
+select ok((
+  (select (j ->> 'expires_at')::timestamptz from use_radar)
+  between now() + interval '29 seconds' and now() + interval '31 seconds'
+), 'the radar is active for 30 seconds');
+select is(jsonb_array_length((select j -> 'teams' from use_radar)), 1,
+  'the radar returns the positioned teams');
+select is((
+  select count(*)::int from public.radar_scans
+  where team_id = (select team_id from shop_ids) and active
+), 1, 'one active radar scan exists');
 select is((
   select qty from public.team_items
   where team_id = (select team_id from shop_ids) and item_code = 'radar'

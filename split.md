@@ -666,6 +666,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-03 | 1A.9 meltdown: reactor start, two site QRs, proximity fix, payout/penalty split, resolve tick, `rpc_confirm_meltdown_fix`/`rpc_resolve_meltdown` | A |
 | 2026-12-04 | Imposter marker: natural zone-block expiry and meltdown resolution/failure clear `teams.is_imposter`; an admin cancel returns the power and keeps the marker | A |
 | 2026-12-04 | Admin map reads: `rpc_admin_positions(event_id, updated_since)` returns latest team positions for B's live map; `rpc_admin_meltdown(event_id)` returns the latest meltdown and both site QR codes for P-19 | A + B |
+| 2026-12-04 | Radar/shield limits: one radar per team, 30 s active scan written by `rpc_use_item` and returned with the captured team positions; one shield per team | A |
 
 ## 11. When to delete this file
 

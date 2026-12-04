@@ -111,13 +111,14 @@ B's P-18/P-19 UI remains.
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| 2A.1 | Shield purchase and effect (server live; use UI pending) | 1A.7 |
-| 2A.2 | Radar purchase and cooldown | 1A.7 |
+| 2A.1 | Shield purchase and effect (server live; shop use UI pending) | 1A.7 |
+| [x] 2A.2 | Radar purchase and 30 s active scan | 1A.7 |
 | [x] 2A.3 | Rush phase, multipliers, leaderboard masking | 1A.6 |
 | [x] 2A.4 | Point corrections and void flow | 1A.10 |
 
-**Notes:** 2A.3/2A.4 are live in 1A.6/1A.10. 2A.1's purchase and effect are server-side; the use UI
-is pending. 2A.2's purchase is live; the scan/cooldown waits on PRD §8 #14 and B's 2B.3 radar RPC.
+**Notes:** 2A.3/2A.4 are live in 1A.6/1A.10. 2A.1's purchase, one-per-team limit, and effect are
+server-side; the shop use UI is pending. 2A.2 is one purchase per team and 30 s active; the radar
+use writes `radar_scans` and returns the captured positions. B's 2B.4 overlay remains.
 
 ### Dev B
 

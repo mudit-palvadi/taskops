@@ -122,7 +122,7 @@ Total task score = (base points × time multiplier) + volunteer points
 | Item | Purchase limit | Effect |
 | --- | --- | --- |
 | Sabotage Shield | 1 per team | immunity to imposter zone blocks |
-| Radar | multiple | reveals every team's position for a few seconds |
+| Radar | 1 per team | reveals every team's position for 30 seconds |
 | Riddle Hint | multiple | reveals an extra clue |
 
 Energy comes from tasks and lootboxes. Costs are **open** (§8).
@@ -321,7 +321,8 @@ Test/demo data is clearly labelled and does not decide these values.
 12. **Position sampling interval**, accuracy threshold, and arrival radius.
 13. **Site proximity radius** and **lootbox claim radius**. *The demo uses 40 m for the site
     proximity.*
-14. **Radar duration and cooldown.**
+14. **Radar duration and purchase limit.** Resolved 2026-12-04: each team may buy one radar; it is
+    active for 30 seconds. There is no separate cooldown because the team has only one use.
 15. **Rotating blackout zone count and duration.**
 16. **Radar identity** — team names or markers only.
 17. **Finish QR validity** — does an unredeemed claim expire, or stay valid for the rest of the run?
@@ -331,7 +332,8 @@ Test/demo data is clearly labelled and does not decide these values.
 19. **Staff passcode rate limit** — attempts per minute per team and per staff member. *The demo
     seed uses 10 as a placeholder.*
 20. **Zone-block duration and shield duration** — the block is 5–10 minutes in §3.8; the exact
-    block and the shield duration are open. *The demo seed uses 600 seconds for the shield.*
+    block and the shield duration are open. One shield purchase per team is fixed. *The demo seed
+    uses 600 seconds for the shield.*
 21. **Task energy reward** — energy awarded when a task is redeemed. *The demo seed uses 50 as a
     placeholder.*
 
