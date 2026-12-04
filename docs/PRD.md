@@ -217,8 +217,8 @@ shown to the player are the configured values, never hardcoded.
 **Modal surfaces to design:** staff passcode entry, purchase confirmation, gate success, radar
 purchase confirmation, task-complete confirmation, network banner.
 
-Design ownership: Dev A designs every screen above and hands the B-owned screens to Dev B at Gate 0.
-Implementation ownership is tracked in `split.md` §6.
+Design ownership is shared: B designs the B-owned screens with A's input, with no formal approval
+gate. Implementation ownership is tracked in `split.md` §6.
 
 ## 4. Volunteer surface
 

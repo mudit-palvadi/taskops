@@ -296,6 +296,8 @@ platform allowance. There is no lease scheme and no poll fallback.
 
 Rules:
 
+- **Two topics per client.** After login the player subscribes to its team topic and the event
+  public topic; either invalidation reloads the snapshot.
 - **No ticks.** Countdowns derive from `expires_at` plus a client clock offset measured by
   `rpc_server_time()`. Only state transitions broadcast.
 - **No presence for players.** Position is one row per team, written on the configured interval;
@@ -679,6 +681,14 @@ The map reads the app-scoped `LocationService` (`fixes` stream and `latest` fix)
 own GPS stream. `snapshot.zones[].geom` supplies the zone GeoJSON, and
 `snapshot.blackouts`/`meltdown`/`lootboxes` supply the dynamic layers.
 
+**Map foundation (1B.1/1B.2).** `mapbox_maps_flutter` **3.36.1** is pinned in `app_player`. The
+public token comes from `--dart-define=MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder and
+never constructs the platform map. The surface uses sources `to5-zones`, `to5-self`,
+`to5-self-accuracy`, `to5-tasks`, and `to5-lootboxes`; the fill/line layers derive the zone visual,
+the accuracy ring is a 64-vertex meter polygon, and the position puck is a circle from the shared
+fix. The screen/cubit and GeoJSON model are tested through an injected `MapSurface` fake; the real
+basemap/tiles and the two-client blackout propagation need a manual token/device check.
+
 ### 7.5 Map state machine
 
 ```
@@ -836,7 +846,7 @@ design. Residual risk is tracked as PI-17.
 
 ### 9.1 Trust boundaries
 
-The anon key is public by design. Therefore:
+The publishable key is public by design (legacy anon keys behave the same). Therefore:
 
 - **RLS on every table, default deny.** Clients may read public map data and their own team's rows.
   No client has insert or update on any game table.

@@ -1,17 +1,22 @@
-# Dev B handoff — Gate 0 status
+# Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-03** on `main` plus the staff passcode and map-interface changes.
+**2026-12-03** on `main` plus 1A.9 meltdown, staff passcode, map foundation, and the public-topic fix.
 
 ## Ready now
 
+- **Map foundation:** `mapbox_maps_flutter` 3.36.1 is pinned on `b/map-foundation` (PR #32, draft);
+  the map screen/cubit render zones, self/accuracy, arrived pins, flags, lootbox markers, blackouts,
+  and the zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`; an empty token shows
+  the placeholder. Realtime invalidation covers the public topic too, so blackouts and phase changes
+  reach every client.
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
   `rpc_staff_me` profile/station loading, and the volunteer station invariant. `staff.yml` and
   `db.yml` are in `.github/workflows`.
 - **Staff passcode:** `rpc_staff_passcode` returns the caller's rotating code; the admin can force
   a rotation with `rpc_admin_rotate_passcode`. `rpc_unlock_riddle` accepts the code, scopes a
-  volunteer to their station, audits the pause, and rate-limits attempts. The volunteer/admin
-  screens can display the code and countdown now.
+  volunteer to their station, audits the pause, and rate-limits attempts. The display/countdown and
+  force-rotate screens are 1B.4/1B.5; only the RPCs are live.
 - **Shop/energy:** `rpc_purchase` and `rpc_use_item` are live; the snapshot shop includes
   `purchase_limit`, and the task award adds energy. The demo team starts with test energy. B's
   `rpc_radar_scan` should call `rpc_use_item('radar', null, key)` before revealing.
@@ -32,14 +37,16 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 - **Typed snapshot:** `GameSnapshot` now exposes `zones[].geom`, `blackouts`, `meltdown`,
   `lootboxes`, `shop`, and `TeamHeader.shieldUntil`. `GameSnapshot.raw` keeps the full server JSON
   as a fallback.
-- **Map route:** `/map` exists with the optional `mode` query; read `max` from
-  `GoRouterState`. The reusable `ZoneSheet` is in `app_player/lib/features/home/zone_sheet.dart`.
+- **Map route:** `/map` renders the map; the optional `mode=zone_pick` query reads `max` from
+  `GoRouterState` and returns sorted ids. The reusable `ZoneSheet` is in
+  `app_player/lib/features/home/zone_sheet.dart`.
 - **Volunteer web server side:** `rpc_claim_lookup` and `rpc_redeem_claim` are live and tested.
   The `admin-teams` Edge Function is at v3 (create team, reset password).
 - **Gate pass:** `rpc_gate_passed(task_id, elapsed_s)` is live; the gate mini-games can record
   their result and `rpc_open_riddle` will accept the task.
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
-  `rpc_admin_grant_imposter`, and `rpc_admin_void_award` are documented in `split.md` §4.8.
+  `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
+  `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
 - **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, 12 zones, 3 tasks, Demo Team
@@ -49,23 +56,23 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 
 | Blocker | Owner | Notes |
 | --- | --- | --- |
-| Mapbox package + token | A + B | B provides the public token; A adds `mapbox_maps_flutter` to `app_player/pubspec.yaml` and the Codemagic/`--dart-define` wiring. B must not edit `pubspec.yaml`. |
-| B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements, not handed-over designs. Agree whether A hands them over or B designs and A approves. |
+| Mapbox token | B | The package is pinned and the map is implemented; set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device check. |
+| B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements. Design ownership is shared: B designs them with A's input, no formal approval gate. |
 | Meltdown surfaces | B | The server is live; B's P-18 map and P-19 site QR remain. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and the staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
 ## Safe starting order
 
-1. Volunteer web (1B.4): claim lookup/redeem and the rotating passcode display are live; use the
-   demo event.
+1. Volunteer web (1B.4): the claim lookup/redeem and passcode RPCs are live, but the screens are
+   not; build them against the demo event.
 2. Admin shell + phase control/live map (1B.5): phase/grant/correct/void, sabotage inject/cancel,
-   and the read lists are available; own passcode view/force-rotate is live; `rpc_admin_positions`
-   is B-owned.
-3. Map (1B.1/1B.2): position, snapshot layers, the sabotage `blackouts`, and the meltdown
-   `meltdown` object are ready; wait for the Mapbox package/token and the seven-screen design
-   handoff. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16 uses it with a fallback list.
-   B's P-18 meltdown map reads the snapshot directly.
+   and the read lists are available; the own-passcode and force-rotate RPCs are live but their UI is
+   not; `rpc_admin_positions` is B-owned.
+3. Map (1B.1/1B.2): the foundation is implemented on PR #32 (draft); the snapshot now carries the
+   meltdown object, so 1B.3 is unblocked. Set `MAPBOX_ACCESS_TOKEN` and do the manual tile/device
+   and two-client blackout check. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16 uses it
+   with a fallback list. B designs the remaining map screens with A's input.
 4. Gates/lootboxes/radar/meltdown sites: gate integration and the shop RPCs are ready
    (`rpc_gate_passed`, `rpc_purchase`, `rpc_use_item`); lootboxes/radar still wait for the
    reward/radar values. The radar scan should call `rpc_use_item('radar', null, key)` before

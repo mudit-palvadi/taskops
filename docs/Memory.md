@@ -42,12 +42,26 @@ published `0.0.3-alpha` (version code 1004) to the Google Play internal track. P
 synced the demo item costs/shop/sabotage/meltdown config and the missing 100 demo energy. Clean
 `db reset` plus 15 files / 228 DB assertions; 136 Flutter tests; analyze and format clean. The tag
 carries shop, sabotage, meltdown, and persistent login; the map is not in this release.
+**2026-12-03** — PR #32 review fixes: map expressions use CSS colour strings; `MapCubit` refreshes
+on position reports (arrivals and reveals); a non-`pk.` Mapbox token is rejected at the map gate;
+GitHub Actions injects the build secrets and uploads the APK/staff web artifacts. 160 Flutter tests.
+**2026-12-03** — Supabase key naming: client builds read `SUPABASE_PUBLISHABLE_KEY` (the
+`sb_publishable_...` key) instead of `SUPABASE_ANON_KEY`; Codemagic and the local
+`dart_defines.json` use the same name. The Flutter client already passed it as `publishableKey`.
 **2026-12-03** — Player persistent login: the Supabase session is restored at startup behind a
 splash; a transient profile failure keeps the session; an invalid or removed team signs out.
 136 Flutter tests.
 **2026-12-03** — 1A.9 meltdown: reactor start, two site QRs, proximity/freshness, success payout,
 failure penalty/bounty, tick/cron, event-scoped snapshot, P-16 reactor. 228 DB assertions in 15
 files; 129 Flutter tests. Demo config uses 480 s/40 m/90 s/`each`/`points` as placeholders.
+**2026-12-03** — Realtime invalidations now cover event-wide changes: `SnapshotEvents` subscribes
+to both `ev:{eventId}:team:{teamId}` and `ev:{eventId}:public`, so phase changes and
+sabotage/meltdown blackouts refresh every client. Blackouts no longer wait for the next pull.
+**2026-12-03** — Map foundation: pinned `mapbox_maps_flutter` 3.36.1, added the
+`MAPBOX_ACCESS_TOKEN` build define and no-token placeholder, zones/self/accuracy, arrived pins,
+flags, lootbox markers, blackout styling, zone sheet taps, and `/map?mode=zone_pick` selection. The
+render model and cubit are covered through an injected fake surface; 145 Flutter tests pass. PR
+#32 is open as a draft; real tiles/device checks remain.
 **2026-12-03** — 1A.8 imposter/sabotage: `rpc_use_imposter` zone block, admin inject/cancel,
 sabotage blackouts, shield/imposter scoring exemption, `team.sabotage` snapshot, and the P-16 UI.
 188 DB assertions in 14 files; 124 Flutter tests. The demo config uses 20/600/3 as placeholders.
@@ -173,12 +187,17 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen with persisted Supabase session restore (splash on startup; a
   transient failure keeps the session; an invalid or removed team signs out), auth cubit, snapshot
-  model, `HomeCubit`, a riddle-list home, a server clock, a `/map` route, the riddle screen, a
-  leaderboard screen, the shop/hint/sabotage screens, the zone sheet, and settings with sign-out.
-  `flutter analyze` is clean and 136 tests pass.
+  model, `HomeCubit`, a riddle-list home, a server clock, the Mapbox map foundation, the riddle
+  screen, a leaderboard screen, the shop/hint/sabotage screens, the zone sheet, and settings with
+  sign-out. `flutter analyze` is clean and 157 tests pass.
 - A single app-scoped `LocationService` shares the position stream and latest fix; the map reads it
   and never opens its own GPS stream. `GameSnapshot` exposes the zone geometry, blackouts, meltdown,
   lootboxes, shop, and the team shield time.
+- The map uses `mapbox_maps_flutter` 3.36.1 with `MAPBOX_ACCESS_TOKEN` from the build environment.
+  Without a token it shows the placeholder and never constructs the platform map. It renders the
+  zones (normal/revealed/unread/blacked out), own position and meter accuracy ring, arrived pins,
+  completed flags, lootbox markers, zone taps → `ZoneSheet`, and `/map?mode=zone_pick` selection.
+  The render model/cubit are tested with a fake surface; real tiles and device checks are manual.
 - Snapshots are cached locally (`shared_preferences`): a successful fetch replaces the cache; an
   offline fetch returns the last snapshot marked stale; the home shows an offline banner; sign-out
   clears the cache.
@@ -201,10 +220,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   lookup, and snapshots stay available after the freeze.
 - The leaderboard is pull, not push: it refetches the snapshot when opened and every 30 s while
   visible. Decay is already applied by `rpc_redeem_claim` on the summed active time.
-- Realtime invalidation: `SnapshotEvents` subscribes to `ev:{eventId}:team:{teamId}` after the
-  first snapshot, reloads silently on `outbox` broadcasts, pauses on background, and catches up on
-  resume. The broadcast payload is only `{seq}`; all game data stays behind the snapshot RPC.
-  Team topics are public channels, so a guessed topic leaks nothing.
+- Realtime invalidation: `SnapshotEvents` subscribes to `ev:{eventId}:team:{teamId}` and
+  `ev:{eventId}:public` after the first snapshot, reloads silently on `outbox` broadcasts, pauses on
+  background, and catches up on resume. The broadcast payload is only `{seq}`; all game data stays
+  behind the snapshot RPC. Topics are public channels, so a guessed topic leaks nothing.
 - The riddle screen opens from any non-completed, gate-cleared task. It runs a display clock from
   the server elapsed, pauses through the passcode sheet, shows the claim QR, and cancels the claim
   when the QR page is left. Redemption closes the riddle via `rpc_cancel_claim` returning
@@ -275,10 +294,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   meltdown tick/cron are live. The meltdown locks the row, validates fresh site proximity, pays
   the two distinct non-imposter clearers, penalises every non-causing team on failure, and fans
   out to the public and every team topic.
-- `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`, and
-  `rpc_admin_void_award` are live. All require an active admin staff row, write `audit_log`, and
-  append to `broadcast_outbox`; phase changes publish to the public and every team topic.
-  `inject_sabotage` remains in 1A.10.
+- `rpc_admin_set_phase`, `rpc_admin_correct_points`, `rpc_admin_grant_imposter`,
+  `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and `rpc_admin_cancel_sabotage` are live. All
+  require an active admin staff row, write `audit_log`, and append to `broadcast_outbox`; phase
+  changes publish to the public and every team topic.
 - `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, and
   `rpc_admin_audit` are live for the admin console. They are admin-guarded read-only calls and are
   not audited (they are polls).
@@ -302,8 +321,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
-  blocked (Mapbox package/token, seven designs, A RPCs, product values). Dev B's staff
-  auth/profile/routes are in place; the volunteer claim flow and admin dashboard are next.
+  blocked (Mapbox token/manual check, remaining screen designs, meltdown RPCs, product values).
+  Dev B's staff auth/profile/routes and the map foundation are in place; the volunteer claim flow
+  and admin dashboard are next.
 - GitHub Actions recovered on 2026-12-03. The player, staff, and db workflows are green on `main`
   through the 1A.12 merge; the player workflow keeps `workflow_dispatch`. The outage-era PRs
   (#19–#28) were locally verified.
@@ -332,11 +352,12 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Blocked or waiting
 
-- **Mapbox:** B's `b/map-foundation` PR (draft, changes requested) adds `mapbox_maps_flutter`,
-  the `mapbox` group and `MAPBOX_ACCESS_TOKEN`; re-review after B fixes the colour expressions and
-  the stale-arrival refresh.
-- **B screen designs:** design ownership is shared; B designs the B-owned screens with A's input,
-  with no formal approval gate.
+- **Mapbox:** PR #32 (draft) is ready for re-review: the colour expressions and stale-arrival
+  refresh are fixed. Set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device and
+  two-client blackout check.
+- **B screen designs:** P-05 is B-owned; P-17 is A's zone picker on B's map. P-11, P-12, P-14,
+  P-18, P-19, P-23 are still requirements. Design ownership is shared: B designs them with A's
+  input, no formal approval gate.
 - **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
   meltdown split/scope/sites, item costs, task energy, and shield duration (`PRD.md` §8).
 - **A RPCs:** none remaining. The shop, sabotage, meltdown, gate, admin read, staff passcode, and
@@ -352,10 +373,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 ## Next step
 
 - A: hardening, 5.6, and 5.8 are done; `0027_a_hardening` and `0028_a_archive` are on the remote.
-  The next release tag waits
-  for B's map merge and the §8 radar decision.
-- B: fix the map PR blockers, then build the volunteer claim flow, admin dashboard, P-18/P-19 site
-  QR, and deploy the staff web.
+  Review PR #32. The next release tag waits for B's map merge and the §8 radar decision.
+- B: PR #32 fixes are in; re-review and merge, then build the volunteer claim flow, admin console,
+  P-18/P-19 site QR, and deploy the staff web.
 - A+B: decide the §8 values and the real campus/grid/riddles.
 - `v0.0.3-alpha` is on the internal track and submitted to closed testing review; `v0.0.4-alpha`
   follows the map merge.
