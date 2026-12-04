@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(42);
+select plan(44);
 
 create temp table mt_ids (
   imposter_uid uuid,
@@ -329,6 +329,8 @@ select is((select state from public.meltdowns where id = (select meltdown_id fro
   'the meltdown is resolved');
 select is((select state from public.sabotages where id = (select sabotage_id from mt_ids)), 'resolved',
   'the sabotage is resolved');
+select is((select is_imposter from public.teams where id = (select imposter_team from mt_ids)), false,
+  'the imposter marker clears when the meltdown resolves');
 select is((select points_cached from public.teams where id = (select normal_team from mt_ids)), 115,
   'the normal team receives its payout share');
 select is((select points_cached from public.teams where id = (select shield_team from mt_ids)), 215,
@@ -435,6 +437,8 @@ select is((select penalty_pct from public.meltdowns where id = (select meltdown_
   'the expiry applies 25%');
 select is((select state from public.sabotages where id = (select sabotage_id from mt_ids)), 'failed',
   'the sabotage is failed');
+select is((select is_imposter from public.teams where id = (select second_team from mt_ids)), false,
+  'the imposter marker clears when the meltdown fails');
 select is((
   select count(*)::int from public.score_ledger where reason = 'meltdown_penalty'
 ), 3, 'the failure penalises every non-causing team');
