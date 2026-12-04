@@ -23,6 +23,7 @@ class _ShopScreenState extends State<ShopScreen> {
   GameSnapshot? _snapshot;
   String? _error;
   bool _loading = true;
+  final Set<String> _usedOneTime = {};
 
   @override
   void initState() {
@@ -98,6 +99,30 @@ class _ShopScreenState extends State<ShopScreen> {
     await _refresh();
   }
 
+  Future<void> _useItem(ShopItemView item) async {
+    try {
+      final result = await _shop.useItem(item.code);
+      if (!mounted) return;
+      setState(() => _usedOneTime.add(item.code));
+
+      if (result.isRadar) {
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => _RadarSheet(result: result),
+        );
+      } else if (result.isShield) {
+        _toast('Shield active until ${_clock(result.shieldUntil)}.');
+      }
+
+      await _refresh();
+    } on ShopFailure catch (error) {
+      if (mounted) _toast(error.message);
+    } catch (_) {
+      if (mounted) _toast('Could not use ${item.name}. Try again.');
+    }
+  }
+
   void _toast(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -126,6 +151,8 @@ class _ShopScreenState extends State<ShopScreen> {
 
     final theme = Theme.of(context);
     final items = snapshot.shop.items;
+    final shieldActive =
+        snapshot.team.shieldUntil?.isAfter(DateTime.now()) ?? false;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -162,6 +189,14 @@ class _ShopScreenState extends State<ShopScreen> {
                 item: item,
                 owned: _ownedCount(snapshot, item.code),
                 energy: snapshot.team.energy,
+                used: _usedOneTime.contains(item.code),
+                shieldActive: item.code == 'shield' && shieldActive,
+                onUse:
+                    (item.code == 'shield' || item.code == 'radar') &&
+                        _ownedCount(snapshot, item.code) > 0 &&
+                        !_usedOneTime.contains(item.code)
+                    ? () => _useItem(item)
+                    : null,
                 onBuy: () =>
                     _confirmPurchase(item, _ownedCount(snapshot, item.code)),
               ),
@@ -241,24 +276,32 @@ class _ShopItemCard extends StatelessWidget {
     required this.owned,
     required this.energy,
     required this.onBuy,
+    this.onUse,
+    this.used = false,
+    this.shieldActive = false,
   });
 
   final ShopItemView item;
   final int owned;
   final int energy;
   final VoidCallback onBuy;
+  final VoidCallback? onUse;
+  final bool used;
+  final bool shieldActive;
 
   bool get _notPriced => item.cost == null;
 
   bool get _limitReached =>
-      item.purchaseLimit != null && owned >= item.purchaseLimit!;
+      used ||
+      shieldActive ||
+      (item.purchaseLimit != null && owned >= item.purchaseLimit!);
 
   bool get _shortOnEnergy =>
       !_notPriced && !_limitReached && energy < item.cost!;
 
   String get _description => switch (item.code) {
     'shield' => 'Immune to imposter zone blocks while active.',
-    'radar' => "Reveals every team's position for a few seconds.",
+    'radar' => "Reveals every team's position for 30 seconds.",
     'hint' => 'Reveals an extra clue for one riddle.',
     _ => 'A useful item for the event.',
   };
@@ -305,7 +348,19 @@ class _ShopItemCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _Meta(icon: Icons.inventory_2_outlined, label: 'Owned $owned'),
-                if (limit == null)
+                if (shieldActive)
+                  _Meta(
+                    icon: Icons.shield_outlined,
+                    label: 'Active',
+                    color: scheme.primary,
+                  )
+                else if (used)
+                  _Meta(
+                    icon: Icons.check_circle_outline,
+                    label: 'Used',
+                    color: scheme.primary,
+                  )
+                else if (limit == null)
                   const _Meta(icon: Icons.all_inclusive, label: 'No limit')
                 else
                   _Meta(
@@ -342,6 +397,14 @@ class _ShopItemCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (onUse != null) ...[
+                  TextButton(
+                    key: ValueKey('shop-use-${item.code}'),
+                    onPressed: onUse,
+                    child: const Text('Use'),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 const SizedBox(width: 12),
                 SizedBox(
                   height: 40,
@@ -358,6 +421,10 @@ class _ShopItemCard extends StatelessWidget {
                     child: Text(
                       _notPriced
                           ? 'Soon'
+                          : shieldActive
+                          ? 'Active'
+                          : used
+                          ? 'Used'
                           : _limitReached
                           ? 'Max'
                           : 'Buy',
@@ -659,6 +726,102 @@ IconData _iconFor(String code) {
     'hint' => Icons.lightbulb_outline,
     _ => Icons.inventory_2_outlined,
   };
+}
+
+class _RadarSheet extends StatelessWidget {
+  const _RadarSheet({required this.result});
+
+  final ItemUseResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.radar, color: theme.colorScheme.primary),
+                const SizedBox(width: 10),
+                Text('Radar', style: theme.textTheme.headlineSmall),
+                const Spacer(),
+                Text(
+                  'Active until ${_clock(result.expiresAt)}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Every positioned team is shown for 30 seconds.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (result.teams.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text('No team positions are available right now.'),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: result.teams.length,
+                  itemBuilder: (context, index) {
+                    final team = result.teams[index];
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.circle,
+                        size: 14,
+                        color: _hexColor(team.color),
+                      ),
+                      title: Text(team.name),
+                      subtitle: Text(
+                        team.lat == null || team.lng == null
+                            ? 'Position unavailable'
+                            : '${team.lat!.toStringAsFixed(5)}, '
+                                  '${team.lng!.toStringAsFixed(5)}',
+                      ),
+                    );
+                  },
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Color _hexColor(String value) {
+  final hex = value.replaceFirst('#', '');
+  final parsed = int.tryParse(hex, radix: 16);
+  if (parsed == null) return const Color(0xFF3FA9F5);
+  return Color(0xFF000000 | parsed);
+}
+
+String _clock(DateTime? time) {
+  if (time == null) return '--:--';
+  final local = time.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
 }
 
 int _ownedCount(GameSnapshot snapshot, String code) {

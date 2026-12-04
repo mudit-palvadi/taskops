@@ -96,6 +96,14 @@ class _FakeShopRepository implements ShopRepository {
   Future<HintResult> useHint(String taskId, {String? idempotencyKey}) async {
     return HintResult(taskId: taskId, hint: 'A test clue.', alreadyUsed: false);
   }
+
+  @override
+  Future<ItemUseResult> useItem(
+    String itemCode, {
+    String? idempotencyKey,
+  }) async {
+    return ItemUseResult(itemCode: itemCode, effect: 'active');
+  }
 }
 
 Widget _app(

@@ -106,6 +106,14 @@ class _FakeShop implements ShopRepository {
       alreadyUsed: false,
     );
   }
+
+  @override
+  Future<ItemUseResult> useItem(
+    String itemCode, {
+    String? idempotencyKey,
+  }) async {
+    return ItemUseResult(itemCode: itemCode, effect: 'active');
+  }
 }
 
 class _EmptySnapshotEvents implements SnapshotEvents {
