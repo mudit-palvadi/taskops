@@ -10,7 +10,8 @@
 **2026-12-04** — Imposter marker expiry (`20261204130000_a_imposter_expiry`): the one-minute tick
 resolves an expired zone block and clears `teams.is_imposter`; `resolve_meltdown` clears the same
 marker on success or failure. An admin cancel returns the power and keeps the marker. `014`/`015`
-cover the zone-block and meltdown paths; 296 DB assertions in 18 files.
+cover the zone-block and meltdown paths; 296 DB assertions in 18 files. Applied to the remote
+(30 migrations).
 **2026-12-04** — Volunteer claim scoring and admin core: the staff web can scan the finish QR
 or type the claim code, preview team/task/elapsed, enter quality and 0–100 volunteer points, and
 redeem; the server is authoritative. The volunteer home shows the server-synced rotating passcode,
@@ -20,7 +21,7 @@ returns the event phase, multipliers, and projected base score; `rpc_redeem_clai
 points/quality, locks the claim row so concurrent redeems cannot double-award, and keeps replay
 idempotent across a later blackout. Phase changes carry the expected current phase, and passcode
 cards subscribe to the staff topic for force rotations. 58 staff tests and 290 DB assertions in 18
-files pass; `0029_b_staff_claims` is local-only until the remote is migrated.
+files pass; `0029_b_staff_claims` is applied to the remote.
 **2026-12-04** — PR #32 merged as `556f802`: Mapbox 3.36.1, the map screen/cubit/surface, the
 zone picker, public-topic invalidations, publishable-key enforcement, and GitHub build artifacts.
 `player` and `staff` are green on `main`; the real-token map/device and two-client blackout checks
@@ -271,15 +272,13 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   tag is `v0.0.4-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
   Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 33 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Twenty-eight migrations are applied remotely, latest `20261203190000_a_archive`; B's
-  `20261204120000_b_staff_claims` and A's `20261204130000_a_imposter_expiry` are local-only.
+- Thirty migrations are applied remotely, latest `20261204130000_a_imposter_expiry`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
-  `20261203190000_a_archive` (28 total). The local stack is at 30 after B's
-  `20261204120000_b_staff_claims` and A's `20261204130000_a_imposter_expiry`.
+  `20261204130000_a_imposter_expiry` (30 total). The local stack is also at 30.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
