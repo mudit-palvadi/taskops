@@ -191,44 +191,29 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     if (map == null) return;
 
     if (!_sourcesReady) {
-      await _ensureSource(
-        map,
-        GeoJsonSource(id: _zonesSource, data: model.zonesGeoJson),
-      );
-      await _ensureSource(
-        map,
-        GeoJsonSource(id: _selfSource, data: model.selfGeoJson),
-      );
-      await _ensureSource(
-        map,
-        GeoJsonSource(id: _accuracySource, data: model.accuracyGeoJson),
-      );
-      await _ensureSource(
-        map,
-        GeoJsonSource(id: _tasksSource, data: model.tasksGeoJson),
-      );
-      await _ensureSource(
-        map,
-        GeoJsonSource(id: _lootboxesSource, data: model.lootboxesGeoJson),
-      );
+      await _ensureSource(map, _zonesSource);
+      await _ensureSource(map, _selfSource);
+      await _ensureSource(map, _accuracySource);
+      await _ensureSource(map, _tasksSource);
+      await _ensureSource(map, _lootboxesSource);
       _sourcesReady = true;
-    } else {
-      await map.updateSource(
-        GeoJsonSource(id: _zonesSource, data: model.zonesGeoJson),
-      );
-      await map.updateSource(
-        GeoJsonSource(id: _selfSource, data: model.selfGeoJson),
-      );
-      await map.updateSource(
-        GeoJsonSource(id: _accuracySource, data: model.accuracyGeoJson),
-      );
-      await map.updateSource(
-        GeoJsonSource(id: _tasksSource, data: model.tasksGeoJson),
-      );
-      await map.updateSource(
-        GeoJsonSource(id: _lootboxesSource, data: model.lootboxesGeoJson),
-      );
     }
+
+    // Inline GeoJSON is not part of a volatile source update in 3.36.1, so set
+    // the data property explicitly after the source exists.
+    await map.setStyleSourceProperty(_zonesSource, 'data', model.zonesGeoJson);
+    await map.setStyleSourceProperty(_selfSource, 'data', model.selfGeoJson);
+    await map.setStyleSourceProperty(
+      _accuracySource,
+      'data',
+      model.accuracyGeoJson,
+    );
+    await map.setStyleSourceProperty(_tasksSource, 'data', model.tasksGeoJson);
+    await map.setStyleSourceProperty(
+      _lootboxesSource,
+      'data',
+      model.lootboxesGeoJson,
+    );
 
     if (!_layersReady) {
       await _addLayers(map);
@@ -247,9 +232,9 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     }
   }
 
-  Future<void> _ensureSource(MapboxMap map, Source source) async {
-    if (!await _sourceExists(map, source.id)) {
-      await map.addSource(source);
+  Future<void> _ensureSource(MapboxMap map, String id) async {
+    if (!await _sourceExists(map, id)) {
+      await map.addSource(GeoJsonSource(id: id));
     }
   }
 

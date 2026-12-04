@@ -265,6 +265,29 @@ void main() {
     expect(cubit.state.basemapError, isNull);
   });
 
+  test('zone and arrival changes refresh the snapshot', () async {
+    final arrivals = ArrivalEvents();
+    final snapshots = _Snapshots((_) async => buildSnapshot());
+    final cubit = _cubit(snapshots: snapshots, arrivals: arrivals);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    arrivals.addReport(zoneId: 'z1', arrived: ['task-1'], unlocked: const []);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(snapshots.calls, 2);
+
+    arrivals.addReport(zoneId: 'z2', arrived: const [], unlocked: const []);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(snapshots.calls, 3);
+
+    arrivals.addReport(zoneId: 'z2', arrived: const [], unlocked: const []);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(snapshots.calls, 3);
+  });
+
   test('selection toggles, deduplicates, and enforces the maximum', () async {
     final cubit = _cubit(
       snapshots: _Snapshots((_) async => buildSnapshot()),

@@ -66,12 +66,12 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
       repository: context.read<PositionRepository>(),
       onReported: (report) {
         if (!mounted) return;
-        _arrivals.addReport(
+        final changed = _arrivals.addReport(
+          zoneId: report.zoneId,
           arrived: report.arrivedTaskIds,
           unlocked: report.unlockedTaskIds,
         );
-        if (report.unlockedTaskIds.isNotEmpty ||
-            report.arrivedTaskIds.isNotEmpty) {
+        if (changed) {
           unawaited(_home.refresh());
         }
       },
