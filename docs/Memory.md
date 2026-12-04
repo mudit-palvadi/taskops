@@ -11,7 +11,9 @@
 radar and one shield. Using the radar writes one active `radar_scans` row for **30 seconds** and
 returns the positions captured at use time; the item is then gone and cannot be rebought. `013`
 covers both purchase limits, the 30 s expiry, the returned team positions, and the active scan.
-310 DB assertions in 19 files. The shop's shield use button and B's radar overlay remain.
+310 DB assertions in 19 files. Applied to the remote (32 migrations); the smoke test returned
+`effect=radar`, 1 team, and a 30 s expiry. The shop's shield use button and B's radar overlay
+remain.
 **2026-12-04** — Admin map reads (`20261204140000_a_admin_map_reads`):
 `rpc_admin_positions(event_id, updated_since)` returns the latest team positions for B's live map;
 `rpc_admin_meltdown(event_id)` returns the latest meltdown and both site QR codes for P-19. Both are
@@ -282,14 +284,13 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   tag is `v0.0.4-alpha`). Android target SDK is 36. The adaptive launcher icon and the 512 × 512
   Play icon are generated from `app_player/assets/icon/app_icon.png`.
 - The Supabase project has 33 public tables, PostGIS 3.3.7 in `extensions`, and RLS on every table.
-- Thirty-one migrations are applied remotely, latest `20261204140000_a_admin_map_reads`.
+- Thirty-two migrations are applied remotely, latest `20261204150000_a_radar`.
 - The staff migrations `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote; the staff app can use `rpc_staff_me`.
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
-  `20261204140000_a_admin_map_reads` (31 total). The local stack is at 32 with
-  `20261204150000_a_radar`.
+  `20261204150000_a_radar` (32 total). The local stack is at 32.
 - `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
   the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
@@ -346,8 +347,7 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
 - Docker is running. The local stack is migrated through all 32 migrations and `supabase test db`
   passes 310 assertions in 19 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
-  cannot parse `[local_smtp]`. The remote has 31 migrations; `20261204150000_a_radar` is local-only
-  until this branch merges.
+  cannot parse `[local_smtp]`. The remote has 32 migrations, matching local.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
