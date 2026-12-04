@@ -101,8 +101,9 @@ event, then on the local database.
 **Notes:** 1B.1/1B.2 are merged on `main` (PR #32); tick them after the manual token/device check.
 Public-topic invalidations (1B.2 blackouts) are fixed in `SnapshotEvents`. 1B.4 and the
 phase/passcode/claim parts of 1B.5 are implemented in PR #37; tick them after merge and
-the phone-browser check. The 1B.5 live map is blocked on `rpc_admin_positions`; 1B.6 is blocked on
-`admin-staff` and the station RPCs. 1B.3 is unblocked now that 1A.9 is live; P-18/P-19 remain.
+the phone-browser check. The 1B.5 live-map read `rpc_admin_positions` is live; B's UI remains. 1B.6
+is blocked on `admin-staff` and the station RPCs. 1B.3's server QR read `rpc_admin_meltdown` is live;
+B's P-18/P-19 UI remains.
 
 ## Phase 2 — Lootboxes, economy, radar
 

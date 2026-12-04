@@ -32,8 +32,12 @@ implemented; map PR #32 is merged with the manual token/device check still pendi
   `rpc_resolve_meltdown` are live; the snapshot `meltdown` has the state, expiry, penalty, and the
   two site lat/lng/state rows. The tick and site/resolved/failed broadcasts go to every team topic.
   B owns the P-18 map and P-19 site QR; the force-resolve RPC is live but its admin UI is still
-  pending. Site QRs are in
-  `meltdown_sites.qr_code`; no read/print RPC exists yet (PI-27), so the demo reads them from the DB.
+  pending. Site QRs are in `meltdown_sites.qr_code`; `rpc_admin_meltdown(event_id)` now returns the
+  latest meltdown and both site QR codes to an admin, so P-19 can print them (PI-27 server side).
+- **Admin map reads:** `rpc_admin_positions(event_id, updated_since)` returns the latest team
+  positions (name, colour, imposter flag, lat/lng, accuracy, heading, speed, updated_at) for the
+  admin live map; `rpc_admin_meltdown(event_id)` returns the latest meltdown with its two site QR
+  codes and state. Both are admin-only and pull-based.
 
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
   `LocationService.fixes`, `latest`, `start()`, `stop()`, `dispose()`. It is app-scoped and starts
@@ -69,9 +73,9 @@ implemented; map PR #32 is merged with the manual token/device check still pendi
 | --- | --- | --- |
 | Mapbox token | B | The map is merged; set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device check. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements. Design ownership is shared: B designs them with A's input, no formal approval gate. |
-| Meltdown surfaces | B | The server is live; B's P-18 map and P-19 site QR remain. |
+| Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 print UI remain. |
 | Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
-| Admin live map | B | `rpc_admin_positions` is documented but not implemented; the map needs a frozen payload. |
+| Admin live map | B | `rpc_admin_positions` is live; B's admin map UI remains. |
 | Staff/station management | B | `admin-staff` and station RPCs are not implemented; 1B.6 cannot start. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
