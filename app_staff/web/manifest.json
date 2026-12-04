@@ -1,12 +1,12 @@
 {
-    "name": "staff",
-    "short_name": "staff",
+    "name": "Task Ops 5 — Staff",
+    "short_name": "Task Ops Staff",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "description": "Task Ops 5 staff console.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
