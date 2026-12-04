@@ -451,7 +451,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `tick_meltdowns()` | cron | advances 10/15/20/25 and fails at expiry |
 | `rpc_radar_scan()` | team | energy debit, frozen snapshot |
 | `rpc_purchase(item_code, idempotency_key)` | team | energy, purchase limit, ledger; replay-safe |
-| `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar consumption; a hint returns the clue; replay-safe |
+| `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar use; a hint returns the clue; radar inserts an active 30 s scan and returns team positions; replay-safe |
 | `rpc_admin_inject_sabotage(team_id, kind, zone_ids, reason)` | admin | injects a zone block, audited |
 | `rpc_admin_cancel_sabotage(sabotage_id, reason)` | admin | cancels an active block, audited |
 | `rpc_admin_*` mutations | admin | every mutating call audited |
