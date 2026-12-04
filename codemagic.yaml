@@ -114,8 +114,8 @@ workflows:
             echo "MAPBOX_ACCESS_TOKEN must be a public token (pk.)" >&2
             exit 1
           fi
-          if [[ "$SUPABASE_PUBLISHABLE_KEY" == sb_secret_* ]]; then
-            echo "SUPABASE_PUBLISHABLE_KEY must not be a secret key" >&2
+          if [[ "$SUPABASE_PUBLISHABLE_KEY" != sb_publishable_* ]]; then
+            echo "SUPABASE_PUBLISHABLE_KEY must be an sb_publishable_ key" >&2
             exit 1
           fi
           flutter build appbundle --release \
