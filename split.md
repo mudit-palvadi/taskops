@@ -75,8 +75,8 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit` |
-| Dev B | `rpc_open_lootbox`, `rpc_radar_scan`, `rpc_staff_me`, `rpc_admin_positions`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit`, `rpc_admin_positions`, `rpc_admin_meltdown` |
+| Dev B | `rpc_open_lootbox`, `rpc_staff_me`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
 
@@ -98,7 +98,8 @@ Both developers may read and write the database. To keep that from becoming a me
 - Participant map: Mapbox style, zones, self, flags, blackouts, radar overlay, meltdown map mode,
   AR fallback.
 - Lootboxes: spawn display, proximity, claim, reward reveal, already-looted, lootbox RPCs and tables.
-- Radar: scan RPC, table, full-map reveal overlay, expiry.
+- Radar: full-map reveal overlay and expiry; the server is A's `rpc_use_item('radar')` and the
+  `radar_scans` table.
 - Gates: engine, three mini-games, gate route used by riddles and lootboxes; calls A's
   `rpc_gate_passed` to record a cleared gate.
 - Volunteer app (web): QR scan or typed claim code, claim lookup, point entry, own passcode display.
@@ -306,15 +307,15 @@ imposter or has an active shield.
 { "task_id": "uuid", "gate_passed_at": "..." }
 ```
 
-**`rpc_radar_scan()`** — Dev B
+**Radar** — `rpc_use_item('radar', null, key)`; one per team, 30 seconds.
 
 An existing `active` row with `expires_at <= now()` is cleared in the same transaction before the
-new scan is inserted.
+new scan is inserted. No separate `rpc_radar_scan` exists.
 
 ```json
-{ "expires_at": "...",
+{ "item_code": "radar", "effect": "radar", "expires_at": "...",
   "teams": [ { "team_id": "uuid", "name": "Team 2", "color": "#F5A623",
-               "lat": 0.0, "lng": 0.0, "age_s": 12 } ] }
+               "lat": 0.0, "lng": 0.0, "accuracy_m": 12, "updated_at": "..." } ] }
 ```
 
 **`rpc_open_lootbox(p_lootbox_id, p_idempotency_key)`** — Dev B
@@ -339,11 +340,12 @@ Errors: `team_not_found`, `event_not_live`, `item_not_found`, `item_not_configur
 ```json
 { "item_code": "shield", "effect": "active", "shield_until": "..." }
 { "item_code": "hint", "effect": "hint", "task_id": "...", "hint": "...", "already_used": false }
-{ "item_code": "radar", "effect": "consumed" }
+{ "item_code": "radar", "effect": "radar", "expires_at": "...", "teams": [] }
 ```
 
 A hint on the same task returns the existing hint with `already_used: true` and consumes nothing.
-The radar effect is consumed here; B's `rpc_radar_scan` calls this RPC and then reveals.
+The radar effect is consumed here and returns the captured team positions; B's overlay renders that
+payload for 30 seconds.
 Errors: `team_not_found`, `event_not_live`, `item_not_found`, `item_not_owned`,
 `item_not_configured`, `shield_active`, `task_not_found`, `hint_not_available`,
 `idempotency_key_required`.
@@ -668,6 +670,8 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-04 | Admin map reads: `rpc_admin_positions(event_id, updated_since)` returns latest team positions for B's live map; `rpc_admin_meltdown(event_id)` returns the latest meltdown and both site QR codes for P-19 | A + B |
 | 2026-12-04 | Radar/shield limits: one radar per team, 30 s active scan written by `rpc_use_item` and returned with the captured team positions; one shield per team | A |
 | 2026-12-04 | Shop use UI: owned shield/radar use via `rpc_use_item`; shield expiry and radar 30 s team-list sheet | A |
+| 2026-12-05 | Zone model: named POI polygons with neutral gaps instead of a uniform hex grid; position resolution stays `ST_Contains`, `q/r` are opaque IDs. The demo uses 17 VIT Chennai footprints. Merged as PR #42 | A + B |
+| 2026-12-05 | VIT map viewport (campus-bounded panning, dark outside mask), 17 POI zones, and QR auto-close after scoring; the basic player→volunteer score loop is verified. PR #42 merged (`9d53bea`) | B |
 
 ## 11. When to delete this file
 

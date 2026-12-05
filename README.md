@@ -1,12 +1,13 @@
 # Task Ops 5
 
-An app-driven campus treasure hunt with a hexagonal zone map, riddles, lootboxes, and sabotage.
+An app-driven campus treasure hunt with named zones, riddles, lootboxes, and sabotage.
 
-**Status:** Phase 1 in progress. Phase 0 core is complete except Gate 0 sign-off (0.14). The player
-loop, shop, sabotage, meltdown, staff passcode, staff auth, and the Mapbox map foundation are
-implemented; PR #32 is merged and the manual tile/device check remains. Volunteer claim scoring
-and the admin phase/passcode/claim core are implemented in PR #37; the admin live map,
-staff/station management, and team registration UI remain.
+**Status:** Phase 1 in progress. Phase 0 core is complete except Gate 0 sign-off (0.14). PR #42 is
+merged: the player map is centered and bounded to VIT Chennai, the demo uses 17 named POI zones
+instead of the hex grid, and the player-to-volunteer score loop is verified end to end (passcode
+pause, claim QR, volunteer scoring, auto-close, home/leaderboard). Still open: 1B.2 marker checks,
+1B.3 meltdown map/site scan, 1B.5 admin live map, 1B.6 staff/station management, 1B.7 team
+registration, radar overlay, lootboxes, gates, staff web deploy, and the admin console.
 
 ## Docs
 

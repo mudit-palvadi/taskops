@@ -1,16 +1,19 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-04** in PR #37: volunteer claim scoring and the admin phase/passcode core are
-implemented; map PR #32 is merged with the manual token/device check still pending.
+**2026-12-05** in PR #42: the VIT map viewport, 17 named POI zones, and the player-to-volunteer
+score loop are merged; the manual tile and typed-claim checks are done, and the two-client
+blackout and phone-browser camera checks remain.
 
 ## Ready now
 
-- **Map foundation:** `mapbox_maps_flutter` 3.36.1 is merged on `main` (PR #32); the map
-  screen/cubit render zones, self/accuracy, arrived pins, flags, lootbox markers, blackouts, and the
-  zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`; an empty token shows
-  the placeholder. Realtime invalidation covers the public topic too, so blackouts and phase changes
-  reach every client.
+- **Map:** PR #42 merged `mapbox_maps_flutter` 3.36.1 with a camera fixed to VIT Chennai, panning
+  bounded to the campus outline, and a dark mask over the area outside it. The map renders 17
+  named POI zones (real OpenStreetMap footprints), self/accuracy, arrived pins, flags, lootbox
+  markers, blackouts, and the zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`;
+  an empty token shows the placeholder. Realtime invalidation covers the public topic too, so
+  blackouts and phase changes reach every client. Tiles/zones/puck are checked on the emulator;
+  the two-client blackout check remains.
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
   `rpc_staff_me` profile/station loading, and the volunteer station invariant. `staff.yml` and
   `db.yml` are in `.github/workflows`.
@@ -53,13 +56,14 @@ implemented; map PR #32 is merged with the manual token/device check still pendi
 - **Map route:** `/map` renders the map; the optional `mode=zone_pick` query reads `max` from
   `GoRouterState` and returns sorted ids. The reusable `ZoneSheet` is in
   `app_player/lib/features/home/zone_sheet.dart`.
-- **Volunteer web:** the volunteer home shows the rotating passcode and station; scan (browser
-  camera, `mobile_scanner`) or typed claim code opens the claim, shows team/task/elapsed, takes
-  quality plus 0–100 volunteer points, and returns the server-computed award. `rpc_claim_lookup`
-  accepts the short code or the scanned claim id; `rpc_redeem_claim` is live and tested. Browser
-  scanning needs HTTPS; Chrome/Edge/Safari use the native detector, Firefox falls back to a CDN
-  WASM backend, and typed entry is the no-camera fallback (it still needs a connection). The `admin-teams` Edge
-  Function is at v3 (create team, reset password).
+- **Volunteer web:** verified end to end with typed claim entry: the volunteer home shows the
+  rotating passcode and station; the claim lookup shows team/task/elapsed, takes quality plus
+  0–100 volunteer points, and returns the server-computed award. The player QR now closes itself
+  when the snapshot shows the task completed. `rpc_claim_lookup` accepts the short code or the
+  scanned claim id; `rpc_redeem_claim` is live and tested. Browser camera scanning needs HTTPS;
+  Chrome/Edge/Safari use the native detector, Firefox falls back to a CDN WASM backend, and typed
+  entry is the no-camera fallback. The `admin-teams` Edge Function is at v3 (create team, reset
+  password). The phone-browser camera scan waits on the staff web HTTPS deploy.
 - **Gate pass:** `rpc_gate_passed(task_id, elapsed_s)` is live; the gate mini-games can record
   their result and `rpc_open_riddle` will accept the task.
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
@@ -68,35 +72,38 @@ implemented; map PR #32 is merged with the manual token/device check still pendi
   phase and claim screens are live; corrections, sabotage, and audit remain placeholders.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
-- **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, 12 zones, 3 tasks, Demo Team
-  (`TaskOpsDemo2026!`), a demo volunteer (`TaskOpsVol2026!`), and a per-volunteer rotating code.
+- **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, 17 named POI zones, 2 tasks at the
+  Tennis Court and Academic Block 3, Demo Team (`TaskOpsDemo2026!`), a demo volunteer
+  (`TaskOpsVol2026!`), and a per-volunteer rotating code.
 
 ## Still blocking
 
 | Blocker | Owner | Notes |
 | --- | --- | --- |
-| Mapbox token | B | The map is merged; set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual tile/device check. |
-| B screen designs | A + B | P-05, P-11, P-12, P-14, P-18, P-19, P-23 are requirements. Design ownership is shared: B designs them with A's input, no formal approval gate. |
-| Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 print UI remain. |
-| Product values | A + B | Lootbox weights/radius, radar duration/identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
+| Map marker checks | B | Flags/lootboxes/blackouts; two-client blackout not run yet. |
+| Radar overlay | B | 2B.4; `rpc_use_item('radar')` and `radar_scans` are live. |
+| Lootboxes | B | 2B.1/2B.2; `rpc_open_lootbox` is missing and §8 weights/radius are open. |
+| Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
+| Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
+| B screen designs | A + B | P-05 is done; P-11, P-12, P-14, P-18, P-19, P-23 remain. |
+| Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | Admin live map | B | `rpc_admin_positions` is live; B's admin map UI remains. |
 | Staff/station management | B | `admin-staff` and station RPCs are not implemented; 1B.6 cannot start. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
 ## Safe starting order
 
-1. Volunteer claim scoring (1B.4): implemented in PR #37; run the phone-browser scan and
-   typed code checks against the demo event.
-2. Admin phase/passcode/claim core (1B.5): implemented in PR #37; the live map still
-   needs `rpc_admin_positions`, and staff/station management still needs `admin-staff`.
-3. Map (1B.1/1B.2): the foundation is merged on `main`; the snapshot now carries the meltdown
-   object, so 1B.3 is unblocked. Set `MAPBOX_ACCESS_TOKEN` and do the manual tile/device
-   and two-client blackout check. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16 uses it
-   with a fallback list. B designs the remaining map screens with A's input.
-4. Gates/lootboxes/radar/meltdown sites: gate integration and the shop RPCs are ready
-   (`rpc_gate_passed`, `rpc_purchase`, `rpc_use_item`); lootboxes/radar still wait for the
-   reward/radar values. The radar scan should call `rpc_use_item('radar', null, key)` before
-   revealing. The P-19 site scan calls `rpc_confirm_meltdown_fix`.
+1. Map checks (1B.1/1B.2): PR #42 is merged and the tile/zone/puck check is done. Run the
+   two-client blackout check and verify flags/lootbox markers with demo data. The zone picker is
+   `/map?mode=zone_pick&max=3`; A's P-16 uses it with a fallback list.
+2. Meltdown map/site scan (1B.3): the snapshot carries the meltdown object and
+   `rpc_admin_meltdown` returns the site QRs, so the P-18 map and P-19 scan are unblocked.
+3. Radar overlay (2B.4): call `rpc_use_item('radar', null, key)` from the map, then draw the
+   returned team positions for 30 seconds.
+4. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
+   phone-browser camera scan can be tested; typed entry is already verified.
+5. Lootboxes and gates: `rpc_open_lootbox` and the gate engine are still missing. The P-19 site
+   scan calls `rpc_confirm_meltdown_fix`; the admin live map and staff/station management remain.
 
 ## Coordination
 

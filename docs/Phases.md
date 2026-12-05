@@ -2,10 +2,12 @@
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
-hardening are complete. Dev B's staff auth/profile/routes and Mapbox map foundation are merged;
-volunteer claim scoring and the admin phase/passcode/claim core are implemented on
-PR #37, with the manual browser/device check pending. 2A.1's server side is live (use
-UI pending), 2A.3/2A.4 are live; 2A.2 radar awaits the §8 cooldown value.
+hardening are complete. Dev B's staff auth/profile/routes, VIT map viewport, 17 named POI zones,
+and the volunteer claim flow are merged in PR #42; the player-to-volunteer score loop is verified
+end to end. 2A.1's server side is live (use UI pending), 2A.3/2A.4 are live; 2A.2 radar is live
+(one per team, 30 s) and B's overlay remains. Remaining B work: map markers check, meltdown
+map/site scan, admin live map, staff/station management, team registration, radar overlay,
+lootboxes, gates, and the staff web deploy.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -87,10 +89,10 @@ when the zone block expires or the meltdown resolves/fails; an admin cancel retu
 | # | Deliverable | Depends on |
 | --- | --- | --- |
 | [x] 1B.0 | Staff web auth: email/password, `rpc_staff_me` profile, role routes | 0.2 |
-| 1B.1 | Map basemap, zones, own position, accuracy ring | 0.14 |
+| [x] 1B.1 | Map basemap, zones, own position, accuracy ring | 0.14 |
 | 1B.2 | Map markers: flags, lootboxes, blackouts | 1B.1 |
 | 1B.3 | Meltdown map mode and site QR scan | 1B.2, 1A.9 |
-| 1B.4 | Volunteer web: sign-in, own rotating passcode, scan or typed claim code, lookup, points | 1A.5, 1A.12 |
+| [x] 1B.4 | Volunteer web: sign-in, own rotating passcode, scan or typed claim code, lookup, points | 1A.5, 1A.12 |
 | 1B.5 | Admin console shell, phase control, live map, own passcode view/force-rotate | 1A.10, 1A.12 |
 | 1B.6 | Admin staff and station management, volunteer create/assign/deactivate | 1B.5 |
 | 1B.7 | Admin team registration and password reset UI | 1B.5, 0.6 |
@@ -98,12 +100,13 @@ when the zone block expires or the meltdown resolves/fails; an admin cancel retu
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
 event, then on the local database.
 
-**Notes:** 1B.1/1B.2 are merged on `main` (PR #32); tick them after the manual token/device check.
-Public-topic invalidations (1B.2 blackouts) are fixed in `SnapshotEvents`. 1B.4 and the
-phase/passcode/claim parts of 1B.5 are implemented in PR #37; tick them after merge and
-the phone-browser check. The 1B.5 live-map read `rpc_admin_positions` is live; B's UI remains. 1B.6
-is blocked on `admin-staff` and the station RPCs. 1B.3's server QR read `rpc_admin_meltdown` is live;
-B's P-18/P-19 UI remains.
+**Notes:** PR #42 merged the VIT map viewport, 17 named POI zones, and the basic score loop. 1B.1
+is verified (tiles, zones, own position, accuracy ring); 1B.2 still needs the lootbox/blackout data
+and two-client checks. Public-topic invalidations (1B.2 blackouts) are in `SnapshotEvents`. 1B.4 is
+verified with typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy.
+The 1B.5 phase/passcode/claim core is live; its live map (`rpc_admin_positions`) and the admin
+screens remain. 1B.6 is blocked on `admin-staff` and the station RPCs. 1B.3's server QR read
+`rpc_admin_meltdown` is live; B's P-18/P-19 UI remains. The radar overlay is 2B.4.
 
 ## Phase 2 — Lootboxes, economy, radar
 
@@ -126,7 +129,7 @@ and the use writes `radar_scans`. B's 2B.4 map overlay remains.
 | --- | --- | --- |
 | 2B.1 | Lootbox tables, spawn, claim RPC, already-looted | 0.14 |
 | 2B.2 | Lootbox UI: proximity, open, reward reveal | 2B.1, 1B.1 |
-| 2B.3 | Radar RPC and table | 0.14 |
+| [x] 2B.3 | Radar RPC and table | 0.14 |
 | 2B.4 | Radar overlay with expiry | 2B.3, 1B.1 |
 | 2B.5 | Admin sabotage injection and cancellation UI | 1B.5, 1A.8 |
 | 2B.6 | Admin audit view and standings export | 1B.5 |

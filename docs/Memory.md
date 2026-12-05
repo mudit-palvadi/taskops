@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-05** — PR #42 merged (`9d53bea`): the VIT map viewport and dark campus mask, 17 named POI
+zones, and the QR auto-close after scoring. Local `main` is pulled. Player tests are **164**; staff
+tests are **58**; the DB suite is **310** assertions. The remote demo now has both tasks completed
+from the verification run.
 **2026-12-05** — Basic score loop verified end to end: the player opened a riddle, a volunteer
 paused it with the rotating passcode, the player completed it and showed the QR, the volunteer
 looked up the claim and scored it, and the player's QR now closes itself when the snapshot shows the
@@ -234,17 +238,20 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 - `app_player` has a login screen with persisted Supabase session restore (splash on startup; a
   transient failure keeps the session; an invalid or removed team signs out), auth cubit, snapshot
-  model, `HomeCubit`, a riddle-list home, a server clock, the Mapbox map foundation, the riddle
+  model, `HomeCubit`, a riddle-list home, a server clock, the VIT map viewport, the riddle
   screen, a leaderboard screen, the shop with shield/radar/hint use, the sabotage screens, the zone
-  sheet, and settings with sign-out. `flutter analyze` is clean and 162 tests pass.
+  sheet, and settings with sign-out. The player map uses a fixed VIT Chennai camera, bounded
+  panning, and a dark campus mask. `flutter analyze` is clean and 164 tests pass.
 - A single app-scoped `LocationService` shares the position stream and latest fix; the map reads it
   and never opens its own GPS stream. `GameSnapshot` exposes the zone geometry, blackouts, meltdown,
   lootboxes, shop, and the team shield time.
 - The map uses `mapbox_maps_flutter` 3.36.1 with `MAPBOX_ACCESS_TOKEN` from the build environment.
-  Without a token it shows the placeholder and never constructs the platform map. It renders the
-  zones (normal/revealed/unread/blacked out), own position and meter accuracy ring, arrived pins,
-  completed flags, lootbox markers, zone taps → `ZoneSheet`, and `/map?mode=zone_pick` selection.
-  The render model/cubit are tested with a fake surface; real tiles and device checks are manual.
+  Without a token it shows the placeholder and never constructs the platform map. It opens
+  centered on VIT Chennai, bounds panning to the campus outline plus a small margin, and masks the
+  area outside it. It renders 17 named POI zones (normal/revealed/unread/blacked out), own position
+  and meter accuracy ring, arrived pins, completed flags, lootbox markers, zone taps → `ZoneSheet`,
+  and `/map?mode=zone_pick` selection. The render model/cubit are tested with a fake surface; the
+  tile/zone/puck check is manual and the two-client blackout check remains.
 - Snapshots are cached locally (`shared_preferences`): a successful fetch replaces the cache; an
   offline fetch returns the last snapshot marked stale; the home shows an offline banner; sign-out
   clears the cache.
@@ -317,8 +324,9 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The remote has a **test-only demo event**: 17 named POI zones from VIT Chennai footprints,
   2 pre-revealed placeholder tasks (Tennis Court, Academic Block 3), Demo Team
   (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). It has no end time and stays
-  live until an admin freezes it. The run book is `docs/DEMO_EVENT.md`. The real campus zone list
-  and 12–15 riddles are still open.
+  live until an admin freezes it. The verification run scored both tasks (220 pts, 110 energy);
+  reset the demo play data before a fresh run. The run book is `docs/DEMO_EVENT.md`. The real
+  campus zone list and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, `rpc_redeem_claim`, `rpc_gate_passed`, and `rpc_staff_me` are live. Claim
@@ -368,10 +376,10 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   cannot parse `[local_smtp]`. The remote has 32 migrations, matching local.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
-  lists what B can start (volunteer web, admin shell, gate integration, map data) and what is still
-  blocked (Mapbox token/manual check, remaining screen designs, radar cooldown, product values).
-  Dev B's staff auth/profile/routes, map foundation, volunteer claim flow, and admin phase/passcode
-  core are in place; the admin live map and staff/station management remain.
+  lists what B can start (map markers, meltdown, radar, staff deploy) and what is still blocked
+  (lootbox/gate work, admin staff management, product values). Dev B's staff auth/profile/routes,
+  map viewport and POI zones, volunteer claim flow, and admin phase/passcode core are in place; the
+  admin live map and staff/station management remain.
 - GitHub Actions recovered on 2026-12-03. The player, staff, and db workflows are green on `main`
   through the 1A.12 merge; the player workflow keeps `workflow_dispatch`. The outage-era PRs
   (#19–#28) were locally verified.
@@ -400,38 +408,42 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 
 ## Blocked or waiting
 
-- **Mapbox:** PR #32 is merged. Set `MAPBOX_ACCESS_TOKEN` locally/Codemagic and do the manual
-  tile/device and two-client blackout check.
+- **Mapbox:** PR #42 is merged. The tile/zone/puck check is done on the emulator; the two-client
+  blackout check remains.
 - **B screen designs:** P-05 is B-owned; P-17 is A's zone picker on B's map. P-11, P-12, P-14,
   P-18, P-19, P-23 are still requirements. Design ownership is shared: B designs them with A's
   input, no formal approval gate.
-- **Product values:** lootbox weights/radius, radar duration/identity, zone-block duration,
-  meltdown split/scope/sites, item costs, task energy, and shield duration (`PRD.md` §8).
+- **Product values:** lootbox weights/radius, radar identity, zone-block duration, meltdown
+  split/scope/sites, item costs, task energy, and shield duration (`PRD.md` §8).
 - **A RPCs:** none remaining. The shop, sabotage, meltdown, gate, admin read, staff passcode, and
   hardening RPCs are done.
-- **Real event content:** campus/grid size, station locations, and the 12-15 riddles; the demo
-  placeholders are live.
+- **Real event content:** the final campus zone list, station locations, and the 12-15 riddles;
+  the demo placeholders are live.
 - **Staff migrations:** `20261203090000_a_staff_station_required` and
   `20261203091000_b_staff_profile` are applied to the remote (2026-12-03).
-- **B follow-ups:** the volunteer claim flow, admin dashboard, `admin-staff`, the P-18/P-19 site
-  QR surface, and the staff web deploy are not implemented. `staff.yml` and `db.yml` are in place.
+- **B follow-ups:** the volunteer claim flow is verified; the remaining map modes (meltdown map
+  and site scan, radar overlay), lootboxes, gates, admin live map, admin staff/station management,
+  and the staff web deploy are not implemented. `staff.yml` and `db.yml` are in place.
 - **GitHub Actions:** recovered; the workflows are green on `main`.
 
 ## Next step
 
 - A: hardening, 5.6, and 5.8 are done; `0027_a_hardening` and `0028_a_archive` are on the remote.
-  The next release tag waits on the manual map check and the §8 radar decision.
-- B: run the manual map/token and two-client blackout checks, then build the volunteer claim flow,
-  admin console, P-18/P-19 site QR, and deploy the staff web.
-- A+B: decide the §8 values and the real campus/grid/riddles.
+  The map tile/zone check is done; the next release tag waits on the two-client blackout check and
+  the §8 radar decision.
+- B: run the two-client blackout check, then build the meltdown map/site scan, radar overlay,
+  lootboxes, gates, admin live map, and staff/station management; deploy the staff web.
+- A+B: decide the §8 values and the real campus/zones/riddles.
 - `v0.0.3-alpha` is on the internal track and submitted to closed testing review; `v0.0.4-alpha`
-  follows the manual map check.
+  follows the two-client blackout check.
 
 ## Decisions locked (do not reopen without a product change)
 
 - Split: Dev A owns `supabase/` core objects and RPCs plus the player shell, riddle, session,
   scoring, sabotage, leaderboard, shop; Dev B owns map, lootbox, radar, gates, AR, and `app_staff`.
 - Both developers may write migrations, under the rules in `split.md` §2.2.
+- Zones are authored named-place polygons with neutral space between them, not a uniform hex grid;
+  the final zone list and approach buffers are open. The whole campus is walkable.
 - Mini-games gate randomly locked riddles and lootboxes; Dev B owns the puzzles, Dev A owns the
   riddle session that requires the gate record.
 - Contract: schema plus the JSON shapes in `split.md` §4; additive changes only while parallel work
