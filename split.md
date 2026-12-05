@@ -677,7 +677,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-04 | Admin map reads: `rpc_admin_positions(event_id, updated_since)` returns latest team positions for B's live map; `rpc_admin_meltdown(event_id)` returns the latest meltdown and both site QR codes for P-19 | A + B |
 | 2026-12-04 | Radar/shield limits: one radar per team, 30 s active scan written by `rpc_use_item` and returned with the captured team positions; one shield per team | A |
 | 2026-12-04 | Shop use UI: owned shield/radar use via `rpc_use_item`; shield expiry and radar 30 s team-list sheet | A |
-| 2026-12-05 | Zone model: named POI polygons with neutral gaps instead of a uniform hex grid; position resolution stays `ST_Contains`, `q/r` are opaque IDs. The demo uses 17 VIT Chennai footprints. Merged as PR #42 | A + B |
+| 2026-12-05 | Zone model: the demo moved from named POI polygons to a hexagonal grid over the VIT campus bbox (`generate_zone_grid_bbox`, `ST_HexagonGrid`, 100 m edge placeholder, labels `Z01…`); position resolution stays `ST_Contains`, `q/r` are opaque IDs. The two tasks stay at the Tennis Court and Academic Block 3 and snap to the nearest hex. Follow-up to PR #42 | A + B |
 | 2026-12-05 | VIT map viewport (campus-bounded panning, dark outside mask), 17 POI zones, and QR auto-close after scoring; the basic player→volunteer score loop is verified. PR #42 merged (`9d53bea`) | B |
 | 2026-12-05 | Lost-team exit: `rpc_exit_riddle` uses the pause path without the station check; any active volunteer can stop the clock so the team can open another riddle. Audited `riddle.exited`; station-scoped `rpc_unlock_riddle` is unchanged | A |
 

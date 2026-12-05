@@ -19,16 +19,20 @@ const _accuracySource = 'to5-self-accuracy';
 const _tasksSource = 'to5-tasks';
 const _lootboxesSource = 'to5-lootboxes';
 const _outsideMaskSource = 'to5-outside-mask';
+const _radarSource = 'to5-radar';
 
 const _zonesFillLayer = 'to5-zones-fill';
 const _zonesLineLayer = 'to5-zones-line';
 const _zonesSelectedLayer = 'to5-zones-selected-line';
+const _zonesLabelLayer = 'to5-zones-label';
 const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
 const _arrivedLayer = 'to5-arrived';
 const _flagsLayer = 'to5-flags';
 const _lootboxAvailableLayer = 'to5-lootboxes-available';
 const _lootboxLootedLayer = 'to5-lootboxes-looted';
+const _radarCircleLayer = 'to5-radar-circle';
+const _radarLabelLayer = 'to5-radar-label';
 const _selfLayer = 'to5-self';
 const _outsideMaskLayer = 'to5-outside-mask';
 
@@ -199,6 +203,18 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
 
   Future<void> _onStyleLoaded(StyleLoadedEventData data) async {
     _styleReady = true;
+    final map = _map;
+    if (map != null) {
+      try {
+        await map.setStyleImportConfigProperty(
+          'basemap',
+          'lightPreset',
+          'night',
+        );
+      } catch (error, stackTrace) {
+        debugPrint('Map style config error: $error\n$stackTrace');
+      }
+    }
     await _applyModel(widget.model, fit: true);
   }
 
@@ -281,6 +297,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
       await _ensureSource(map, _accuracySource);
       await _ensureSource(map, _tasksSource);
       await _ensureSource(map, _lootboxesSource);
+      await _ensureSource(map, _radarSource);
       _sourcesReady = true;
     }
 
@@ -299,6 +316,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
       'data',
       model.lootboxesGeoJson,
     );
+    await map.setStyleSourceProperty(_radarSource, 'data', model.radarGeoJson);
 
     if (!_layersReady) {
       await _addLayers(map);
@@ -363,7 +381,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           'match',
           ['get', 'visual'],
           'blacked_out',
-          '#111827',
+          '#1F2937',
           'unread',
           '#F59E0B',
           'revealed',
@@ -379,7 +397,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           'match',
           ['get', 'visual'],
           'blacked_out',
-          '#111827',
+          '#6B7280',
           'unread',
           '#B45309',
           'revealed',
@@ -398,6 +416,17 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ]
         ..lineColor = 0xFFFFFFFF
         ..lineWidth = 4,
+    );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _zonesLabelLayer, sourceId: _zonesSource)
+        ..textFieldExpression = const ['get', 'label']
+        ..textSize = 10
+        ..textColor = 0xFFFFFFFF
+        ..textHaloColor = 0xFF111827
+        ..textHaloWidth = 1.2
+        ..textAllowOverlap = true
+        ..textIgnorePlacement = true,
     );
     await _addLayerIfMissing(
       map,
@@ -461,6 +490,30 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ..circleColor = 0xFF9CA3AF
         ..circleRadius = 5
         ..circleOpacity = 0.6,
+    );
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _radarCircleLayer, sourceId: _radarSource)
+        ..circleColorExpression = const [
+          'to-color',
+          ['get', 'color'],
+        ]
+        ..circleRadius = 9
+        ..circleStrokeColor = 0xFFFFFFFF
+        ..circleStrokeWidth = 2
+        ..circleOpacity = 0.95,
+    );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _radarLabelLayer, sourceId: _radarSource)
+        ..textFieldExpression = const ['get', 'name']
+        ..textSize = 11
+        ..textColor = 0xFFFFFFFF
+        ..textHaloColor = 0xFF111827
+        ..textHaloWidth = 1.4
+        ..textOffset = const [0, 1.4]
+        ..textAllowOverlap = true
+        ..textIgnorePlacement = true,
     );
     await _addLayerIfMissing(
       map,

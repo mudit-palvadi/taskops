@@ -10,6 +10,7 @@ import 'package:player/domain/position_fix.dart';
 import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/features/map/map_cubit.dart';
 import 'package:player/features/map/map_surface.dart';
+import 'package:player/features/radar/radar_overlay.dart';
 
 import '../../support/fixtures.dart';
 
@@ -348,5 +349,80 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(snapshots.calls, 2);
+  });
+
+  test('radar survives a refresh and clears at its server expiry', () async {
+    final timers = <_Timer>[];
+    final cubit = _cubit(
+      snapshots: _Snapshots((_) async => buildSnapshot()),
+      timers: timers,
+    );
+    addTearDown(cubit.close);
+    await cubit.load();
+    timers.clear();
+
+    final overlay = RadarOverlay(
+      teams: const [
+        RadarTeamPosition(
+          teamId: 'team-1',
+          name: 'Blue Falcons',
+          color: '#3FA9F5',
+          lat: 12.9716,
+          lng: 77.5946,
+        ),
+      ],
+      expiresAt: DateTime.utc(2026, 12, 3, 10, 0, 30),
+    );
+
+    cubit.startRadar(overlay);
+    expect(cubit.state.radar, overlay);
+    expect(timers, hasLength(1));
+    expect(timers.single.duration, const Duration(seconds: 30));
+
+    await cubit.refresh();
+    expect(cubit.state.radar, overlay);
+
+    timers.single.fire();
+    expect(cubit.state.radar, isNull);
+  });
+
+  test('an already expired radar is ignored', () async {
+    final timers = <_Timer>[];
+    final cubit = _cubit(
+      snapshots: _Snapshots((_) async => buildSnapshot()),
+      timers: timers,
+    );
+    addTearDown(cubit.close);
+    await cubit.load();
+    timers.clear();
+
+    cubit.startRadar(
+      RadarOverlay(teams: const [], expiresAt: DateTime.utc(2026, 12, 3, 10)),
+    );
+
+    expect(cubit.state.radar, isNull);
+    expect(timers, isEmpty);
+  });
+
+  test('close cancels the radar timer', () async {
+    final timers = <_Timer>[];
+    final cubit = _cubit(
+      snapshots: _Snapshots((_) async => buildSnapshot()),
+      timers: timers,
+    );
+    await cubit.load();
+    timers.clear();
+
+    cubit.startRadar(
+      RadarOverlay(
+        teams: const [],
+        expiresAt: DateTime.utc(2026, 12, 3, 10, 0, 30),
+      ),
+    );
+    final timer = timers.single;
+
+    await cubit.close();
+
+    expect(timer.isActive, isFalse);
   });
 }

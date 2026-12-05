@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/ids.dart';
 import '../../domain/game_snapshot.dart';
 import '../../ui/theme.dart';
 import '../home/snapshot_repository.dart';
+import '../radar/radar_overlay.dart';
 import 'shop_repository.dart';
 
 /// P-13: the energy shop. Shows the balance, the catalogue with what the team
@@ -106,11 +108,12 @@ class _ShopScreenState extends State<ShopScreen> {
       setState(() => _usedOneTime.add(item.code));
 
       if (result.isRadar) {
-        await showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => _RadarSheet(result: result),
-        );
+        final overlay = _radarOverlay(result);
+        if (overlay == null) {
+          _toast('Radar expired. Try again.');
+        } else {
+          await context.push('/map', extra: overlay);
+        }
       } else if (result.isShield) {
         _toast('Shield active until ${_clock(result.shieldUntil)}.');
       }
@@ -121,6 +124,30 @@ class _ShopScreenState extends State<ShopScreen> {
     } catch (_) {
       if (mounted) _toast('Could not use ${item.name}. Try again.');
     }
+  }
+
+  RadarOverlay? _radarOverlay(ItemUseResult result) {
+    final expiresAt = result.expiresAt;
+    if (expiresAt == null) return null;
+
+    final teams = <RadarTeamPosition>[];
+    for (final team in result.teams) {
+      final lat = team.lat;
+      final lng = team.lng;
+      if (lat == null || lng == null) continue;
+      teams.add(
+        RadarTeamPosition(
+          teamId: team.teamId,
+          name: team.name,
+          color: team.color,
+          lat: lat,
+          lng: lng,
+          accuracyM: team.accuracyM,
+          updatedAt: team.updatedAt,
+        ),
+      );
+    }
+    return RadarOverlay(teams: teams, expiresAt: expiresAt);
   }
 
   void _toast(String message) {
@@ -726,95 +753,6 @@ IconData _iconFor(String code) {
     'hint' => Icons.lightbulb_outline,
     _ => Icons.inventory_2_outlined,
   };
-}
-
-class _RadarSheet extends StatelessWidget {
-  const _RadarSheet({required this.result});
-
-  final ItemUseResult result;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.radar, color: theme.colorScheme.primary),
-                const SizedBox(width: 10),
-                Text('Radar', style: theme.textTheme.headlineSmall),
-                const Spacer(),
-                Text(
-                  'Active until ${_clock(result.expiresAt)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Every positioned team is shown for 30 seconds.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (result.teams.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('No team positions are available right now.'),
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 320),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: result.teams.length,
-                  itemBuilder: (context, index) {
-                    final team = result.teams[index];
-                    return ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.circle,
-                        size: 14,
-                        color: _hexColor(team.color),
-                      ),
-                      title: Text(team.name),
-                      subtitle: Text(
-                        team.lat == null || team.lng == null
-                            ? 'Position unavailable'
-                            : '${team.lat!.toStringAsFixed(5)}, '
-                                  '${team.lng!.toStringAsFixed(5)}',
-                      ),
-                    );
-                  },
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Close'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Color _hexColor(String value) {
-  final hex = value.replaceFirst('#', '');
-  final parsed = int.tryParse(hex, radix: 16);
-  if (parsed == null) return const Color(0xFF3FA9F5);
-  return Color(0xFF000000 | parsed);
 }
 
 String _clock(DateTime? time) {

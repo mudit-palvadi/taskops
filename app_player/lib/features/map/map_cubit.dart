@@ -11,6 +11,7 @@ import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
 import '../../domain/position_fix.dart';
 import '../home/snapshot_repository.dart';
+import '../radar/radar_overlay.dart';
 import 'map_surface.dart';
 
 class MapState extends Equatable {
@@ -24,6 +25,7 @@ class MapState extends Equatable {
     this.basemapError,
     this.basemapFatal = false,
     this.selectedZoneIds = const {},
+    this.radar,
   });
 
   final GameSnapshot? snapshot;
@@ -35,6 +37,7 @@ class MapState extends Equatable {
   final String? basemapError;
   final bool basemapFatal;
   final Set<String> selectedZoneIds;
+  final RadarOverlay? radar;
 
   MapState copyWith({
     GameSnapshot? snapshot,
@@ -49,6 +52,8 @@ class MapState extends Equatable {
     bool? basemapFatal,
     bool clearBasemapError = false,
     Set<String>? selectedZoneIds,
+    RadarOverlay? radar,
+    bool clearRadar = false,
   }) {
     return MapState(
       snapshot: snapshot ?? this.snapshot,
@@ -66,6 +71,7 @@ class MapState extends Equatable {
           ? false
           : basemapFatal ?? this.basemapFatal,
       selectedZoneIds: selectedZoneIds ?? this.selectedZoneIds,
+      radar: clearRadar ? null : radar ?? this.radar,
     );
   }
 
@@ -80,6 +86,7 @@ class MapState extends Equatable {
     basemapError,
     basemapFatal,
     selectedZoneIds.toList()..sort(),
+    radar,
   ];
 }
 
@@ -117,6 +124,7 @@ class MapCubit extends Cubit<MapState> {
   StreamSubscription<void>? _eventSubscription;
   StreamSubscription<void>? _arrivalSubscription;
   Timer? _blackoutTimer;
+  Timer? _radarTimer;
   bool _refreshing = false;
   bool _queued = false;
   String? _eventId;
@@ -165,6 +173,28 @@ class MapCubit extends Cubit<MapState> {
     if (selected.length >= maxZones) return;
     selected.add(zoneId);
     _emit(state.copyWith(selectedZoneIds: selected));
+  }
+
+  /// Shows the positions captured by a radar scan until the server expiry.
+  /// Passing null (or an already-expired overlay) clears any current markers.
+  void startRadar(RadarOverlay? overlay) {
+    if (isClosed) return;
+    _radarTimer?.cancel();
+    _radarTimer = null;
+
+    final now = _clock.now();
+    if (overlay == null || !overlay.expiresAt.isAfter(now)) {
+      if (state.radar != null) {
+        _emit(state.copyWith(clearRadar: true));
+      }
+      return;
+    }
+
+    _emit(state.copyWith(radar: overlay));
+    _radarTimer = _timerFactory(overlay.expiresAt.difference(now), () {
+      _radarTimer = null;
+      _emit(state.copyWith(clearRadar: true));
+    });
   }
 
   void reportBasemapError(Object error) {
@@ -250,6 +280,7 @@ class MapCubit extends Cubit<MapState> {
   @override
   Future<void> close() async {
     _blackoutTimer?.cancel();
+    _radarTimer?.cancel();
     await _fixSubscription?.cancel();
     await _eventSubscription?.cancel();
     await _arrivalSubscription?.cancel();

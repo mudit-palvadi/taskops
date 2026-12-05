@@ -7,11 +7,24 @@
 
 ## Latest change
 
+**2026-12-05** — Player map: the Mapbox Standard style now uses the `night` light preset, hex zones
+render with `Z01…` labels, and using a radar opens the map instead of a list sheet. The shop passes
+the captured team positions and server expiry into `/map`; the map draws a colored marker and team
+name for every returned team, shows a radar banner, and removes the markers at expiry while keeping
+the map open. Player tests are **171**; the hex generator is covered by `021_hex_zones`.
+**2026-12-05** — The demo map data moved from 17 named POI zones to a hexagonal grid. Migration
+`20261205140000_a_hex_zones` adds `generate_zone_grid_bbox(event_id, bbox, cell_edge_m)`, which
+builds `ST_HexagonGrid` cells over the VIT Chennai bbox (80.1507363, 12.8385517 to 80.1621227,
+12.8475158), stores them unclipped in 4326, and labels them `Z01…` in row order; the 100 m cell
+edge is a placeholder. The seed now generates the grid and keeps the two tasks and stations at the
+old Tennis Court (12.8429386, 80.1531055) and Academic Block 3 (12.8438682, 80.1548591)
+coordinates, assigning each task to the nearest hex. `021_hex_zones` covers the generator.
 **2026-12-05** — Lost-team exit: new `rpc_exit_riddle` uses the same pause/void/interval path as
 `rpc_unlock_riddle` but skips the station check, so any active volunteer's current passcode can stop
 the clock and let the team open another riddle. It is audited as `riddle.exited`; the station-scoped
 pause is unchanged. The player's passcode sheet now offers **Leave riddle** (any volunteer) and
-**Pause with station volunteer**. DB suite **335** assertions in 20 files; player **167** tests.
+**Pause with station volunteer**. DB suite was **335** assertions in 20 files before the hex
+migration; player **167** tests before the map additions.
 **2026-12-05** — Reset the remote demo play state for scoring: Demo Team is back to 0 points and
 100 energy; both tasks are incomplete; the imposter/shield/sabotage/meltdown state, shop
 purchases/items, claims, sessions, and radar scans are cleared. The team auth row and task reveals
@@ -335,15 +348,15 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - The 1A.12 passcode table/functions/cron and the demo `staff_passcode_*` config are applied to the
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
-  `20261204150000_a_radar` (32 total). The local stack is at 32.
-- `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` still builds hex zones around a
-  center, but the demo seed now uses authored VIT POI polygons instead; the hex generator is
-  unused.
+  `20261204150000_a_radar` (32 total). The local stack is at 33.
+- `generate_zone_grid_bbox(event, bbox, cell_edge_m)` builds the demo hex grid from a bbox;
+  `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` still builds a center/radius grid
+  for tests and fallback. The demo seed uses the bbox generator with a 100 m edge placeholder.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
   live at `starts_at`, live → rush inside the final 30 minutes, and live/rush → frozen at
   `ends_at`; it audits and broadcasts each change. `published` remains admin-only and paused is
   skipped.
-- The remote has a **test-only demo event**: 17 named POI zones from VIT Chennai footprints,
+- The remote has a **test-only demo event**: a hex zone grid over the VIT Chennai bbox,
   2 pre-revealed placeholder tasks (Tennis Court, Academic Block 3), Demo Team
   (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). It has no end time and stays
   live until an admin freezes it. The verification run scored both tasks (220 pts, 110 energy);
@@ -393,15 +406,16 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   hides task coordinates until arrival.
 - `admin@taskops.com` has `app_metadata.role = admin` and a `staff` row.
 - The `admin-teams` Edge Function is at version 3 (create team, reset password).
-- Docker is running. The local stack is migrated through all 32 migrations and `supabase test db`
-  passes 310 assertions in 19 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
-  cannot parse `[local_smtp]`. The remote has 32 migrations, matching local.
+- Docker is running. The local stack is migrated through all 33 migrations and `supabase test db`
+  passes 317 assertions in 20 files. The Supabase CLI must be 3.5.0 (the CI pin); the older 2.x CLI
+  cannot parse `[local_smtp]`. The remote has 32 migrations; the hex-grid migration is local until
+  this branch is applied.
 - TDD applies to the app; database tests are regression tests written with the migration.
 - `split.md` is the temporary parallel-work agreement. Gate 0 is not signed; `docs/B_HANDOFF.md`
   lists what B can start (map markers, meltdown, radar, staff deploy) and what is still blocked
   (lootbox/gate work, admin staff management, product values). Dev B's staff auth/profile/routes,
-  map viewport and POI zones, volunteer claim flow, and admin phase/passcode core are in place; the
-  admin live map and staff/station management remain.
+  map viewport and the demo hex zone grid, volunteer claim flow, and admin phase/passcode core are
+  in place; the admin live map and staff/station management remain.
 - GitHub Actions recovered on 2026-12-03. The player, staff, and db workflows are green on `main`
   through the 1A.12 merge; the player workflow keeps `workflow_dispatch`. The outage-era PRs
   (#19–#28) were locally verified.
@@ -464,8 +478,8 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
 - Split: Dev A owns `supabase/` core objects and RPCs plus the player shell, riddle, session,
   scoring, sabotage, leaderboard, shop; Dev B owns map, lootbox, radar, gates, AR, and `app_staff`.
 - Both developers may write migrations, under the rules in `split.md` §2.2.
-- Zones are authored named-place polygons with neutral space between them, not a uniform hex grid;
-  the final zone list and approach buffers are open. The whole campus is walkable.
+- The demo uses a uniform hex grid (100 m edge placeholder) over the VIT campus bbox; the final
+  cell size, play area, and approach buffers are open.
 - Mini-games gate randomly locked riddles and lootboxes; Dev B owns the puzzles, Dev A owns the
   riddle session that requires the gate record.
 - Contract: schema plus the JSON shapes in `split.md` §4; additive changes only while parallel work

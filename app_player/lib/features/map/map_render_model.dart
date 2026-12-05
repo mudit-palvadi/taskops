@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../../domain/game_snapshot.dart';
 import '../../domain/position_fix.dart';
+import '../radar/radar_overlay.dart';
 
 /// Temporary campus viewport until the real zone grid is generated.
 /// Center is VIT Chennai; bounds are the OpenStreetMap campus outline.
@@ -46,6 +47,7 @@ class MapRenderModel {
     required this.accuracyGeoJson,
     required this.tasksGeoJson,
     required this.lootboxesGeoJson,
+    required this.radarGeoJson,
     required this.camera,
   });
 
@@ -54,6 +56,7 @@ class MapRenderModel {
   final String accuracyGeoJson;
   final String tasksGeoJson;
   final String lootboxesGeoJson;
+  final String radarGeoJson;
   final MapCamera? camera;
 
   factory MapRenderModel.from({
@@ -61,6 +64,7 @@ class MapRenderModel {
     required PositionFix? fix,
     required Set<String> selectedZoneIds,
     required bool selectionEnabled,
+    List<RadarTeamPosition> radarTeams = const [],
   }) {
     final zoneFeatures = <Map<String, dynamic>>[];
 
@@ -127,12 +131,28 @@ class MapRenderModel {
       }
     }
 
+    final radarFeatures = <Map<String, dynamic>>[];
+    for (final team in radarTeams) {
+      if (!_validCoordinates(team.lat, team.lng)) continue;
+      radarFeatures.add(
+        _pointFeature(team.lng, team.lat, {
+          'team_id': team.teamId,
+          'name': team.name,
+          'color': team.color,
+          if (team.accuracyM != null) 'accuracy_m': team.accuracyM,
+          if (team.updatedAt != null)
+            'updated_at': team.updatedAt!.toIso8601String(),
+        }),
+      );
+    }
+
     return MapRenderModel(
       zonesGeoJson: _collection(zoneFeatures),
       selfGeoJson: _collection(selfFeatures),
       accuracyGeoJson: _collection(accuracyFeatures),
       tasksGeoJson: _collection(taskFeatures),
       lootboxesGeoJson: _collection(lootboxFeatures),
+      radarGeoJson: _collection(radarFeatures),
       camera: const MapCamera(
         lat: campusCenterLat,
         lng: campusCenterLng,

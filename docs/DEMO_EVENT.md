@@ -12,7 +12,7 @@ decide the open product values in `PRD.md` §8.
 | Timezone | Asia/Kolkata |
 | Passcode | Per-volunteer rotating code; see below |
 | Center | 12.8428815, 80.1545436 (VIT Chennai; placeholder) |
-| Grid | 17 named POI zones from OpenStreetMap footprints (Academic Blocks 1–4, Cricket Ground, Running Ground, Tennis/Basketball/Football courts, North Square, Gazebo, Library, Administrative Block, Swimming Pool, Hostel D2, VIT Pond, MG Auditorium); no hex grid |
+| Grid | Hex grid over the VIT Chennai campus bbox (80.1507363, 12.8385517 to 80.1621227, 12.8475158); 100 m cell edge (placeholder); labels Z01, Z02, … |
 | Content | 2 stations / 2 tasks at the Tennis Court and Academic Block 3; no gates; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
 | Shop | Shield 40, Radar 30, Hint 20 energy; task energy reward 50; shield duration 600 s (placeholders) |
 | Imposter | Unlock minute 20; zone block 600 s; 1–3 zones (placeholders) |
@@ -58,9 +58,10 @@ station-scoped.
 
 ## Notes
 
-- The zones are named POI polygons, not hexes: the whole campus is walkable, and the spaces between
-  the named places are neutral. The 17 footprints are demo shapes from OpenStreetMap; replace them
-  with the final play-area polygons and approach buffers when the real content is mapped.
+- The zones are a hexagonal grid over the campus bbox, not authored POI polygons. The 100 m cell
+  edge is a placeholder; the real cell size and play area are still open. The two task/station
+  points keep the old Tennis Court and Academic Block 3 coordinates and snap to the nearest hex
+  for `zone_id`.
 - The 2 riddles are placeholders; the real run targets 12–15.
 - The shop costs, task energy reward, and shield duration are test placeholders; the real values are
   open in `PRD.md` §8.

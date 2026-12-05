@@ -40,7 +40,7 @@ stations, open shared lootboxes, and deploy sabotages against each other.
 | Player devices | 12–15 (one per team) |
 | Staff devices | one per volunteer, plus one admin |
 | Network | every device on its own strong cellular data; campus wifi is not assumed |
-| Zone model | named POI polygons; final list not yet confirmed |
+| Zone model | hex zone grid (demo: 100 m edge over the VIT bbox); final cell size not yet confirmed |
 | Run length | **not yet confirmed** |
 | Number of riddles | 12–15 (may change; staff = 3×) |
 
@@ -1051,20 +1051,20 @@ Dependencies and trims:
 
 ### 12.1 Zone polygons
 
-Zones are authored polygons, one per named campus place, with neutral space between them. The
-demo uses OpenStreetMap building/ground footprints; the final play-area polygons and approach
-buffers are open. The earlier uniform hex generator (`generate_zone_grid`) remains unused as an
-optional fallback, not the default.
+Zones are polygons. The demo seed builds a hex grid over the VIT Chennai campus bbox with
+`generate_zone_grid_bbox(event_id, bbox, 100)`: PostGIS `ST_HexagonGrid` cells are filtered to the
+bbox, stored in 4326, and labelled `Z01`, `Z02`, … in row order. The 100 m cell edge is a
+placeholder. The older `generate_zone_grid(event_id, lat, lng, cell_m, radius_cells)` still builds
+a center/radius grid for tests and fallback.
 
 ```sql
 -- zone for a fix
 select id from zones where ST_Contains(geom, ST_SetSRID(ST_MakePoint(lng, lat), 4326));
 ```
 
-Authored polygons must not overlap (validate in the seed); `ST_Contains` with unordered `LIMIT 1`
-would otherwise resolve ambiguously. `neighbors` is a curated reveal graph, not `ST_Touches`,
-because neutral gaps break tiling adjacency. `ST_DWithin(center, point, meters)` still handles
-proximity checks.
+Hex cells tile and share only edges, so `ST_Contains` resolves interiors unambiguously; any
+authored polygons must not overlap. `neighbors` is a curated reveal graph, not `ST_Touches`.
+`ST_DWithin(center, point, meters)` still handles proximity checks.
 
 ### 12.2 Repository layout
 
@@ -1090,7 +1090,7 @@ taskops/
     staff.yml              # Dev B
     db.yml                 # Dev B
   tools/
-    zone_polygons.sql        # authored POI polygons → SQL seed
+    zone_polygons.sql        # optional authored polygon import → SQL seed
     seed_riddles.py         # riddle text → tasks + stations
     qr_apk.py               # prints the release QR poster
     mapbox_style.md         # style ids and token rotation runbook

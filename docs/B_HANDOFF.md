@@ -1,15 +1,15 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-05** in PR #42: the VIT map viewport, 17 named POI zones, and the player-to-volunteer
+**2026-12-05** in PR #42: the VIT map viewport, the campus hex zone grid, and the player-to-volunteer
 score loop are merged; the manual tile and typed-claim checks are done, and the two-client
 blackout and phone-browser camera checks remain.
 
 ## Ready now
 
 - **Map:** PR #42 merged `mapbox_maps_flutter` 3.36.1 with a camera fixed to VIT Chennai, panning
-  bounded to the campus outline, and a dark mask over the area outside it. The map renders 17
-  named POI zones (real OpenStreetMap footprints), self/accuracy, arrived pins, flags, lootbox
+  bounded to the campus outline, and a dark mask over the area outside it. The map renders the
+  campus hex zone grid, self/accuracy, arrived pins, flags, lootbox
   markers, blackouts, and the zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`;
   an empty token shows the placeholder. Realtime invalidation covers the public topic too, so
   blackouts and phase changes reach every client. Tiles/zones/puck are checked on the emulator;
@@ -72,8 +72,8 @@ blackout and phone-browser camera checks remain.
   phase and claim screens are live; corrections, sabotage, and audit remain placeholders.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
-- **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, 17 named POI zones, 2 tasks at the
-  Tennis Court and Academic Block 3, Demo Team (`TaskOpsDemo2026!`), a demo volunteer
+- **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, a campus hex zone grid, 2 tasks at
+  the Tennis Court and Academic Block 3, Demo Team (`TaskOpsDemo2026!`), a demo volunteer
   (`TaskOpsVol2026!`), and a per-volunteer rotating code.
 
 ## Still blocking
