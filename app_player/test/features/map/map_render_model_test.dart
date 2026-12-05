@@ -223,8 +223,22 @@ void main() {
   test('lootboxes expose available and looted markers only', () {
     final snapshot = _snapshot(
       lootboxes: [
-        {'id': 'l1', 'status': 'available', 'lat': 12.9716, 'lng': 77.5946},
-        {'id': 'l2', 'status': 'looted', 'lat': 12.972, 'lng': 77.595},
+        {
+          'id': 'l1',
+          'status': 'available',
+          'tier': 'rare',
+          'in_range': true,
+          'lat': 12.9716,
+          'lng': 77.5946,
+        },
+        {
+          'id': 'l2',
+          'status': 'looted',
+          'tier': 'common',
+          'in_range': false,
+          'lat': 12.972,
+          'lng': 77.595,
+        },
         {'id': 'l3', 'status': 'dormant', 'lat': 12.973, 'lng': 77.596},
         {'id': 'l4', 'status': 'available', 'lat': null, 'lng': null},
       ],
@@ -242,6 +256,14 @@ void main() {
     expect(
       features.map((feature) => (feature['properties'] as Map)['status']),
       ['available', 'looted'],
+    );
+    expect(features.map((feature) => (feature['properties'] as Map)['tier']), [
+      'rare',
+      'common',
+    ]);
+    expect(
+      features.map((feature) => (feature['properties'] as Map)['in_range']),
+      [true, false],
     );
   });
 

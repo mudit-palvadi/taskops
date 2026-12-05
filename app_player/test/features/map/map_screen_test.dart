@@ -12,6 +12,7 @@ import 'package:player/core/realtime/snapshot_events.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/position_fix.dart';
 import 'package:player/features/home/snapshot_repository.dart';
+import 'package:player/features/lootbox/lootbox_repository.dart';
 import 'package:player/features/map/map_render_model.dart';
 import 'package:player/features/map/map_screen.dart';
 import 'package:player/features/map/map_surface.dart';
@@ -61,6 +62,29 @@ class _Events implements SnapshotEvents {
   Future<void> resume() async {}
 }
 
+class _Lootboxes implements LootboxRepository {
+  final opens = <String>[];
+  final keys = <String?>[];
+
+  @override
+  Future<LootboxOpenResult> open(
+    String lootboxId, {
+    String? idempotencyKey,
+  }) async {
+    opens.add(lootboxId);
+    keys.add(idempotencyKey);
+    return LootboxOpenResult(
+      lootboxId: lootboxId,
+      rewardKind: 'energy',
+      rewardAmount: 25,
+      energy: 145,
+      points: 430,
+      isImposter: false,
+      claimedAt: DateTime.utc(2026, 12, 3, 10),
+    );
+  }
+}
+
 Map<String, dynamic> _polygon(double lng, double lat) {
   return {
     'type': 'Polygon',
@@ -76,7 +100,7 @@ Map<String, dynamic> _polygon(double lng, double lat) {
   };
 }
 
-GameSnapshot _mapSnapshot({bool stale = false}) {
+GameSnapshot _mapSnapshot({bool stale = false, bool withLootbox = false}) {
   final json = snapshotJson();
   json['zones'] = [
     {
@@ -120,6 +144,7 @@ GameSnapshot _mapSnapshot({bool stale = false}) {
       'gate_passed': false,
     },
   ];
+  json['lootboxes'] = withLootbox ? [lootboxJson()] : <dynamic>[];
   final snapshot = GameSnapshot.fromJson(json);
   return stale ? snapshot.copyWith(stale: true) : snapshot;
 }
@@ -127,12 +152,16 @@ GameSnapshot _mapSnapshot({bool stale = false}) {
 Widget _app({
   required SnapshotRepository snapshots,
   required MapScreen screen,
+  LootboxRepository? lootboxes,
 }) {
   return MultiRepositoryProvider(
     providers: [
       RepositoryProvider<SnapshotRepository>.value(value: snapshots),
       RepositoryProvider<LocationService>.value(value: _Location()),
       RepositoryProvider<SnapshotEvents>.value(value: _Events()),
+      RepositoryProvider<LootboxRepository>.value(
+        value: lootboxes ?? _Lootboxes(),
+      ),
       RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
       RepositoryProvider<ServerClock>.value(
         value: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 3, 10)),
@@ -283,6 +312,53 @@ void main() {
     expect(find.byKey(const Key('fake_map_surface')), findsOneWidget);
   });
 
+  testWidgets('shows a banner when an available lootbox is in range', (
+    tester,
+  ) async {
+    final snapshots = _Snapshots((_) async => _mapSnapshot(withLootbox: true));
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: const MapScreen(surfaceBuilder: fakeMapSurfaceBuilder),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Lootbox in range — tap the gold marker.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('tapping a lootbox opens its sheet and refreshes on close', (
+    tester,
+  ) async {
+    final snapshots = _Snapshots((_) async => _mapSnapshot(withLootbox: true));
+    final lootboxes = _Lootboxes();
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: const MapScreen(surfaceBuilder: fakeMapSurfaceBuilder),
+        lootboxes: lootboxes,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final surface = tester.widget<FakeMapSurface>(find.byType(FakeMapSurface));
+    surface.onLootboxTap('l1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lootbox'), findsOneWidget);
+    expect(find.text('Common tier'), findsOneWidget);
+    expect(find.byKey(const ValueKey('lootbox-open')), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(lootboxes.opens, isEmpty);
+    expect(snapshots.calls, 2);
+  });
+
   testWidgets('zone picker enforces the maximum and returns sorted ids', (
     tester,
   ) async {
@@ -358,6 +434,7 @@ void main() {
       required MapRenderModel model,
       required MapRecenterController controller,
       required ValueChanged<String> onZoneTap,
+      required ValueChanged<String> onLootboxTap,
       required ValueChanged<Object> onError,
       required VoidCallback onReady,
     }) {

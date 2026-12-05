@@ -7,6 +7,15 @@
 
 ## Latest change
 
+**2026-12-05** — Lootboxes (B): migration `20261205160000_b_lootboxes` adds `lootboxes.gate_id`,
+claim `idempotency_key` + partial unique index, `lootbox_gate_passes`, `spawn_lootboxes` and audited
+`rpc_admin_spawn_lootboxes`, `rpc_lootbox_gate_passed`, `rpc_open_lootbox`, and the expanded
+`rpc_event_snapshot` lootbox block (tier/distance/radius/in_range/gate/holder/claimed_at). The player
+gets `LootboxRepository`, the P-11 sheet, lootbox-first map taps, the in-range banner, and a refresh
+after the sheet. The demo seed calls `spawn_lootboxes` and creates **3** boxes (Tennis + AB3 common,
+one rare) with **demo placeholder** 40 m radius and common 75/20/5, rare 55/35/10 weights. Local:
+`flutter analyze` clean, **187** player tests, `023_lootboxes` **66** assertions, full DB suite
+**408** assertions in 22 files after a reset, **35** migrations. Not pushed or deployed to remote.
 **2026-12-05** — `v0.0.6-alpha` tagged at `0505f3f`; Codemagic build #9 started automatically from
 the GitHub webhook and finished in **8m 40s**. Version code **1009** (AAB 83.18 MB) was uploaded to
 the Play `alpha` track (`Status: completed`). The tag carries the lost-team exit, the 70-zone hex

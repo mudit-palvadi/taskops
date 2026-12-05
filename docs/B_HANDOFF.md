@@ -67,6 +67,20 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
   password). The phone-browser camera scan waits on the staff web HTTPS deploy.
 - **Gate pass:** `rpc_gate_passed(task_id, elapsed_s)` is live; the gate mini-games can record
   their result and `rpc_open_riddle` will accept the task.
+- **Lootboxes:** `20261205160000_b_lootboxes` adds `lootboxes.gate_id`, a per-team claim
+  `idempotency_key` with a partial unique index, and `lootbox_gate_passes`. `spawn_lootboxes(event_id)`
+  reads `game_config.lootbox_spawns`, snaps each point to the nearest zone, skips an existing box
+  within 1 m (so a repeated seed is a no-op), and returns `{spawned, lootbox_ids}`; the revoked-from-
+  public function is wrapped by audited `rpc_admin_spawn_lootboxes`. `rpc_lootbox_gate_passed` mirrors
+  `rpc_gate_passed` with proximity and a gate-not-required guard. `rpc_open_lootbox` locks the box,
+  replays by `(team, idempotency_key)`, checks phase/radius/gate, rolls the `drop_table` array or
+  `lootbox_drop_tables -> tier` (default fallback), filters the imposter reward before
+  `starts_at + imposter_unlock_minute` or for an existing imposter, doubles energy in rush, writes the
+  ledgers/cached totals, and broadcasts `lootbox.opened`/`lootbox.looted`. The snapshot lootbox rows
+  now carry tier, distance, radius, in-range, gate, holder, and claim time. The player has the P-11
+  sheet (too far, gate, holder, spinner, reveal, inline retries) and map taps query both lootbox
+  layers before zones, with an in-range banner and a refresh after the sheet. Demo seed spawns
+  **3** boxes (Tennis + AB3 common, one rare) with placeholder 40 m radius/weights.
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
   `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8. The
@@ -82,7 +96,7 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
 | Blocker | Owner | Notes |
 | --- | --- | --- |
 | Map marker checks | B | Hex/night/radar merged in PR #44; flags/lootboxes/blackouts and the two-client blackout check remain. |
-| Lootboxes | B | 2B.1/2B.2; `rpc_open_lootbox` is missing and §8 weights/radius are open. |
+| Lootboxes | B | Server, snapshot, and P-11 are done on `b/lootboxes`; real weights/radius and remote deploy remain. |
 | Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
 | Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
 | B screen designs | A + B | P-05 and P-14 are done; P-11, P-12, P-18, P-19, P-23 remain. |

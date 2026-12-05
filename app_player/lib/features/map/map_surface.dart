@@ -20,6 +20,7 @@ typedef MapSurfaceBuilder = Widget Function({
   required MapRenderModel model,
   required MapRecenterController controller,
   required ValueChanged<String> onZoneTap,
+  required ValueChanged<String> onLootboxTap,
   required ValueChanged<Object> onError,
   required VoidCallback onReady,
 });

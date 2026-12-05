@@ -684,6 +684,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-05 | VIT map viewport (campus-bounded panning, dark outside mask), 17 POI zones, and QR auto-close after scoring; the basic player→volunteer score loop is verified. PR #42 merged (`9d53bea`) | B |
 | 2026-12-05 | Lost-team exit: `rpc_exit_riddle` uses the pause path without the station check; any active volunteer can stop the clock so the team can open another riddle. Audited `riddle.exited`; station-scoped `rpc_unlock_riddle` is unchanged | A |
 | 2026-12-05 | Player map: Mapbox night preset, 70-zone demo hex grid, and a shop→map radar overlay with 30 s expiry; `/map` accepts the optional `RadarOverlay` extra. The radar list sheet is removed | A + B |
+| 2026-12-05 | Lootboxes: `20261205160000_b_lootboxes` adds gate ids, per-team claim idempotency, gate passes, `spawn_lootboxes`/admin wrapper, `rpc_lootbox_gate_passed`, `rpc_open_lootbox`, and expanded snapshot fields. The seed spawns 3 demo boxes with placeholder radius/weights; P-11 and map tap/banner are live. Local DB **408** assertions/22 files, player **187** tests | B |
 
 ## 11. When to delete this file
 

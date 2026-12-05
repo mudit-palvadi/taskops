@@ -90,6 +90,7 @@ class MapboxMapSurface extends StatefulWidget {
     required this.model,
     required this.controller,
     required this.onZoneTap,
+    required this.onLootboxTap,
     required this.onError,
     required this.onReady,
     required this.accessToken,
@@ -98,6 +99,7 @@ class MapboxMapSurface extends StatefulWidget {
   final MapRenderModel model;
   final MapRecenterController controller;
   final ValueChanged<String> onZoneTap;
+  final ValueChanged<String> onLootboxTap;
   final ValueChanged<Object> onError;
   final VoidCallback onReady;
   final String accessToken;
@@ -223,11 +225,28 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     if (map == null) return;
 
     try {
-      final hits = await map.queryRenderedFeatures(
+      final lootboxHits = await map.queryRenderedFeatures(
+        RenderedQueryGeometry.fromScreenCoordinate(context.touchPosition),
+        RenderedQueryOptions(
+          layerIds: const [_lootboxAvailableLayer, _lootboxLootedLayer],
+        ),
+      );
+      for (final hit in lootboxHits) {
+        final properties = hit?.queriedFeature.feature['properties'];
+        if (properties is Map) {
+          final id = properties['lootbox_id'];
+          if (id is String) {
+            widget.onLootboxTap(id);
+            return;
+          }
+        }
+      }
+
+      final zoneHits = await map.queryRenderedFeatures(
         RenderedQueryGeometry.fromScreenCoordinate(context.touchPosition),
         RenderedQueryOptions(layerIds: const [_zonesFillLayer]),
       );
-      for (final hit in hits) {
+      for (final hit in zoneHits) {
         final properties = hit?.queriedFeature.feature['properties'];
         if (properties is Map) {
           final id = properties['zone_id'];
