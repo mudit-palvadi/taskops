@@ -11,6 +11,7 @@ import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
 import '../home/snapshot_repository.dart';
 import '../home/zone_sheet.dart';
+import '../radar/radar_overlay.dart';
 import '../riddle/riddle_screen.dart';
 import 'map_cubit.dart';
 import 'map_render_model.dart';
@@ -18,10 +19,19 @@ import 'map_surface.dart';
 import 'mapbox_map_surface.dart';
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, this.mode, this.maxZones, this.surfaceBuilder});
+  const MapScreen({
+    super.key,
+    this.mode,
+    this.maxZones,
+    this.surfaceBuilder,
+    this.radar,
+  });
 
   final String? mode;
   final int? maxZones;
+
+  /// Radar positions captured by a shop use, shown until their server expiry.
+  final RadarOverlay? radar;
 
   /// Injected by tests; production uses the Mapbox surface.
   final MapSurfaceBuilder? surfaceBuilder;
@@ -59,6 +69,7 @@ class _MapScreenState extends State<MapScreen> {
     );
     _cubit = cubit;
     unawaited(cubit.load());
+    cubit.startRadar(widget.radar);
   }
 
   int? _readMaxZones() {
@@ -104,6 +115,7 @@ class _MapScreenState extends State<MapScreen> {
       fix: state.fix,
       selectedZoneIds: state.selectedZoneIds,
       selectionEnabled: _selectionEnabled,
+      radarTeams: state.radar?.teams ?? const [],
     );
     final surface = (widget.surfaceBuilder ?? _defaultSurface)(
       model: model,
@@ -127,6 +139,11 @@ class _MapScreenState extends State<MapScreen> {
             child: SafeArea(
               child: Column(
                 children: [
+                  if (state.radar != null)
+                    _MapBanner(
+                      icon: Icons.radar,
+                      text: 'Radar: ${state.radar!.teams.length} teams',
+                    ),
                   if (snapshot.stale)
                     const _MapBanner(
                       icon: Icons.cloud_off_outlined,

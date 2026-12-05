@@ -24,6 +24,7 @@ import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/map/map_screen.dart';
 import 'features/riddle/riddle_repository.dart';
 import 'features/riddle/riddle_screen.dart';
+import 'features/radar/radar_overlay.dart';
 import 'features/sabotage/sabotage_repository.dart';
 import 'features/sabotage/sabotage_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -85,8 +86,13 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
       GoRoute(path: '/', builder: (context, state) => const AuthGate()),
       GoRoute(
         path: '/map',
-        builder: (context, state) =>
-            MapScreen(mode: state.uri.queryParameters['mode']),
+        builder: (context, state) {
+          final extra = state.extra;
+          return MapScreen(
+            mode: state.uri.queryParameters['mode'],
+            radar: extra is RadarOverlay ? extra : null,
+          );
+        },
       ),
       GoRoute(
         path: '/leaderboard',

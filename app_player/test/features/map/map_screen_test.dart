@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,7 +12,10 @@ import 'package:player/core/realtime/snapshot_events.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/position_fix.dart';
 import 'package:player/features/home/snapshot_repository.dart';
+import 'package:player/features/map/map_render_model.dart';
 import 'package:player/features/map/map_screen.dart';
+import 'package:player/features/map/map_surface.dart';
+import 'package:player/features/radar/radar_overlay.dart';
 
 import '../../support/fake_map_surface.dart';
 import '../../support/fixtures.dart';
@@ -343,5 +347,51 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(result, ['z1', 'z2']);
+  });
+
+  testWidgets('shows the radar banner and passes radar points to the map', (
+    tester,
+  ) async {
+    final snapshots = _Snapshots((_) async => _mapSnapshot());
+    MapRenderModel? captured;
+    Widget builder({
+      required MapRenderModel model,
+      required MapRecenterController controller,
+      required ValueChanged<String> onZoneTap,
+      required ValueChanged<Object> onError,
+      required VoidCallback onReady,
+    }) {
+      captured = model;
+      return const SizedBox(key: Key('fake_map_surface'));
+    }
+
+    final overlay = RadarOverlay(
+      teams: const [
+        RadarTeamPosition(
+          teamId: 'team-1',
+          name: 'Blue Falcons',
+          color: '#3FA9F5',
+          lat: 12.9716,
+          lng: 77.5946,
+        ),
+      ],
+      expiresAt: DateTime.utc(2026, 12, 3, 10, 0, 30),
+    );
+
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: MapScreen(radar: overlay, surfaceBuilder: builder),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Radar: 1 teams'), findsOneWidget);
+    expect(captured, isNotNull);
+    final decoded = jsonDecode(captured!.radarGeoJson) as Map<String, dynamic>;
+    final features = decoded['features'] as List;
+    expect(features, hasLength(1));
+    final properties = (features.first as Map)['properties'] as Map;
+    expect(properties['team_id'], 'team-1');
   });
 }

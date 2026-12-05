@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/features/home/snapshot_repository.dart';
+import 'package:player/features/radar/radar_overlay.dart';
 import 'package:player/features/shop/shop_repository.dart';
 import 'package:player/features/shop/shop_screen.dart';
 import 'package:player/ui/theme.dart';
@@ -361,5 +363,46 @@ void main() {
 
     expect(shop.uses, ['shield']);
     expect(find.textContaining('Shield active until'), findsOneWidget);
+  });
+
+  testWidgets('using radar opens the map with the captured teams', (
+    tester,
+  ) async {
+    Object? extra;
+    final router = GoRouter(
+      initialLocation: '/shop',
+      routes: [
+        GoRoute(path: '/shop', builder: (context, state) => const ShopScreen()),
+        GoRoute(
+          path: '/map',
+          builder: (context, state) {
+            extra = state.extra;
+            return const Scaffold(body: Text('map screen'));
+          },
+        ),
+      ],
+    );
+    final snapshots = _FakeSnapshots(_shopJson());
+
+    await tester.pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<SnapshotRepository>.value(value: snapshots),
+          RepositoryProvider<ShopRepository>.value(value: _FakeShop()),
+        ],
+        child: MaterialApp.router(theme: buildAppTheme(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('shop-use-radar')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('map screen'), findsOneWidget);
+    expect(extra, isA<RadarOverlay>());
+    final overlay = extra as RadarOverlay;
+    expect(overlay.teams, hasLength(1));
+    expect(overlay.teams.single.name, 'Blue Falcons');
+    expect(overlay.teams.single.lat, closeTo(12.9716, 0.000001));
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/position_fix.dart';
 import 'package:player/features/map/map_render_model.dart';
+import 'package:player/features/radar/radar_overlay.dart';
 
 import '../../support/fixtures.dart';
 
@@ -285,5 +286,51 @@ void main() {
 
     expect(_features(model.selfGeoJson), isEmpty);
     expect(_features(model.accuracyGeoJson), isEmpty);
+  });
+
+  test('radar teams become point features and bad coordinates are skipped', () {
+    final model = MapRenderModel.from(
+      snapshot: _snapshot(),
+      fix: null,
+      selectedZoneIds: const {},
+      selectionEnabled: false,
+      radarTeams: const [
+        RadarTeamPosition(
+          teamId: 'team-1',
+          name: 'Blue Falcons',
+          color: '#3FA9F5',
+          lat: 12.9716,
+          lng: 77.5946,
+          accuracyM: 8,
+        ),
+        RadarTeamPosition(
+          teamId: 'team-2',
+          name: 'Broken',
+          color: '#EF4444',
+          lat: 200,
+          lng: 77,
+        ),
+      ],
+    );
+
+    final radar = _features(model.radarGeoJson);
+    expect(radar, hasLength(1));
+    expect((radar.first['geometry'] as Map)['coordinates'], [77.5946, 12.9716]);
+    final properties = radar.first['properties'] as Map;
+    expect(properties['team_id'], 'team-1');
+    expect(properties['name'], 'Blue Falcons');
+    expect(properties['color'], '#3FA9F5');
+    expect(properties['accuracy_m'], 8);
+  });
+
+  test('an empty radar list is an empty FeatureCollection', () {
+    final model = MapRenderModel.from(
+      snapshot: _snapshot(),
+      fix: null,
+      selectedZoneIds: const {},
+      selectionEnabled: false,
+    );
+
+    expect(_features(model.radarGeoJson), isEmpty);
   });
 }
