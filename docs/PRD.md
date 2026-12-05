@@ -61,20 +61,23 @@ The product is three surfaces over one server-authoritative game state:
 - Opening a riddle starts a session and a timer. The riddle screen is locked: the team cannot
   return to the list or home without a staff passcode.
 - A staff passcode pauses the session. Staff use it when a station is crowded, so
-  the team can attempt another riddle and come back.
+  the team can attempt another riddle and come back. Any active volunteer can also **exit** a
+  riddle the team cannot reach the station volunteer for; an exit stops the clock the same way.
 - Each active volunteer has a **personal rotating passcode**, shown only to that volunteer in the
-  staff app. An admin has a personal code that can pause any station. Codes rotate every five
-  minutes (grace and format are open in §8).
+  staff app. An admin has a personal code that can pause or exit any station. Codes rotate every
+  five minutes (grace and format are open in §8).
 - The code identifies the staff member. A volunteer's code only pauses riddles at the volunteer's
-  own station; an admin's code can pause any station. Every accepted pause is audited against the
-  staff member.
+  own station; **any volunteer's code can exit** a riddle so the team can try another. An admin's
+  code can pause or exit any station. Every accepted pause or exit is audited against the staff
+  member.
 - The rotating passcode is **not** a login password. A volunteer's login is personal and static;
   the passcode is short-lived.
-- A volunteer types their current code on the team's device. It pauses the session, closes the
-  current interval, and voids a live finish claim; it does not score or close the task.
+- A volunteer types their current code on the team's device. It pauses or exits the session, closes
+  the current interval, and voids a live finish claim; it does not score or close the task.
 - Because a volunteer shows the code to enter it on a team's device, a team that sees it could use
-  it until the next rotation. Per-volunteer attribution, station scoping, rotation, and rate
-  limiting are the mitigations, not a hard guarantee; see §8 and `POTENTIAL_ISSUES.md` PI-17.
+  it until the next rotation. Per-volunteer attribution, station scoping for normal pauses,
+  rotation, and rate limiting are the mitigations, not a hard guarantee; see §8 and
+  `POTENTIAL_ISSUES.md` PI-17.
 - Any number of riddles may be **paused**; only one may be **active**.
 - Re-entering a paused riddle resumes its clock.
 - The clock is the sum of active intervals recorded on the server. Turning the device off,

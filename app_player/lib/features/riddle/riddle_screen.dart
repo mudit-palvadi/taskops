@@ -540,7 +540,7 @@ class _ActiveBody extends StatelessWidget {
         ],
         const SizedBox(height: 20),
         Text(
-          'The clock runs until a volunteer pauses it with the event passcode.',
+          'The clock runs until a volunteer stops it with their passcode.',
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 20),
@@ -553,7 +553,7 @@ class _ActiveBody extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onPause,
           icon: const Icon(Icons.lock_outline),
-          label: const Text('Pause with passcode'),
+          label: const Text('Leave or pause'),
         ),
       ],
     );
@@ -791,10 +791,10 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({required bool leave}) async {
     final passcode = _controller.text.trim();
     if (passcode.isEmpty) {
-      setState(() => _error = 'Enter the event passcode.');
+      setState(() => _error = 'Enter the volunteer passcode.');
       return;
     }
 
@@ -803,7 +803,12 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
       _error = null;
     });
 
-    await context.read<RiddleCubit>().unlock(passcode);
+    final cubit = context.read<RiddleCubit>();
+    if (leave) {
+      await cubit.exit(passcode);
+    } else {
+      await cubit.unlock(passcode);
+    }
     if (!mounted) return;
 
     final state = context.read<RiddleCubit>().state;
@@ -833,10 +838,11 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Pause this riddle', style: theme.textTheme.titleLarge),
+          Text('Leave this riddle', style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
-            'A volunteer types the event passcode to stop the clock.',
+            'Any volunteer can type their passcode to stop the clock and let '
+            'you try another riddle.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -846,15 +852,20 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
             obscureText: true,
             enabled: !_submitting,
             decoration: InputDecoration(
-              labelText: 'Event passcode',
+              labelText: 'Volunteer passcode',
               errorText: _error,
             ),
-            onSubmitted: (_) => _submit(),
+            onSubmitted: (_) => _submit(leave: true),
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: _submitting ? null : _submit,
-            child: const Text('Pause'),
+            onPressed: _submitting ? null : () => _submit(leave: true),
+            child: const Text('Leave riddle'),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            onPressed: _submitting ? null : () => _submit(leave: false),
+            child: const Text('Pause with station volunteer'),
           ),
         ],
       ),

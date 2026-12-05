@@ -19,6 +19,12 @@ builds `ST_HexagonGrid` cells over the VIT Chennai bbox (80.1507363, 12.8385517 
 edge is a placeholder. The seed now generates the grid and keeps the two tasks and stations at the
 old Tennis Court (12.8429386, 80.1531055) and Academic Block 3 (12.8438682, 80.1548591)
 coordinates, assigning each task to the nearest hex. `021_hex_zones` covers the generator.
+**2026-12-05** — Lost-team exit: new `rpc_exit_riddle` uses the same pause/void/interval path as
+`rpc_unlock_riddle` but skips the station check, so any active volunteer's current passcode can stop
+the clock and let the team open another riddle. It is audited as `riddle.exited`; the station-scoped
+pause is unchanged. The player's passcode sheet now offers **Leave riddle** (any volunteer) and
+**Pause with station volunteer**. DB suite was **335** assertions in 20 files before the hex
+migration; player **167** tests before the map additions.
 **2026-12-05** — Reset the remote demo play state for scoring: Demo Team is back to 0 points and
 100 energy; both tasks are incomplete; the imposter/shield/sabotage/meltdown state, shop
 purchases/items, claims, sessions, and radar scans are cleared. The team auth row and task reveals

@@ -93,7 +93,8 @@ zone entry ──▶ riddle list ──▶ OPEN RIDDLE
    any readable table. The riddle is the clue.
 3. Entering a riddle opens a **session** and its first interval. The screen is locked: in-app
    navigation back to the list or home is blocked. Leaving requires a staff passcode, typed by a
-   staff member. That closes the interval and pauses the session.
+   staff member. Any volunteer can authorize leaving (the station volunteer can pause); that
+   closes the interval and pauses the session.
 4. A floating map button at the bottom of the riddle page **pushes the map over it** as a child
    route. The riddle stays open underneath, the session is unchanged, and the clock keeps running.
    Backing out of the map returns to the riddle; it never returns to the list.
@@ -436,6 +437,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_gate_passed(task_id, elapsed_s)` | team | records a cleared gate; required before opening a gated riddle |
 | `rpc_open_riddle(task_id)` | team | opens a new session or resumes a paused one; starts an interval; refuses if another session is already active |
 | `rpc_unlock_riddle(session_id, passcode)` | team device, passcode from staff | resolves the passcode to an active staff row; a volunteer code is rejected outside their station; audited; voids any live claim, closes the interval, pauses the session, unlocks the screen; rate-limited per team and staff |
+| `rpc_exit_riddle(session_id, passcode)` | team device, passcode from any active volunteer/admin | the lost-team escape hatch: same pause/void/interval behavior as unlock but without the station check; audited as `riddle.exited`; rate-limited per team and staff |
 | `rpc_staff_passcode()` | active staff | returns the caller's own personal rotating passcode, its expiry, server time, and interval; never exposed to a team |
 | `rpc_staff_me()` | active staff | returns the caller's staff row, role, display name, and station; `not_staff` otherwise |
 | `rpc_complete_task(session_id)` | team device, pressed by staff | voids any live claim, creates a new claim stamped with server time, returns the QR payload; the interval keeps running until redemption |
@@ -635,9 +637,9 @@ Commands carry a device-generated ULID. On failure they stay queued with backoff
 Five rules are enforced by the riddle feature, not by a generic guard:
 
 - **Screen lock.** `go_router` guards plus `PopScope(canPop: false)` keep the team on the page. The
-  back gesture opens the passcode sheet; a staff member types their staff passcode to leave. That
-  closes the interval and pauses the session. The guard sits on the riddle route only, so the map
-  route below it pops normally.
+  back gesture opens the passcode sheet; any volunteer's passcode can exit the riddle, while the
+  station volunteer can pause it. That closes the interval and pauses the session. The guard sits
+  on the riddle route only, so the map route below it pops normally.
 - **Map is a pushed child route.** The floating button at the bottom pushes the map over the riddle
   (`go_router` nested route). The riddle stays mounted, the session is untouched, and the clock
   keeps running while the map is open.
@@ -762,6 +764,7 @@ again.
 | See own rotating staff passcode | yes | yes |
 | Scan or type a claim and score | own station's task | any station |
 | Pause a riddle with own passcode | own station | any station |
+| Exit a riddle with any volunteer passcode | any station | any station |
 | Create/assign/deactivate volunteers | no | yes |
 | Phase control, live map, imposter, sabotage, meltdown | no | yes |
 | Point corrections, award voids, audit, export | no | yes |
@@ -823,9 +826,15 @@ short-lived and personal.
   attempt counter commits; `not_authenticated`, `session_not_active`, and `passcode_not_configured`
   still raise. The interval is 5 minutes; grace, format, and the attempt limit are open in
   `PRD.md` §8.
+- `rpc_exit_riddle(session_id, passcode)` is the lost-team escape hatch. It resolves the code the
+  same way but deliberately skips the station check, so any active volunteer (or admin) can pause
+  the session and let the team try another riddle. It voids a live claim, closes the interval,
+  writes `audit_log` (`riddle.exited`) with the code owner's station and the task station, and
+  broadcasts `session.paused` with `reason: "exit"`. Wrong codes return `invalid_passcode`; the
+  rate limits are shared with `rpc_unlock_riddle`.
 - Rotation uses a common time window; each staff code is distinct. Codes are stored per staff in
-  `staff_passcodes` with the window and expiry; `rpc_staff_passcode` and `rpc_unlock_riddle` read
-  the same row. The generator retries until the code is unique among active staff for the event; a
+  `staff_passcodes` with the window and expiry; `rpc_staff_passcode`, `rpc_unlock_riddle`, and
+  `rpc_exit_riddle` read the same row. The generator retries until the code is unique among active staff for the event; a
   collision is a bug, not a random pick. The `taskops-rotate-passcodes` pg_cron job runs every
   minute for live/rush events and broadcasts the new window.
 - `rpc_admin_rotate_passcode()` bumps the event epoch and forces the next window for every staff
@@ -888,6 +897,9 @@ using the `service_role` key.
   the interval, pauses the session, and unlocks the screen. Staff use it when a station is crowded
   so the team can leave and attempt another riddle; the paused riddle does not decay while it is
   paused. The pause is audited against the staff member.
+- `rpc_exit_riddle(session_id, passcode)` takes the same pause path but skips the station check, so
+  any active volunteer can let a team that cannot reach the station volunteer leave and try another
+  riddle. It is audited as `riddle.exited`; the session remains resumable with its original clock.
 - `rpc_staff_passcode()` returns the caller's own code and its expiry to an active staff row. The
   player snapshot never includes it.
 - `rpc_complete_task(session_id)` voids any live claim and creates a new one stamped with

@@ -156,6 +156,9 @@ class FakeRiddleRepository implements RiddleRepository {
 
   @override
   Future<void> unlock(String sessionId, String passcode) async {}
+
+  @override
+  Future<void> exit(String sessionId, String passcode) async {}
 }
 
 class FakeShopRepository implements ShopRepository {
