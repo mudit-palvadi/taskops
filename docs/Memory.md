@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — `v0.0.7-alpha` tagged at `ec4c6b6`; GitHub `create`/`push` webhook returned 202. The
+tag carries the lootbox release (and the merged admin console code); Codemagic build #10 is the
+expected release at version code **1010**, uploading to Play `alpha` on success. Dashboard
+confirmation was unavailable because the paired browser was offline.
 **2026-12-05** — Lootboxes (PR #45) and the admin console (PR #46) are merged. The remote is at
 **36 migrations** and the demo has **3 available lootboxes** (2 common, 1 rare) from the demo config;
 `admin-staff` and the updated `admin-teams` Edge Functions are deployed and active. The player
