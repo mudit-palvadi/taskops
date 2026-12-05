@@ -8,9 +8,9 @@
 ## Latest change
 
 **2026-12-05** — `v0.0.6-alpha` tagged at `0505f3f`; Codemagic build #9 started automatically from
-the GitHub webhook (version code **1009**) and uploads to the Play `alpha` track when finished. The
-tag carries the lost-team exit, the 70-zone hex map, night style, and radar overlay. Lootboxes and
-the remaining admin console are not in this tag.
+the GitHub webhook and finished in **8m 40s**. Version code **1009** (AAB 83.18 MB) was uploaded to
+the Play `alpha` track (`Status: completed`). The tag carries the lost-team exit, the 70-zone hex
+map, night style, and radar overlay. Lootboxes and the remaining admin console are not in this tag.
 **2026-12-05** — Event-feedback batch deployed: PR #43 (`rpc_exit_riddle`) and PR #44 (hex zones,
 night style, radar overlay) are merged. The remote project is at **34 migrations**; the demo has
 **70 hex zones** with the two tasks on `Z33`/`Z34`, and the Demo Team's active session/login was
