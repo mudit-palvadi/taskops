@@ -271,8 +271,8 @@ void main() {
     expect(polygon, hasLength(65));
     expect(polygon.first, polygon.last);
     expect(model.camera, isNotNull);
-    expect(model.camera!.lat, closeTo(12.9716, 0.000001));
-    expect(model.camera!.lng, closeTo(77.5946, 0.000001));
+    expect(model.camera!.lat, closeTo(campusCenterLat, 0.000001));
+    expect(model.camera!.lng, closeTo(campusCenterLng, 0.000001));
   });
 
   test('no fix leaves self and accuracy empty', () {

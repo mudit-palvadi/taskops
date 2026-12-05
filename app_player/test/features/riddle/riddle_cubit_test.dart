@@ -96,6 +96,18 @@ void main() {
     expect(cubit.state, isA<RiddleFinished>());
   });
 
+  test('markScored finishes only when a claim is waiting', () async {
+    final cubit = RiddleCubit(_FakeRepository());
+    await cubit.open('t1');
+
+    cubit.markScored();
+    expect(cubit.state, isA<RiddleActive>());
+
+    await cubit.complete();
+    cubit.markScored();
+    expect(cubit.state, isA<RiddleFinished>());
+  });
+
   test('a wrong passcode keeps the session and explains why', () async {
     final repository = _FakeRepository()..failUnlock = true;
     final cubit = RiddleCubit(repository);

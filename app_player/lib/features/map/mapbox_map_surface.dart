@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
@@ -17,6 +18,7 @@ const _selfSource = 'to5-self';
 const _accuracySource = 'to5-self-accuracy';
 const _tasksSource = 'to5-tasks';
 const _lootboxesSource = 'to5-lootboxes';
+const _outsideMaskSource = 'to5-outside-mask';
 
 const _zonesFillLayer = 'to5-zones-fill';
 const _zonesLineLayer = 'to5-zones-line';
@@ -28,6 +30,53 @@ const _flagsLayer = 'to5-flags';
 const _lootboxAvailableLayer = 'to5-lootboxes-available';
 const _lootboxLootedLayer = 'to5-lootboxes-looted';
 const _selfLayer = 'to5-self';
+const _outsideMaskLayer = 'to5-outside-mask';
+
+/// Four dark rectangles covering the area just outside the campus bounds.
+final _outsideMaskGeoJson = jsonEncode({
+  'type': 'FeatureCollection',
+  'features': [
+    _maskRect(
+      campusWest - _maskMargin,
+      campusNorth,
+      campusEast + _maskMargin,
+      campusNorth + _maskMargin,
+    ),
+    _maskRect(
+      campusWest - _maskMargin,
+      campusSouth - _maskMargin,
+      campusEast + _maskMargin,
+      campusSouth,
+    ),
+    _maskRect(campusWest - _maskMargin, campusSouth, campusWest, campusNorth),
+    _maskRect(campusEast, campusSouth, campusEast + _maskMargin, campusNorth),
+  ],
+});
+
+const _maskMargin = 0.1;
+
+Map<String, dynamic> _maskRect(
+  double west,
+  double south,
+  double east,
+  double north,
+) {
+  return {
+    'type': 'Feature',
+    'geometry': {
+      'type': 'Polygon',
+      'coordinates': [
+        [
+          [west, south],
+          [east, south],
+          [east, north],
+          [west, north],
+          [west, south],
+        ],
+      ],
+    },
+  };
+}
 
 /// The real Mapbox surface. Only constructed when a public token is supplied
 /// through `--dart-define=MAPBOX_ACCESS_TOKEN=...`.
@@ -60,13 +109,11 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
   bool _layersReady = false;
   bool _cameraSet = false;
   bool _applying = false;
-  late final MapCamera? _initialCamera;
   MapRenderModel? _pending;
 
   @override
   void initState() {
     super.initState();
-    _initialCamera = widget.model.camera;
     if (widget.accessToken.isNotEmpty) {
       MapboxOptions.setAccessToken(widget.accessToken);
     }
@@ -89,16 +136,9 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
 
   @override
   Widget build(BuildContext context) {
-    final camera = _initialCamera;
     return MapWidget(
       key: const ValueKey('taskops-map'),
       styleUri: MapboxStyles.STANDARD,
-      viewport: CameraViewportState(
-        center: Point(
-          coordinates: Position(camera?.lng ?? 0, camera?.lat ?? 0),
-        ),
-        zoom: camera?.zoom ?? 1,
-      ),
       onMapCreated: _onMapCreated,
       onStyleLoadedListener: _onStyleLoaded,
       onMapLoadErrorListener: (data) {
@@ -109,12 +149,52 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
 
   void _onMapCreated(MapboxMap map) {
     _map = map;
+    unawaited(_lockToCampus(map));
     map.addInteraction(
       TapInteraction.onMap((context) {
         unawaited(_onTap(context));
       }),
       interactionID: 'to5-zone-tap',
     );
+  }
+
+  Future<void> _lockToCampus(MapboxMap map) async {
+    try {
+      await map.setBounds(
+        CameraBoundsOptions(
+          bounds: CoordinateBounds(
+            southwest: Point(
+              coordinates: Position(
+                campusWest - campusBoundsMargin,
+                campusSouth - campusBoundsMargin,
+              ),
+            ),
+            northeast: Point(
+              coordinates: Position(
+                campusEast + campusBoundsMargin,
+                campusNorth + campusBoundsMargin,
+              ),
+            ),
+            infiniteBounds: false,
+          ),
+          minZoom: campusZoom,
+          maxZoom: campusMaxZoom,
+        ),
+      );
+      await map.setCamera(
+        CameraOptions(
+          center: Point(
+            coordinates: Position(campusCenterLng, campusCenterLat),
+          ),
+          zoom: campusZoom,
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Map bounds error: $error\n$stackTrace');
+      widget.onError(
+        const MapSurfaceFailure('Could not lock the map to the campus.'),
+      );
+    }
   }
 
   Future<void> _onStyleLoaded(StyleLoadedEventData data) async {
@@ -191,6 +271,11 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     if (map == null) return;
 
     if (!_sourcesReady) {
+      if (!await _sourceExists(map, _outsideMaskSource)) {
+        await map.addSource(
+          GeoJsonSource(id: _outsideMaskSource, data: _outsideMaskGeoJson),
+        );
+      }
       await _ensureSource(map, _zonesSource);
       await _ensureSource(map, _selfSource);
       await _ensureSource(map, _accuracySource);
@@ -261,6 +346,16 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
   }
 
   Future<void> _addLayers(MapboxMap map) async {
+    await _addLayerIfMissing(
+      map,
+      FillLayer(
+          id: _outsideMaskLayer,
+          sourceId: _outsideMaskSource,
+          slot: 'top',
+        )
+        ..fillColor = 0xFF05070A
+        ..fillOpacity = 0.65,
+    );
     await _addLayerIfMissing(
       map,
       FillLayer(id: _zonesFillLayer, sourceId: _zonesSource)

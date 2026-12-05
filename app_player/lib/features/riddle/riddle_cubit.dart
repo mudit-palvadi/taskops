@@ -120,6 +120,14 @@ class RiddleCubit extends Cubit<RiddleState> {
     }
   }
 
+  /// Called when a snapshot shows the claim was already scored, so the QR
+  /// screen closes without a manual back press.
+  void markScored() {
+    if (state is! RiddleClaimReady) return;
+    _claim = null;
+    emit(const RiddleFinished());
+  }
+
   Future<void> unlock(String passcode) async {
     final session = _session;
     if (session == null) return;
