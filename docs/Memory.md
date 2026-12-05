@@ -16,9 +16,10 @@ automatic triggering. GitHub now reports hook 720991260 active for `create`, `pu
 the QR auto-close after scoring. Local checks: player 164, staff 58, DB 310/19, and a debug APK build
 with AGP 9.1.1. On this machine the local APK build only resolves Mapbox while
 `~/.gradle/init.gradle` is bypassed: it forces `PREFER_SETTINGS`, which hides the Mapbox Maven repo.
-The staff web build is ready at `app_staff/build/web` (served locally on port 8080); the player debug
-APK is ready at `app_player/build/app/outputs/flutter-apk/app-debug.apk` with the Supabase and Mapbox
-defines for adb testing.
+The staff web build is ready at `app_staff/build/web` and was verified by signing in as the demo
+volunteer; it is served locally on port 8080. The player release APK (version code 1008, upload
+certificate) and the debug APK are ready at `app_player/build/app/outputs/flutter-apk/` with the
+Supabase and Mapbox defines for adb testing.
 **2026-12-05** — PR #42 merged (`9d53bea`): the VIT map viewport and dark campus mask, 17 named POI
 zones, and the QR auto-close after scoring. Local `main` is pulled. Player tests are **164**; staff
 tests are **58**; the DB suite is **310** assertions. The remote demo now has both tasks completed
