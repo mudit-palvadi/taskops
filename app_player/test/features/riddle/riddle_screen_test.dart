@@ -18,8 +18,11 @@ import '../../support/fixtures.dart';
 
 class _FakeRepository implements RiddleRepository {
   bool failUnlock = false;
+  bool failExit = false;
   String cancelState = 'voided';
   int cancelCalls = 0;
+  int unlockCalls = 0;
+  int exitCalls = 0;
 
   final session = const RiddleSession(
     sessionId: 's1',
@@ -51,7 +54,14 @@ class _FakeRepository implements RiddleRepository {
 
   @override
   Future<void> unlock(String sessionId, String passcode) async {
+    unlockCalls += 1;
     if (failUnlock) throw const RiddleFailure('Wrong passcode.');
+  }
+
+  @override
+  Future<void> exit(String sessionId, String passcode) async {
+    exitCalls += 1;
+    if (failExit) throw const RiddleFailure('Wrong passcode.');
   }
 }
 
@@ -340,38 +350,60 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pause this riddle'), findsOneWidget);
+    expect(find.text('Leave this riddle'), findsOneWidget);
+    expect(find.text('Leave riddle'), findsOneWidget);
+    expect(find.text('Pause with station volunteer'), findsOneWidget);
     expect(find.text('open riddle'), findsNothing);
   });
 
   testWidgets('a wrong passcode explains why and keeps the sheet open', (
     tester,
   ) async {
-    final repository = _FakeRepository()..failUnlock = true;
+    final repository = _FakeRepository()..failExit = true;
     await _open(tester, repository);
 
-    await tester.tap(find.text('Pause with passcode'));
+    await tester.tap(find.text('Leave or pause'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'wrong');
-    await tester.tap(find.widgetWithText(FilledButton, 'Pause'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave riddle'));
     await tester.pumpAndSettle();
 
     expect(find.text('Wrong passcode.'), findsWidgets);
-    expect(find.text('Pause this riddle'), findsOneWidget);
+    expect(find.text('Leave this riddle'), findsOneWidget);
   });
 
-  testWidgets('a correct passcode pauses and unlocks the riddle', (
-    tester,
-  ) async {
-    await _open(tester, _FakeRepository());
+  testWidgets('any volunteer passcode exits the riddle', (tester) async {
+    final repository = _FakeRepository();
+    await _open(tester, repository);
 
-    await tester.tap(find.text('Pause with passcode'));
+    await tester.tap(find.text('Leave or pause'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'secret');
-    await tester.tap(find.widgetWithText(FilledButton, 'Pause'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Leave riddle'));
     await tester.pumpAndSettle();
 
     expect(find.text('Paused'), findsOneWidget);
     expect(find.text('Back to home'), findsOneWidget);
+    expect(repository.exitCalls, 1);
+    expect(repository.unlockCalls, 0);
+  });
+
+  testWidgets('the station pause action still uses the station passcode', (
+    tester,
+  ) async {
+    final repository = _FakeRepository();
+    await _open(tester, repository);
+
+    await tester.tap(find.text('Leave or pause'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'secret');
+    await tester.tap(
+      find.widgetWithText(TextButton, 'Pause with station volunteer'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paused'), findsOneWidget);
+    expect(repository.unlockCalls, 1);
+    expect(repository.exitCalls, 0);
   });
 }

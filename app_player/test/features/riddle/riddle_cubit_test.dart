@@ -7,8 +7,10 @@ import 'package:player/features/riddle/riddle_repository.dart';
 class _FakeRepository implements RiddleRepository {
   bool failOpen = false;
   bool failUnlock = false;
+  bool failExit = false;
   String cancelState = 'voided';
   int unlockCalls = 0;
+  int exitCalls = 0;
 
   final session = const RiddleSession(
     sessionId: 's1',
@@ -42,6 +44,12 @@ class _FakeRepository implements RiddleRepository {
   Future<void> unlock(String sessionId, String passcode) async {
     unlockCalls += 1;
     if (failUnlock) throw const RiddleFailure('Wrong passcode.');
+  }
+
+  @override
+  Future<void> exit(String sessionId, String passcode) async {
+    exitCalls += 1;
+    if (failExit) throw const RiddleFailure('Wrong passcode.');
   }
 }
 
@@ -129,5 +137,28 @@ void main() {
 
     expect(cubit.state, isA<RiddleUnlocked>());
     expect(repository.unlockCalls, 1);
+  });
+
+  test('any volunteer passcode exits the riddle', () async {
+    final repository = _FakeRepository();
+    final cubit = RiddleCubit(repository);
+    await cubit.open('t1');
+
+    await cubit.exit('secret');
+
+    expect(cubit.state, isA<RiddleUnlocked>());
+    expect(repository.exitCalls, 1);
+  });
+
+  test('a wrong exit passcode keeps the session', () async {
+    final repository = _FakeRepository()..failExit = true;
+    final cubit = RiddleCubit(repository);
+    await cubit.open('t1');
+
+    await cubit.exit('wrong');
+
+    expect(cubit.state, isA<RiddleUnlockFailed>());
+    expect((cubit.state as RiddleUnlockFailed).message, 'Wrong passcode.');
+    expect((cubit.state as RiddleUnlockFailed).session.sessionId, 's1');
   });
 }

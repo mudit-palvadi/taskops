@@ -22,6 +22,10 @@ abstract class RiddleRepository {
   Future<String> cancelClaim(String claimId);
 
   Future<void> unlock(String sessionId, String passcode);
+
+  /// Any active volunteer can stop the clock so the team can try another
+  /// riddle. The session is paused, not abandoned, so it can be resumed.
+  Future<void> exit(String sessionId, String passcode);
 }
 
 class SupabaseRiddleRepository implements RiddleRepository {
@@ -89,6 +93,27 @@ class SupabaseRiddleRepository implements RiddleRepository {
       _throwFor(error);
     } catch (_) {
       throw const RiddleFailure('Could not verify the passcode.');
+    }
+  }
+
+  @override
+  Future<void> exit(String sessionId, String passcode) async {
+    try {
+      final data = await supabaseClient.rpc(
+        'rpc_exit_riddle',
+        params: {'p_session_id': sessionId, 'p_passcode': passcode},
+      );
+      final map = (data as Map).cast<String, dynamic>();
+      final error = map['error'] as String?;
+      if (error != null) {
+        throw RiddleFailure(riddleFailureMessage(error));
+      }
+    } on RiddleFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      _throwFor(error);
+    } catch (_) {
+      throw const RiddleFailure('Could not leave the riddle.');
     }
   }
 }

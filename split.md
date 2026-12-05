@@ -75,7 +75,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit`, `rpc_admin_positions`, `rpc_admin_meltdown` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_exit_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit`, `rpc_admin_positions`, `rpc_admin_meltdown` |
 | Dev B | `rpc_open_lootbox`, `rpc_staff_me`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
 
 ## 3. What each side builds
@@ -521,6 +521,13 @@ raising so the rate-limit counter commits:
 { "error": "invalid_passcode" | "station_mismatch" | "rate_limited" }
 ```
 
+`rpc_exit_riddle(p_session_id, p_passcode)` is the lost-team escape hatch. It uses the same code
+resolution and pause path but skips the station check, so any active volunteer can stop the clock
+and let the team try another riddle. It voids a live claim, closes the interval, audits
+`riddle.exited` with the code owner's station and the task station, and broadcasts
+`session.paused` with `reason: "exit"`. It shares the `unlock:team`/`unlock:staff` rate limits;
+errors are `invalid_passcode` or `rate_limited`.
+
 `not_authenticated`, `session_not_active`, and `passcode_not_configured` still raise. The player
 repository maps the `error` object to the same user-facing messages. The pg_cron job
 `taskops-rotate-passcodes` runs every minute for live/rush events and broadcasts the new window.
@@ -672,6 +679,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-04 | Shop use UI: owned shield/radar use via `rpc_use_item`; shield expiry and radar 30 s team-list sheet | A |
 | 2026-12-05 | Zone model: named POI polygons with neutral gaps instead of a uniform hex grid; position resolution stays `ST_Contains`, `q/r` are opaque IDs. The demo uses 17 VIT Chennai footprints. Merged as PR #42 | A + B |
 | 2026-12-05 | VIT map viewport (campus-bounded panning, dark outside mask), 17 POI zones, and QR auto-close after scoring; the basic player→volunteer score loop is verified. PR #42 merged (`9d53bea`) | B |
+| 2026-12-05 | Lost-team exit: `rpc_exit_riddle` uses the pause path without the station check; any active volunteer can stop the clock so the team can open another riddle. Audited `riddle.exited`; station-scoped `rpc_unlock_riddle` is unchanged | A |
 
 ## 11. When to delete this file
 

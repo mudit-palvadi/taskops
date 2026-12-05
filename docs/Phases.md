@@ -78,7 +78,9 @@ schema, RPCs, shell, and position service are live; the remaining B surfaces sti
 **Notes:** 1A.5's server side (lookup, redeem, ledger) is complete; the volunteer UI is 1B.4.
 1A.10 is live: phase, grant, correct, void, and sabotage inject/cancel. The admin read RPCs
 (events, teams, check-ins, standings, audit) are live, so 1B.5/1B.7 can build their lists. 1A.12
-is live; the staff passcode display and force-rotate UI are 1B.4/1B.5. 1A.7's server and
+is live; the staff passcode display and force-rotate UI are 1B.4/1B.5. The lost-team exit
+(`rpc_exit_riddle`) lets any active volunteer stop the clock without the station check; the normal
+station pause remains on `rpc_unlock_riddle`. 1A.7's server and
 shop/hint UI are live; item costs, task energy, and shield duration are demo placeholders. 1A.8's
 server and P-16 UI are live; 1A.9's server and P-16 reactor are live. The imposter marker clears
 when the zone block expires or the meltdown resolves/fails; an admin cancel returns the power. The

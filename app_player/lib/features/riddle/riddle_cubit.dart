@@ -141,4 +141,18 @@ class RiddleCubit extends Cubit<RiddleState> {
       emit(RiddleUnlockFailed(session, 'Could not verify the passcode.'));
     }
   }
+
+  Future<void> exit(String passcode) async {
+    final session = _session;
+    if (session == null) return;
+
+    try {
+      await _repository.exit(session.sessionId, passcode);
+      emit(const RiddleUnlocked());
+    } on RiddleFailure catch (error) {
+      emit(RiddleUnlockFailed(session, error.message));
+    } catch (_) {
+      emit(RiddleUnlockFailed(session, 'Could not leave the riddle.'));
+    }
+  }
 }
