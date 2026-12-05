@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-05** — Lost-team exit: new `rpc_exit_riddle` uses the same pause/void/interval path as
+`rpc_unlock_riddle` but skips the station check, so any active volunteer's current passcode can stop
+the clock and let the team open another riddle. It is audited as `riddle.exited`; the station-scoped
+pause is unchanged. The player's passcode sheet now offers **Leave riddle** (any volunteer) and
+**Pause with station volunteer**. DB suite **335** assertions in 20 files; player **167** tests.
 **2026-12-05** — Reset the remote demo play state for scoring: Demo Team is back to 0 points and
 100 energy; both tasks are incomplete; the imposter/shield/sabotage/meltdown state, shop
 purchases/items, claims, sessions, and radar scans are cleared. The team auth row and task reveals
