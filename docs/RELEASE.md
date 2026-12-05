@@ -100,6 +100,13 @@ The Play upload is a Codemagic publishing script guarded by `CM_TAG` (and by the
 because Codemagic's `publishing` block cannot be conditional. Keep those guards if you edit the
 publishing step.
 
+### Tag trigger troubleshooting
+
+If a tag push does not start a build, open the Codemagic app → **Settings → Webhooks** and click
+**Update webhook**; the page should show “Webhook is present in repository”. GitHub deliveries for
+the `create` and `push` events should return 202. The webhook was missing before `v0.0.5-alpha`;
+recreating it restored automatic tag builds.
+
 ## Local release build
 
 The first bundle was built locally with:
