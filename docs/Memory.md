@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-05** — Basic score loop verified end to end: the player opened a riddle, a volunteer
+paused it with the rotating passcode, the player completed it and showed the QR, the volunteer
+looked up the claim and scored it, and the player's QR now closes itself when the snapshot shows the
+task completed (it previously waited for a manual back press). Home and leaderboard showed the
+award. Player tests are at **164**.
 **2026-12-05** — Player map viewport: the map opens centered on VIT Chennai
 (12.8428815, 80.1545436), pans only within the OpenStreetMap campus outline plus a small
 margin, and paints the area outside the campus with a dark mask. The blue puck remains the shared

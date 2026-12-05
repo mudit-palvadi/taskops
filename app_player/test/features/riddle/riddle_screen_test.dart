@@ -56,14 +56,21 @@ class _FakeRepository implements RiddleRepository {
 }
 
 class _SnapshotFake implements SnapshotRepository {
-  _SnapshotFake({this.phase = 'live'});
+  _SnapshotFake({this.phase = 'live', this.taskState});
 
   final String phase;
+  final String? taskState;
 
   @override
   Future<GameSnapshot> fetch() async {
     final json = snapshotJson();
     (json['event'] as Map)['phase'] = phase;
+    final state = taskState;
+    if (state != null) {
+      for (final task in json['tasks'] as List) {
+        (task as Map)['state'] = state;
+      }
+    }
     return GameSnapshot.fromJson(json);
   }
 }
@@ -303,6 +310,28 @@ void main() {
 
     expect(repository.cancelCalls, 1);
     expect(find.text('open riddle'), findsOneWidget);
+  });
+
+  testWidgets('a redeemed claim closes the QR when the snapshot completes', (
+    tester,
+  ) async {
+    final events = _FakeSnapshotEvents();
+    await _open(
+      tester,
+      _FakeRepository(),
+      events: events,
+      snapshots: _SnapshotFake(taskState: 'completed'),
+    );
+    await tester.tap(find.text('Complete task'));
+    await tester.pumpAndSettle();
+    expect(find.text('ABC123'), findsOneWidget);
+
+    events.controller.add(null);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Task complete'), findsOneWidget);
+    expect(find.text('ABC123'), findsNothing);
+    await events.controller.close();
   });
 
   testWidgets('back on a running riddle asks for the passcode', (tester) async {

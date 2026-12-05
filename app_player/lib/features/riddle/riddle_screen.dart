@@ -153,6 +153,11 @@ class _RiddleScreenState extends State<RiddleScreen> {
       final snapshot = await _snapshots.fetch();
       if (!mounted) return;
       final task = snapshot.taskById(widget.taskId);
+      if (task != null &&
+          task.state == TaskState.completed &&
+          _cubit.state is RiddleClaimReady) {
+        _cubit.markScored();
+      }
       setState(() {
         _blockedMessage = _messageForPhase(snapshot.event.phase);
         if (task != null && task.state == TaskState.arrived) {
@@ -730,7 +735,8 @@ class _FinishedBody extends StatelessWidget {
             Text('Task complete', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              'Your time is locked in.',
+              'The volunteer scored your task. Check your points on the home '
+              'screen.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge,
             ),
