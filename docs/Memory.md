@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-05** — Reset the remote demo play state for scoring: Demo Team is back to 0 points and
+100 energy; both tasks are incomplete; the imposter/shield/sabotage/meltdown state, shop
+purchases/items, claims, sessions, and radar scans are cleared. The team auth row and task reveals
+were kept, so the player stays logged in and both riddles remain available. The event is `live`.
 **2026-12-05** — Codemagic tag trigger fixed and `v0.0.5-alpha` tagged at `cd8daba`. The taskops app
 had no GitHub webhook ("No deliveries yet"); recreating it from Settings → Webhooks restored
 automatic triggering. GitHub now reports hook 720991260 active for `create`, `push`, and
