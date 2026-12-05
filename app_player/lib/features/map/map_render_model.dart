@@ -4,6 +4,18 @@ import 'dart:math' as math;
 import '../../domain/game_snapshot.dart';
 import '../../domain/position_fix.dart';
 
+/// Temporary campus viewport until the real zone grid is generated.
+/// Center is VIT Chennai; bounds are the OpenStreetMap campus outline.
+const campusCenterLat = 12.842881520152615;
+const campusCenterLng = 80.15454364035503;
+const campusSouth = 12.8385517;
+const campusNorth = 12.8475158;
+const campusWest = 80.1507363;
+const campusEast = 80.1621227;
+const campusZoom = 16.5;
+const campusMaxZoom = 19.0;
+const campusBoundsMargin = 0.002;
+
 enum ZoneVisual { normal, revealed, unread, blackedOut }
 
 extension ZoneVisualWire on ZoneVisual {
@@ -121,7 +133,11 @@ class MapRenderModel {
       accuracyGeoJson: _collection(accuracyFeatures),
       tasksGeoJson: _collection(taskFeatures),
       lootboxesGeoJson: _collection(lootboxFeatures),
-      camera: _cameraFor(fix, snapshot.zones),
+      camera: const MapCamera(
+        lat: campusCenterLat,
+        lng: campusCenterLng,
+        zoom: campusZoom,
+      ),
     );
   }
 
@@ -199,35 +215,5 @@ class MapRenderModel {
       'type': 'Polygon',
       'coordinates': [ring],
     };
-  }
-
-  static MapCamera? _cameraFor(PositionFix? fix, List<ZoneView> zones) {
-    if (fix != null && _validCoordinates(fix.lat, fix.lng)) {
-      return MapCamera(lat: fix.lat, lng: fix.lng, zoom: 15.5);
-    }
-
-    for (final zone in zones) {
-      final geometry = _validGeometry(zone.geom);
-      if (geometry == null) continue;
-      final point = _firstCoordinate(geometry['coordinates']);
-      if (point != null) {
-        return MapCamera(lat: point.$2, lng: point.$1, zoom: 14.5);
-      }
-    }
-    return null;
-  }
-
-  static (double, double)? _firstCoordinate(Object? coordinates) {
-    if (coordinates is! List || coordinates.isEmpty) return null;
-    final first = coordinates.first;
-    if (first is List &&
-        first.length >= 2 &&
-        first[0] is num &&
-        first[1] is num) {
-      final lng = (first[0] as num).toDouble();
-      final lat = (first[1] as num).toDouble();
-      if (_validCoordinates(lat, lng)) return (lng, lat);
-    }
-    return _firstCoordinate(first);
   }
 }
