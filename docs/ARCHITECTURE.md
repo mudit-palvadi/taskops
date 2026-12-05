@@ -399,8 +399,8 @@ erDiagram
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | `task_reveals` | `team_id, task_id, revealed_at, gate_passed_at, source` | first riddle open; gate timestamp when a gate exists |
-| `lootboxes` | `id, event_id, zone_id, lat, lng, tier, status, drop_table jsonb` | `status ∈ dormant, available, looted` |
-| `lootbox_claims` | `lootbox_id PK, team_id, claimed_at, reward_kind, reward_amount` | PK enforces first-claim-wins |
+| `lootboxes` | `id, event_id, zone_id, lat, lng, tier, status, drop_table jsonb, gate_id` | `status ∈ dormant, available, looted` |
+| `lootbox_claims` | `lootbox_id PK, team_id, claimed_at, reward_kind, reward_amount, idempotency_key` | PK enforces first-claim-wins; unique `(team_id, idempotency_key)` makes retries identical |
 | `sabotages` | `id, event_id, kind, imposter_team_id, target_zone_ids, state, started_at, ends_at, resolved_at, meta` | `kind ∈ zone_lockout, reactor` |
 | `meltdowns` | `id, sabotage_id, started_at, expires_at, state, penalty_pct` | `state ∈ active, resolved, failed` |
 | `meltdown_sites` | `id, meltdown_id, label, lat, lng, qr_code unique, state, cleared_by_team_id, cleared_at` | two rows per meltdown |
@@ -533,6 +533,11 @@ penalty_steps = [10, 15, 20, 25]
 
 ### 6.5 Lootboxes
 
+`spawn_lootboxes(event_id)` reads `game_config.lootbox_spawns`, resolves the nearest zone, and
+inserts idempotent `available` rows. `rpc_open_lootbox(lootbox_id, idempotency_key)` locks the box,
+checks phase, proximity, and the optional gate, then rolls a reward from the tier's server-side
+weights:
+
 ```sql
 insert into lootbox_claims (lootbox_id, team_id, ...)
 values (...)
@@ -541,12 +546,14 @@ returning lootbox_id;
 ```
 
 No row returned means already looted; the RPC returns the holder and the client shows "Already
-Looted". The primary key is the concurrency control. Rewards are rolled server-side from weights
-the client never sees. The imposter power does not enter the pool before the configured unlock
-minute.
+Looted". The primary key is the concurrency control; a unique `(team_id, idempotency_key)` makes a
+retry return the original reward without a second ledger entry. Rewards are rolled server-side from
+weights the client never sees. The imposter power does not enter the pool before the configured
+unlock minute.
 
 Drop probabilities are qualitative in the specification (energy high, points very low, imposter
-power low); numeric weights are an open item.
+power low); numeric weights and the claim radius are open items. The demo seed labels its values as
+placeholders.
 
 ### 6.6 Leaderboard and Rush Fever
 

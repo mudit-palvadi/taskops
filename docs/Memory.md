@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-05** — Lootboxes (PR #45) and the admin console (PR #46) are merged. The remote is at
+**36 migrations** and the demo has **3 available lootboxes** (2 common, 1 rare) from the demo config;
+`admin-staff` and the updated `admin-teams` Edge Functions are deployed and active. The player
+`0.0.7-alpha` APK (version code 1010) is built with the P-11 lootbox UI and the staff web build now
+contains the admin console. Tests: player **187**, staff **85**, DB **458** assertions in 23 files.
 **2026-12-05** — Lootboxes (B): migration `20261205160000_b_lootboxes` adds `lootboxes.gate_id`,
 claim `idempotency_key` + partial unique index, `lootbox_gate_passes`, `spawn_lootboxes` and audited
 `rpc_admin_spawn_lootboxes`, `rpc_lootbox_gate_passed`, `rpc_open_lootbox`, and the expanded

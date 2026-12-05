@@ -5,9 +5,10 @@
 hardening are complete. Dev B's staff auth/profile/routes, VIT map viewport, and the volunteer claim
 flow are merged; the player-to-volunteer score loop is verified end to end. The demo map now uses a
 VIT hex grid with a night basemap, and the shop radar opens the map overlay with a 30 s expiry.
-2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, 2A.4, and 2B.4 are live. Remaining B work:
-map markers check, meltdown map/site scan, admin live map, staff/station management, team
-registration, lootboxes, gates, and the staff web deploy.
+2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, 2A.4, 2B.1, 2B.2, 2B.4, 2B.5, and
+2B.6 are live, as are the admin teams/staff/station/live-map/audit screens. Remaining B work: the
+two-client blackout marker check, meltdown map/site scan, the admin corrections tile, gates, AR,
+and the staff web deploy.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -95,22 +96,22 @@ when the zone block expires or the meltdown resolves/fails; an admin cancel retu
 | 1B.2 | Map markers: flags, lootboxes, blackouts | 1B.1 |
 | 1B.3 | Meltdown map mode and site QR scan | 1B.2, 1A.9 |
 | [x] 1B.4 | Volunteer web: sign-in, own rotating passcode, scan or typed claim code, lookup, points | 1A.5, 1A.12 |
-| 1B.5 | Admin console shell, phase control, live map, own passcode view/force-rotate | 1A.10, 1A.12 |
-| 1B.6 | Admin staff and station management, volunteer create/assign/deactivate | 1B.5 |
-| 1B.7 | Admin team registration and password reset UI | 1B.5, 0.6 |
+| [x] 1B.5 | Admin console shell, phase control, live map, own passcode view/force-rotate | 1A.10, 1A.12 |
+| [x] 1B.6 | Admin staff and station management, volunteer create/assign/deactivate | 1B.5 |
+| [x] 1B.7 | Admin team registration and password reset UI | 1B.5, 0.6 |
 
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
 event, then on the local database.
 
 **Notes:** PR #42 merged the VIT map viewport and basic score loop; the demo now uses the 70-zone
-hex grid from `generate_zone_grid_bbox` with the Mapbox night preset. 1B.1 is verified (tiles,
-zones, own position, accuracy ring); 1B.2 still needs the lootbox/blackout data and two-client
-checks. Public-topic invalidations (1B.2 blackouts) are in `SnapshotEvents`. 1B.4 is verified with
-typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy. The 1B.5
-phase/passcode/claim core is live; its live map (`rpc_admin_positions`) and the admin screens
-remain. 1B.6 is blocked on `admin-staff` and the station RPCs. 1B.3's server QR read
-`rpc_admin_meltdown` is live; B's P-18/P-19 UI remains. The player radar overlay is implemented in
-2B.4.
+hex grid from `generate_zone_grid_bbox` with the Mapbox night preset. 1B.1 is verified; 1B.2's
+lootbox markers and live map are implemented, but the two-client blackout check remains. 1B.4 is
+verified with typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy.
+1B.5's admin console now includes the live map, teams, staff/stations, sabotage, audit/CSV export,
+and phase/passcode/claim controls; the corrections tile is still locked. 1B.6 uses the
+`admin-staff` Edge Function and the new station/staff RPCs; 1B.7 uses the existing `admin-teams`
+function. 1B.3's server QR read `rpc_admin_meltdown` is live; B's P-18/P-19 UI remains. The player
+radar and lootbox overlays are implemented.
 
 ## Phase 2 — Lootboxes, economy, radar
 
@@ -131,12 +132,17 @@ team positions, and the use writes `radar_scans`. B's 2B.4 map overlay is implem
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| 2B.1 | Lootbox tables, spawn, claim RPC, already-looted | 0.14 |
-| 2B.2 | Lootbox UI: proximity, open, reward reveal | 2B.1, 1B.1 |
+| [x] 2B.1 | Lootbox tables, spawn, claim RPC, already-looted | 0.14 |
+| [x] 2B.2 | Lootbox UI: proximity, open, reward reveal | 2B.1, 1B.1 |
 | [x] 2B.3 | Radar RPC and table | 0.14 |
 | [x] 2B.4 | Radar overlay with expiry | 2B.3, 1B.1 |
-| 2B.5 | Admin sabotage injection and cancellation UI | 1B.5, 1A.8 |
-| 2B.6 | Admin audit view and standings export | 1B.5 |
+| [x] 2B.5 | Admin sabotage injection and cancellation UI | 1B.5, 1A.8 |
+| [x] 2B.6 | Admin audit view and standings export | 1B.5 |
+
+**Notes:** Lootboxes are server-authoritative (`spawn_lootboxes`, `rpc_open_lootbox`, first-claim-wins
+PK, per-team idempotency) with the P-11 sheet and map taps. The remote demo has 3 placeholder boxes;
+claim radius and drop weights are demo-only and remain open in `PRD.md` §8. The admin console has
+sabotage inject/cancel and audit/CSV export; the corrections tile is still locked.
 
 **Exit:** a lootbox race yields one winner; radar reveals all teams and expires; energy is spent
 exactly once per purchase.

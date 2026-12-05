@@ -687,6 +687,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-05 | Admin console: teams UI over `rpc_admin_teams`/`admin-teams`; `0034_b_admin_console` station/staff/zones/sabotage RPCs; `admin-staff` Edge Function (active admin row, volunteer create/reset); audit CSV; no-package live map; sabotage UI. `022_admin_console` has 50 assertions and passes with the lootbox suite (458 assertions, 23 files) | B |
 | 2026-12-05 | Contract: added admin console reads `rpc_admin_stations`, `rpc_admin_staff`, `rpc_admin_zones`, `rpc_admin_sabotages` and mutations `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`; assignment/deactivation clear passcodes and broadcast `staff.updated` | B |
 | 2026-12-05 | Lootboxes: `20261205160000_b_lootboxes` adds gate ids, per-team claim idempotency, gate passes, `spawn_lootboxes`/admin wrapper, `rpc_lootbox_gate_passed`, `rpc_open_lootbox`, and expanded snapshot fields. The seed spawns 3 demo boxes with placeholder radius/weights; P-11 and map tap/banner are live. Local DB **408** assertions/22 files, player **187** tests | B |
+| 2026-12-05 | PR #45 lootboxes and PR #46 admin console merged; remote 36 migrations, 3 demo lootboxes, and deployed `admin-staff`/`admin-teams`. Player `0.0.7-alpha` (1010) and the staff web build are ready | A + B |
 
 ## 11. When to delete this file
 

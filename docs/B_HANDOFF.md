@@ -1,11 +1,12 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-05**: PR #42 merged the VIT map viewport and score loop, PR #43 adds the any-volunteer
-lost-team exit, and PR #44 adds the campus hex grid, night style, and radar overlay. The manual tile
-and typed-claim checks are done; the two-client blackout and phone-browser camera checks remain.
-The `b/admin-console` branch adds teams, staff/stations, audit/export, live map, and sabotage admin
-screens; its pgTAP suite is written but unrun because the shared local stack is in use.
+**2026-12-05**: PR #42 merged the VIT map viewport and score loop, PR #43 added the any-volunteer
+lost-team exit, PR #44 added the campus hex grid, night style, and radar overlay, PR #45 added the
+lootbox loop, and PR #46 added the admin console (teams, staff/stations, live map, sabotage,
+audit/export). The remote is at 36 migrations with 3 demo lootboxes; the admin Edge Functions are
+deployed. The manual tile and typed-claim checks are done; the two-client blackout and
+phone-browser camera checks remain, and the admin corrections tile is still locked.
 
 ## Ready now
 
@@ -86,8 +87,8 @@ screens; its pgTAP suite is written but unrun because the shared local stack is 
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
   `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8. The
-  phase and claim screens are live; teams, staff/stations, sabotage, live map, and audit are on
-  `b/admin-console`; corrections remains a placeholder.
+  phase and claim screens are live; teams, staff/stations, sabotage, live map, and audit are merged
+  in PR #46; corrections remains a placeholder.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
 - **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, a campus hex zone grid, 2 tasks at
@@ -98,15 +99,13 @@ screens; its pgTAP suite is written but unrun because the shared local stack is 
 
 | Blocker | Owner | Notes |
 | --- | --- | --- |
-| Map marker checks | B | Hex/night/radar merged in PR #44; flags/lootboxes/blackouts and the two-client blackout check remain. |
-| Lootboxes | B | Server, snapshot, and P-11 are done on `b/lootboxes`; real weights/radius and remote deploy remain. |
+| Map marker checks | B | Hex/night/radar/lootbox markers are live; the two-client blackout check remains. |
 | Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
 | Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
-| B screen designs | A + B | P-05 and P-14 are done; P-11, P-12, P-18, P-19, P-23 remain. |
+| B screen designs | A + B | P-05, P-11, and P-14 are done; P-12, P-18, P-19, P-23 remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
-| Admin live map | B | Implemented on `b/admin-console` with a no-package `CustomPaint` bbox canvas; pending review and a real-position check. |
-| Staff/station management | B | Implemented on `b/admin-console`: `0034_b_admin_console` station/staff RPCs and `admin-staff`; `022_admin_console` has 50 assertions and passes with the lootbox suite. |
-| B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
+| Admin corrections UI | B | The corrections tile is still locked; the mutation RPCs are live. |
+| B CI/deploy | B | The admin/volunteer web build is compiled and served locally; the Cloudflare Pages deploy remains. |
 
 ## Safe starting order
 
@@ -118,9 +117,9 @@ screens; its pgTAP suite is written but unrun because the shared local stack is 
    `rpc_admin_meltdown` returns the site QRs, so the P-18 map and P-19 scan are unblocked.
 3. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
    phone-browser camera scan can be tested; typed entry is already verified.
-4. Lootboxes and gates: `rpc_open_lootbox` and the gate engine are still missing. The P-19 site
-   scan calls `rpc_confirm_meltdown_fix`. The admin console slice (teams, staff/stations, audit,
-   live map, sabotage) is ready for review on `b/admin-console`.
+4. Lootboxes are done and the remote demo has 3 placeholder boxes; the gate engine and admin
+   corrections UI remain. The P-19 site scan calls `rpc_confirm_meltdown_fix`. The admin console
+   slice (teams, staff/stations, audit, live map, sabotage) is merged in PR #46.
 
 ## Coordination
 
