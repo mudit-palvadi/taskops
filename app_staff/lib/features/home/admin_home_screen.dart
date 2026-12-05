@@ -10,6 +10,12 @@ class AdminHomeScreen extends StatelessWidget {
     this.onEventPhase,
     this.onClaimScan,
     this.onPasscode,
+    this.onTeams,
+    this.onStaff,
+    this.onStations,
+    this.onLiveMap,
+    this.onSabotage,
+    this.onAudit,
   });
 
   final String displayName;
@@ -17,6 +23,12 @@ class AdminHomeScreen extends StatelessWidget {
   final VoidCallback? onEventPhase;
   final VoidCallback? onClaimScan;
   final VoidCallback? onPasscode;
+  final VoidCallback? onTeams;
+  final VoidCallback? onStaff;
+  final VoidCallback? onStations;
+  final VoidCallback? onLiveMap;
+  final VoidCallback? onSabotage;
+  final VoidCallback? onAudit;
 
   List<_Section> get _sections => [
     _Section(
@@ -26,25 +38,33 @@ class AdminHomeScreen extends StatelessWidget {
       onTap: onEventPhase,
       keyName: 'event_phase',
     ),
-    const _Section(
+    _Section(
       icon: Icons.map_outlined,
       title: 'Live map',
-      subtitle: 'All team positions · needs the positions RPC',
+      subtitle: 'All team positions · refresh',
+      onTap: onLiveMap,
+      keyName: 'live_map',
     ),
-    const _Section(
+    _Section(
       icon: Icons.groups_outlined,
       title: 'Teams',
-      subtitle: 'Register and reset team passwords · 1B.7',
+      subtitle: 'Register and reset team passwords',
+      onTap: onTeams,
+      keyName: 'teams',
     ),
-    const _Section(
+    _Section(
       icon: Icons.badge_outlined,
       title: 'Volunteers',
-      subtitle: 'Create, assign, deactivate · 1B.6',
+      subtitle: 'Create, assign, deactivate',
+      onTap: onStaff,
+      keyName: 'volunteers',
     ),
-    const _Section(
+    _Section(
       icon: Icons.place_outlined,
       title: 'Stations',
-      subtitle: 'Create and assign tasks · 1B.6',
+      subtitle: 'Create and edit stations',
+      onTap: onStations,
+      keyName: 'stations',
     ),
     _Section(
       icon: Icons.qr_code_scanner,
@@ -60,20 +80,24 @@ class AdminHomeScreen extends StatelessWidget {
       onTap: onPasscode,
       keyName: 'staff_passcode',
     ),
-    const _Section(
+    _Section(
       icon: Icons.warning_amber_outlined,
       title: 'Sabotage / meltdown',
-      subtitle: 'Inject, cancel, resolve · 2B.5',
+      subtitle: 'Inject, cancel, resolve',
+      onTap: onSabotage,
+      keyName: 'sabotage',
     ),
     const _Section(
       icon: Icons.edit_note_outlined,
       title: 'Corrections',
-      subtitle: 'Points and award voids · 2B.6',
+      subtitle: 'Points and award voids · locked',
     ),
-    const _Section(
+    _Section(
       icon: Icons.receipt_long_outlined,
       title: 'Audit / export',
-      subtitle: 'Review and export standings · 2B.6',
+      subtitle: 'Review and export standings',
+      onTap: onAudit,
+      keyName: 'audit',
     ),
   ];
 

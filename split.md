@@ -76,7 +76,7 @@ Both developers may read and write the database. To keep that from becoming a me
 | Owner | RPCs |
 | --- | --- |
 | Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_exit_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit`, `rpc_admin_positions`, `rpc_admin_meltdown` |
-| Dev B | `rpc_open_lootbox`, `rpc_staff_me`, `rpc_admin_staff_*`, `rpc_admin_stations_*` |
+| Dev B | `rpc_open_lootbox`, `rpc_staff_me`, `rpc_admin_staff`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`, `rpc_admin_stations`, `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_zones`, `rpc_admin_sabotages` |
 
 ## 3. What each side builds
 
@@ -684,6 +684,8 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-05 | VIT map viewport (campus-bounded panning, dark outside mask), 17 POI zones, and QR auto-close after scoring; the basic player→volunteer score loop is verified. PR #42 merged (`9d53bea`) | B |
 | 2026-12-05 | Lost-team exit: `rpc_exit_riddle` uses the pause path without the station check; any active volunteer can stop the clock so the team can open another riddle. Audited `riddle.exited`; station-scoped `rpc_unlock_riddle` is unchanged | A |
 | 2026-12-05 | Player map: Mapbox night preset, 70-zone demo hex grid, and a shop→map radar overlay with 30 s expiry; `/map` accepts the optional `RadarOverlay` extra. The radar list sheet is removed | A + B |
+| 2026-12-05 | Admin console: teams UI over `rpc_admin_teams`/`admin-teams`; `0034_b_admin_console` station/staff/zones/sabotage RPCs; `admin-staff` Edge Function (active admin row, volunteer create/reset); audit CSV; no-package live map; sabotage UI. `022_admin_console` has 50 assertions and passes with the lootbox suite (458 assertions, 23 files) | B |
+| 2026-12-05 | Contract: added admin console reads `rpc_admin_stations`, `rpc_admin_staff`, `rpc_admin_zones`, `rpc_admin_sabotages` and mutations `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`; assignment/deactivation clear passcodes and broadcast `staff.updated` | B |
 | 2026-12-05 | Lootboxes: `20261205160000_b_lootboxes` adds gate ids, per-team claim idempotency, gate passes, `spawn_lootboxes`/admin wrapper, `rpc_lootbox_gate_passed`, `rpc_open_lootbox`, and expanded snapshot fields. The seed spawns 3 demo boxes with placeholder radius/weights; P-11 and map tap/banner are live. Local DB **408** assertions/22 files, player **187** tests | B |
 
 ## 11. When to delete this file

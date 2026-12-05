@@ -196,3 +196,16 @@ are in place; run it after the real event.
 
 If time runs short: AR, then lootbox tier variety, then gates, then rotation. Never cut scoring or
 the riddle session.
+
+## Admin console slice (2026-12-05)
+
+Delivered on `b/admin-console` (base `0505f3f`) for review:
+
+- [x] 1B.7 Teams: `AdminTeamsScreen` and `AdminTeamsRepository` around `rpc_admin_teams` and the existing `admin-teams` Edge Function; create/reset dialogs, one-time password display, error mapping, fake-client tests.
+- [x] 1B.6 Staff/stations: `AdminStaffScreen` Stations and Volunteers tabs; `0034_b_admin_console` station/staff/zones/sabotage reads plus station create/update, volunteer assignment, activation, and last-admin guard; `admin-staff` Edge Function with active-admin-row auth, volunteer create/reset, station validation, auth-user compensation, and password-free audit.
+- [x] 1B.5 Live map: `AdminMapScreen` with `CustomPaint` bbox canvas, team dots and labels, last-seen age, refresh, and empty/error states; no new package.
+- [x] 2B.5 Sabotage: `AdminSabotageScreen` for grant imposter, 1-3 zone selection, inject/cancel with reason, and force-resolve/fail meltdown.
+- [x] 2B.6 Audit/export: `AdminAuditScreen` for `rpc_admin_audit` and `rpc_admin_standings`, ranked CSV with quote/comma escaping, copy and web download.
+- [x] Routes/tiles: teams, volunteers, stations, live map, sabotage, and audit enabled in `admin_home_screen.dart` and `staff_app.dart` behind the admin role; corrections stays locked.
+
+Checks: `flutter analyze` clean; `flutter test` passing; `dart format --set-exit-if-changed` clean; `deno check --node-modules-dir=auto` clean for `admin-staff`. `supabase/tests/022_admin_console.sql` has 49 assertions and is **unrun** because the shared local Supabase stack is in use by the lootbox lane. No `supabase db reset` or `supabase test db` was run.

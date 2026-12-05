@@ -4,18 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:staff/domain/staff_identity.dart';
+import 'package:staff/features/admin/admin_teams_repository.dart';
 import 'package:staff/features/auth/staff_auth_repository.dart';
 import 'package:staff/features/home/admin_home_screen.dart';
 import 'package:staff/features/home/volunteer_home_screen.dart';
 import 'package:staff/staff_app.dart';
 
+import '../../support/fake_admin_teams_client.dart';
 import '../../support/fake_staff_auth_repository.dart';
 
 Future<void> pumpApp(
   WidgetTester tester,
-  FakeStaffAuthRepository repository,
-) async {
-  await tester.pumpWidget(StaffApp(authRepository: repository));
+  FakeStaffAuthRepository repository, {
+  AdminTeamsRepository? teamsRepository,
+}) async {
+  await tester.pumpWidget(
+    StaffApp(authRepository: repository, adminTeamsRepository: teamsRepository),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -187,5 +192,33 @@ void main() {
 
     expect(find.byKey(const Key('admin_home')), findsOneWidget);
     expect(find.byKey(const Key('volunteer_home')), findsNothing);
+  });
+
+  testWidgets('the teams tile opens the injected teams console', (
+    tester,
+  ) async {
+    final repository = FakeStaffAuthRepository(identity: adminIdentity);
+    final teams = AdminTeamsRepository(client: FakeAdminTeamsClient());
+    await pumpApp(tester, repository, teamsRepository: teams);
+    await submitCredentials(tester, email: adminIdentity.email);
+
+    await tester.tap(find.byKey(const Key('admin_section_teams')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('teams_create')), findsOneWidget);
+    expect(find.byKey(const Key('team_team-1')), findsOneWidget);
+  });
+
+  testWidgets('a volunteer cannot open the teams route', (tester) async {
+    final repository = FakeStaffAuthRepository(identity: volunteerIdentity);
+    await pumpApp(tester, repository);
+    await submitCredentials(tester, email: volunteerIdentity.email);
+
+    final context = tester.element(find.byType(VolunteerHomeScreen));
+    GoRouter.of(context).go('/admin/teams');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('volunteer_home')), findsOneWidget);
+    expect(find.byKey(const Key('teams_create')), findsNothing);
   });
 }

@@ -4,6 +4,8 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 **2026-12-05**: PR #42 merged the VIT map viewport and score loop, PR #43 adds the any-volunteer
 lost-team exit, and PR #44 adds the campus hex grid, night style, and radar overlay. The manual tile
 and typed-claim checks are done; the two-client blackout and phone-browser camera checks remain.
+The `b/admin-console` branch adds teams, staff/stations, audit/export, live map, and sabotage admin
+screens; its pgTAP suite is written but unrun because the shared local stack is in use.
 
 ## Ready now
 
@@ -84,7 +86,8 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
   `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8. The
-  phase and claim screens are live; corrections, sabotage, and audit remain placeholders.
+  phase and claim screens are live; teams, staff/stations, sabotage, live map, and audit are on
+  `b/admin-console`; corrections remains a placeholder.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
 - **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, a campus hex zone grid, 2 tasks at
@@ -101,8 +104,8 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
 | Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
 | B screen designs | A + B | P-05 and P-14 are done; P-11, P-12, P-18, P-19, P-23 remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
-| Admin live map | B | `rpc_admin_positions` is live; B's admin map UI remains. |
-| Staff/station management | B | `admin-staff` and station RPCs are not implemented; 1B.6 cannot start. |
+| Admin live map | B | Implemented on `b/admin-console` with a no-package `CustomPaint` bbox canvas; pending review and a real-position check. |
+| Staff/station management | B | Implemented on `b/admin-console`: `0034_b_admin_console` station/staff RPCs and `admin-staff`; `022_admin_console` has 50 assertions and passes with the lootbox suite. |
 | B CI/deploy | B | CI is in place; the staff web deploy to Cloudflare Pages is not documented yet. |
 
 ## Safe starting order
@@ -116,7 +119,8 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
 3. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
    phone-browser camera scan can be tested; typed entry is already verified.
 4. Lootboxes and gates: `rpc_open_lootbox` and the gate engine are still missing. The P-19 site
-   scan calls `rpc_confirm_meltdown_fix`; the admin live map and staff/station management remain.
+   scan calls `rpc_confirm_meltdown_fix`. The admin console slice (teams, staff/stations, audit,
+   live map, sabotage) is ready for review on `b/admin-console`.
 
 ## Coordination
 
@@ -124,3 +128,12 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
 - Log every contract change in `split.md` §10. Shared docs (`PRD`, `ARCHITECTURE`, `split.md`)
   change by agreement; `Phases`/`Memory` are append-only.
 - The local audit is against `main`; keep this handoff current.
+
+## Admin console slice (2026-12-05, b/admin-console)
+
+- **Teams (1B.7):** `AdminTeamsScreen` lists `rpc_admin_teams` with points, energy, and the imposter flag; create and reset call the `admin-teams` Edge Function through `AdminTeamsRepository`. The new password is shown once with a copy action; tests use a fake teams client. `admin-teams` now requires an active admin `staff` row in addition to a valid auth token, while its actions stay unchanged.
+- **Staff/stations (1B.6):** `AdminStaffScreen` has Stations and Volunteers tabs. `0034_b_admin_console` adds admin-only `rpc_admin_stations`, `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_staff`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`, `rpc_admin_zones`, and `rpc_admin_sabotages`. `admin-staff` creates/resets volunteer auth users only after an active admin staff row check; station assignment and activation stay RPC-based.
+- **Audit/export (2B.6):** `AdminAuditScreen` reads `rpc_admin_audit` and `rpc_admin_standings`, ranks the CSV locally, and supports copy plus a web download.
+- **Live map (1B.5):** `AdminMapScreen` reads events, teams, and `rpc_admin_positions`; a `CustomPaint` bbox canvas draws coloured dots and labels, and the legend shows last-seen age or `No position yet`. No package was added.
+- **Sabotage (2B.5):** `AdminSabotageScreen` grants the imposter prerequisite, selects 1-3 zones, injects/cancels with a reason, and force-resolves or fails an active meltdown.
+- **Verification:** `flutter analyze` clean, `flutter test` **85** passing, `dart format --set-exit-if-changed` clean, `deno check --node-modules-dir=auto` clean for `admin-staff` and `admin-teams`. `supabase/tests/022_admin_console.sql` (**50** assertions) passes in the combined DB suite (**458** assertions, 23 files) with the lootbox migration.

@@ -8,8 +8,18 @@ import 'core/supabase_bootstrap.dart';
 import 'domain/staff_identity.dart';
 import 'features/auth/staff_auth_cubit.dart';
 import 'features/auth/staff_auth_repository.dart';
+import 'features/admin/admin_audit_repository.dart';
+import 'features/admin/admin_audit_screen.dart';
+import 'features/admin/admin_map_repository.dart';
+import 'features/admin/admin_map_screen.dart';
 import 'features/admin/admin_passcode_screen.dart';
 import 'features/admin/admin_phase_screen.dart';
+import 'features/admin/admin_sabotage_repository.dart';
+import 'features/admin/admin_sabotage_screen.dart';
+import 'features/admin/admin_staff_repository.dart';
+import 'features/admin/admin_staff_screen.dart';
+import 'features/admin/admin_teams_repository.dart';
+import 'features/admin/admin_teams_screen.dart';
 import 'features/auth/staff_login_screen.dart';
 import 'features/claims/claim_screen.dart';
 import 'features/home/admin_home_screen.dart';
@@ -19,10 +29,23 @@ import 'ui/theme.dart';
 /// Hosts both staff surfaces. The role comes from the active staff row loaded
 /// after auth, so the volunteer and admin entrypoints share one gate.
 class StaffApp extends StatefulWidget {
-  const StaffApp({super.key, this.authRepository});
+  const StaffApp({
+    super.key,
+    this.authRepository,
+    this.adminTeamsRepository,
+    this.adminStaffRepository,
+    this.adminAuditRepository,
+    this.adminMapRepository,
+    this.adminSabotageRepository,
+  });
 
   /// Injected by tests. Production uses the Supabase implementation.
   final StaffAuthRepository? authRepository;
+  final AdminTeamsRepository? adminTeamsRepository;
+  final AdminStaffRepository? adminStaffRepository;
+  final AdminAuditRepository? adminAuditRepository;
+  final AdminMapRepository? adminMapRepository;
+  final AdminSabotageRepository? adminSabotageRepository;
 
   @override
   State<StaffApp> createState() => _StaffAppState();
@@ -69,6 +92,12 @@ class _StaffAppState extends State<StaffApp> {
               onEventPhase: () => context.push('/admin/phase'),
               onClaimScan: () => context.push('/claim?mode=scan'),
               onPasscode: () => context.push('/admin/passcode'),
+              onTeams: () => context.push('/admin/teams'),
+              onStaff: () => context.push('/admin/staff'),
+              onStations: () => context.push('/admin/stations'),
+              onLiveMap: () => context.push('/admin/map'),
+              onSabotage: () => context.push('/admin/sabotage'),
+              onAudit: () => context.push('/admin/audit'),
             );
           },
         ),
@@ -120,6 +149,77 @@ class _StaffAppState extends State<StaffApp> {
               return const _Splash();
             }
             return const AdminPasscodeScreen();
+          },
+        ),
+        GoRoute(
+          path: '/admin/teams',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminTeamsScreen(repository: widget.adminTeamsRepository);
+          },
+        ),
+        GoRoute(
+          path: '/admin/staff',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminStaffScreen(
+              repository: widget.adminStaffRepository,
+              initialTab: StaffTab.volunteers,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/admin/stations',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminStaffScreen(repository: widget.adminStaffRepository);
+          },
+        ),
+        GoRoute(
+          path: '/admin/map',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminMapScreen(repository: widget.adminMapRepository);
+          },
+        ),
+        GoRoute(
+          path: '/admin/sabotage',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminSabotageScreen(
+              repository: widget.adminSabotageRepository,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/admin/audit',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminAuditScreen(repository: widget.adminAuditRepository);
           },
         ),
       ],
