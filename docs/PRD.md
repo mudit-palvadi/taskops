@@ -30,7 +30,7 @@ The product is three surfaces over one server-authoritative game state:
 | Staff | 3 × the number of riddles |
 | Network | every device on its own strong cellular data |
 | Campus wifi | not assumed, not required |
-| Zone model | named POI polygons; final list open (§8) |
+| Zone model | hex zone grid over the campus; final cell size/coverage open (§8) |
 | Run length | **open** (§8) |
 | Number of riddles | 12–15 (may change) |
 
@@ -304,9 +304,9 @@ any station, plus:
 These are undecided. No value is assumed anywhere in the docs or code. The owner is this section.
 Test/demo data is clearly labelled and does not decide these values.
 
-1. **Zone list and shapes** — which named places are zones and how much approach area each covers.
-   The product direction is named POI polygons with neutral gaps between them, not a uniform hex
-   grid; the final list and buffers are open. *The demo seed uses 17 OpenStreetMap footprints.*
+1. **Zone grid and final coverage** — the player map now uses a hexagonal zone grid; the final cell
+   size, campus coverage, and any approach buffers are open. *The demo seed uses 70 unclipped cells
+   at a 100 m edge over the VIT bbox, labelled Z01…*
 2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it. *The
    demo seed uses 2 placeholder riddles.*
 3. **Run length and heat structure** — run length is **3–4 hours** (confirmed range); heat
@@ -328,7 +328,8 @@ Test/demo data is clearly labelled and does not decide these values.
 14. **Radar duration and purchase limit.** Resolved 2026-12-04: each team may buy one radar; it is
     active for 30 seconds. There is no separate cooldown because the team has only one use.
 15. **Rotating blackout zone count and duration.**
-16. **Radar identity** — team names or markers only.
+16. **Radar identity** — team names or markers only. *The current player overlay shows colored
+    markers with team names; confirm whether names stay.*
 17. **Finish QR validity** — does an unredeemed claim expire, or stay valid for the rest of the run?
 18. **Staff passcode grace and format** — grace after a rotation (30–60 seconds proposed) and
     format/length (6 digits proposed). Codes are per staff member and rotate every 5 minutes; an
