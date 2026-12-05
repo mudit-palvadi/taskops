@@ -16,6 +16,10 @@ after the sheet. The demo seed calls `spawn_lootboxes` and creates **3** boxes (
 one rare) with **demo placeholder** 40 m radius and common 75/20/5, rare 55/35/10 weights. Local:
 `flutter analyze` clean, **187** player tests, `023_lootboxes` **66** assertions, full DB suite
 **408** assertions in 22 files after a reset, **35** migrations. Not pushed or deployed to remote.
+**2026-12-05** — `v0.0.6-alpha` tagged at `0505f3f`; Codemagic build #9 started automatically from
+the GitHub webhook and finished in **8m 40s**. Version code **1009** (AAB 83.18 MB) was uploaded to
+the Play `alpha` track (`Status: completed`). The tag carries the lost-team exit, the 70-zone hex
+map, night style, and radar overlay. Lootboxes and the remaining admin console are not in this tag.
 **2026-12-05** — Event-feedback batch deployed: PR #43 (`rpc_exit_riddle`) and PR #44 (hex zones,
 night style, radar overlay) are merged. The remote project is at **34 migrations**; the demo has
 **70 hex zones** with the two tasks on `Z33`/`Z34`, and the Demo Team's active session/login was
