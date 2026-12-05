@@ -17,6 +17,12 @@ function normalizeHandle(value: string) {
   return value.trim().toLowerCase();
 }
 
+function isActiveAdmin(
+  row: { active?: unknown; role?: unknown } | null,
+) {
+  return row?.role === "admin" && row?.active === true;
+}
+
 function syntheticEmail(handle: string) {
   const slug = handle
     .replace(/[^a-z0-9]+/g, "-")
@@ -51,13 +57,25 @@ Deno.serve(async (req) => {
   if (userError || !user) {
     return json({ error: "not_authenticated" }, 401);
   }
-  if (user.app_metadata?.role !== "admin") {
-    return json({ error: "not_admin" }, 403);
-  }
 
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false },
   });
+
+  // app_metadata alone is not enough: a deactivated staff row must lose the
+  // console immediately even while its auth token is still valid.
+  const { data: adminRow, error: adminError } = await admin
+    .from("staff")
+    .select("id, role, active")
+    .eq("auth_uid", user.id)
+    .maybeSingle();
+
+  if (adminError) {
+    return json({ error: "staff_lookup_failed" }, 500);
+  }
+  if (!isActiveAdmin(adminRow)) {
+    return json({ error: "not_admin" }, 403);
+  }
 
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
