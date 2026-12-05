@@ -7,11 +7,13 @@ class FakeMapSurface extends StatelessWidget {
     super.key,
     required this.model,
     required this.onZoneTap,
+    required this.onLootboxTap,
     required this.onError,
   });
 
   final MapRenderModel model;
   final ValueChanged<String> onZoneTap;
+  final ValueChanged<String> onLootboxTap;
   final ValueChanged<Object> onError;
 
   @override
@@ -28,8 +30,14 @@ Widget fakeMapSurfaceBuilder({
   required MapRenderModel model,
   required MapRecenterController controller,
   required ValueChanged<String> onZoneTap,
+  required ValueChanged<String> onLootboxTap,
   required ValueChanged<Object> onError,
   required VoidCallback onReady,
 }) {
-  return FakeMapSurface(model: model, onZoneTap: onZoneTap, onError: onError);
+  return FakeMapSurface(
+    model: model,
+    onZoneTap: onZoneTap,
+    onLootboxTap: onLootboxTap,
+    onError: onError,
+  );
 }

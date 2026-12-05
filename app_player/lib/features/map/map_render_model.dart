@@ -113,6 +113,8 @@ class MapRenderModel {
         _pointFeature(lootbox.lng!, lootbox.lat!, {
           'lootbox_id': lootbox.id,
           'status': lootbox.status,
+          'tier': lootbox.tier,
+          'in_range': lootbox.inRange,
         }),
       );
     }

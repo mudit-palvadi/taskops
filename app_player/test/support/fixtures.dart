@@ -92,3 +92,35 @@ Map<String, dynamic> snapshotJson() {
 }
 
 GameSnapshot buildSnapshot() => GameSnapshot.fromJson(snapshotJson());
+
+Map<String, dynamic> lootboxJson({
+  String id = 'l1',
+  String status = 'available',
+  String tier = 'common',
+  double lat = 12.9716,
+  double lng = 77.5946,
+  double? distanceM = 10,
+  double claimRadiusM = 40,
+  bool inRange = true,
+  bool gateRequired = false,
+  bool gatePassed = false,
+  String? claimedByTeamId,
+  String? claimedByName,
+  String? claimedAt,
+}) {
+  return {
+    'id': id,
+    'status': status,
+    'tier': tier,
+    'lat': lat,
+    'lng': lng,
+    'distance_m': distanceM,
+    'claim_radius_m': claimRadiusM,
+    'in_range': inRange,
+    'gate_required': gateRequired,
+    'gate_passed': gatePassed,
+    'claimed_by_team_id': claimedByTeamId,
+    'claimed_by_name': claimedByName,
+    'claimed_at': claimedAt,
+  };
+}

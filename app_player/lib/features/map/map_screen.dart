@@ -11,6 +11,8 @@ import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
 import '../home/snapshot_repository.dart';
 import '../home/zone_sheet.dart';
+import '../lootbox/lootbox_repository.dart';
+import '../lootbox/lootbox_sheet.dart';
 import '../radar/radar_overlay.dart';
 import '../riddle/riddle_screen.dart';
 import 'map_cubit.dart';
@@ -121,6 +123,7 @@ class _MapScreenState extends State<MapScreen> {
       model: model,
       controller: _controller,
       onZoneTap: _onZoneTap,
+      onLootboxTap: _onLootboxTap,
       onError: cubit.reportBasemapError,
       onReady: cubit.reportBasemapReady,
     );
@@ -143,6 +146,14 @@ class _MapScreenState extends State<MapScreen> {
                     _MapBanner(
                       icon: Icons.radar,
                       text: 'Radar: ${state.radar!.teams.length} teams',
+                    ),
+                  if (snapshot.lootboxes.any(
+                    (lootbox) =>
+                        lootbox.status == 'available' && lootbox.inRange,
+                  ))
+                    const _MapBanner(
+                      icon: Icons.inventory_2_outlined,
+                      text: 'Lootbox in range — tap the gold marker.',
                     ),
                   if (snapshot.stale)
                     const _MapBanner(
@@ -211,6 +222,7 @@ class _MapScreenState extends State<MapScreen> {
     required MapRenderModel model,
     required MapRecenterController controller,
     required ValueChanged<String> onZoneTap,
+    required ValueChanged<String> onLootboxTap,
     required ValueChanged<Object> onError,
     required VoidCallback onReady,
   }) {
@@ -218,6 +230,7 @@ class _MapScreenState extends State<MapScreen> {
       model: model,
       controller: controller,
       onZoneTap: onZoneTap,
+      onLootboxTap: onLootboxTap,
       onError: onError,
       onReady: onReady,
       accessToken: mapboxAccessToken,
@@ -233,6 +246,26 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
     unawaited(_openZone(snapshot, zoneId));
+  }
+
+  void _onLootboxTap(String lootboxId) {
+    final snapshot = _cubit?.state.snapshot;
+    if (snapshot == null || _selectionEnabled) return;
+    final lootbox = snapshot.lootboxById(lootboxId);
+    if (lootbox == null) return;
+    unawaited(_openLootbox(lootbox));
+  }
+
+  Future<void> _openLootbox(LootboxView lootbox) async {
+    final repository = context.read<LootboxRepository>();
+    await showModalBottomSheet<LootboxOpenResult>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => LootboxSheet(lootbox: lootbox, repository: repository),
+    );
+    if (!mounted) return;
+    await _cubit?.refresh();
   }
 
   Future<void> _openZone(GameSnapshot snapshot, String zoneId) async {

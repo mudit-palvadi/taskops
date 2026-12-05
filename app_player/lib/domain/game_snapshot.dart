@@ -257,12 +257,38 @@ class LootboxView {
     required this.status,
     required this.lat,
     required this.lng,
+    this.tier,
+    this.distanceM,
+    this.claimRadiusM,
+    this.inRange = false,
+    this.gateRequired = false,
+    this.gatePassed = false,
+    this.claimedByTeamId,
+    this.claimedByName,
+    this.claimedAt,
   });
 
   final String id;
   final String status;
   final double? lat;
   final double? lng;
+  final String? tier;
+  final double? distanceM;
+  final double? claimRadiusM;
+  final bool inRange;
+  final bool gateRequired;
+  final bool gatePassed;
+  final String? claimedByTeamId;
+  final String? claimedByName;
+  final DateTime? claimedAt;
+
+  /// The server has already checked the radius, gate, and claim. The client
+  /// only uses this to decide whether to offer the open action.
+  bool get canOpen =>
+      status == 'available' &&
+      inRange &&
+      (!gateRequired || gatePassed) &&
+      claimedByTeamId == null;
 
   factory LootboxView.fromJson(Map<String, dynamic> json) {
     return LootboxView(
@@ -270,6 +296,15 @@ class LootboxView {
       status: json['status'] as String? ?? 'available',
       lat: _double(json['lat']),
       lng: _double(json['lng']),
+      tier: json['tier'] as String?,
+      distanceM: _double(json['distance_m']),
+      claimRadiusM: _double(json['claim_radius_m']),
+      inRange: json['in_range'] as bool? ?? false,
+      gateRequired: json['gate_required'] as bool? ?? false,
+      gatePassed: json['gate_passed'] as bool? ?? false,
+      claimedByTeamId: json['claimed_by_team_id'] as String?,
+      claimedByName: json['claimed_by_name'] as String?,
+      claimedAt: _date(json['claimed_at']),
     );
   }
 }
@@ -456,6 +491,13 @@ class GameSnapshot {
   ZoneView? zoneById(String id) {
     for (final zone in zones) {
       if (zone.id == id) return zone;
+    }
+    return null;
+  }
+
+  LootboxView? lootboxById(String id) {
+    for (final lootbox in lootboxes) {
+      if (lootbox.id == id) return lootbox;
     }
     return null;
   }

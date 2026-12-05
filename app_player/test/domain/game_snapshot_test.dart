@@ -51,7 +51,21 @@ void main() {
       ],
     };
     json['lootboxes'] = [
-      {'id': 'l1', 'status': 'available', 'lat': 1.6, 'lng': 2.6},
+      {
+        'id': 'l1',
+        'status': 'available',
+        'tier': 'common',
+        'lat': 1.6,
+        'lng': 2.6,
+        'distance_m': 12.5,
+        'claim_radius_m': 40,
+        'in_range': true,
+        'gate_required': true,
+        'gate_passed': true,
+        'claimed_by_team_id': null,
+        'claimed_by_name': null,
+        'claimed_at': null,
+      },
     ];
     json['shop'] = {
       'items': [
@@ -72,6 +86,16 @@ void main() {
     expect(snapshot.meltdown?.sites.single.label, 'North');
     expect(snapshot.lootboxes.single.status, 'available');
     expect(snapshot.lootboxes.single.lat, 1.6);
+    expect(snapshot.lootboxes.single.tier, 'common');
+    expect(snapshot.lootboxes.single.distanceM, 12.5);
+    expect(snapshot.lootboxes.single.claimRadiusM, 40);
+    expect(snapshot.lootboxes.single.inRange, isTrue);
+    expect(snapshot.lootboxes.single.gateRequired, isTrue);
+    expect(snapshot.lootboxes.single.gatePassed, isTrue);
+    expect(snapshot.lootboxes.single.claimedByTeamId, isNull);
+    expect(snapshot.lootboxes.single.claimedByName, isNull);
+    expect(snapshot.lootboxes.single.claimedAt, isNull);
+    expect(snapshot.lootboxes.single.canOpen, isTrue);
     expect(snapshot.shop.items.first.code, 'radar');
     expect(snapshot.shop.items.first.cost, isNull);
     expect(snapshot.shop.items.first.purchaseLimit, 2);
@@ -101,6 +125,37 @@ void main() {
     expect(sabotage.state, 'active');
     expect(sabotage.endsAt, DateTime.utc(2026, 12, 2, 9, 10));
     expect(snapshot.team.isImposter, isFalse);
+  });
+
+  test('legacy lootbox JSON keeps safe defaults', () {
+    final json = snapshotJson();
+    json['lootboxes'] = [
+      {'id': 'l1', 'status': 'available', 'lat': 1.6, 'lng': 2.6},
+      {
+        'id': 'l2',
+        'status': 'looted',
+        'lat': 1.7,
+        'lng': 2.7,
+        'claimed_by_team_id': 'team9',
+        'claimed_by_name': 'Red Foxes',
+      },
+    ];
+
+    final snapshot = GameSnapshot.fromJson(json);
+    final first = snapshot.lootboxes.first;
+    final second = snapshot.lootboxById('l2')!;
+
+    expect(first.tier, isNull);
+    expect(first.distanceM, isNull);
+    expect(first.claimRadiusM, isNull);
+    expect(first.inRange, isFalse);
+    expect(first.gateRequired, isFalse);
+    expect(first.gatePassed, isFalse);
+    expect(first.canOpen, isFalse);
+    expect(second.claimedByTeamId, 'team9');
+    expect(second.claimedByName, 'Red Foxes');
+    expect(second.canOpen, isFalse);
+    expect(snapshot.lootboxById('missing'), isNull);
   });
 
   test('a cached snapshot can be marked stale', () {

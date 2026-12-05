@@ -48,7 +48,22 @@ begin
     (v_event, 'meltdown_payout_split', '"each"'::jsonb),
     (v_event, 'meltdown_penalty_scope', '"points"'::jsonb),
     (v_event, 'meltdown_sites',
-      '[{"label":"North","lat":12.9716,"lng":77.5946},{"label":"South","lat":12.9726,"lng":77.5956}]'::jsonb);
+      '[{"label":"North","lat":12.9716,"lng":77.5946},{"label":"South","lat":12.9726,"lng":77.5956}]'::jsonb),
+    -- DEMO PLACEHOLDERS — PRD §8 open. The claim radius, spawn points, and
+    -- drop weights are test values, not the final event design.
+    (v_event, 'lootbox_claim_radius_m', '40'::jsonb),
+    (v_event, 'lootbox_spawns',
+      '[{"lat":12.8429386,"lng":80.1531055,"tier":"common"},
+        {"lat":12.8438682,"lng":80.1548591,"tier":"common"},
+        {"lat":12.8423,"lng":80.1555,"tier":"rare"}]'::jsonb),
+    (v_event, 'lootbox_drop_tables',
+      '{"common":[{"kind":"energy","amount":25,"weight":75},
+                  {"kind":"points","amount":10,"weight":20},
+                  {"kind":"imposter","amount":1,"weight":5}],
+        "rare":[{"kind":"energy","amount":50,"weight":55},
+                {"kind":"points","amount":25,"weight":35},
+                {"kind":"imposter","amount":1,"weight":10}],
+        "default":[{"kind":"energy","amount":25,"weight":100}]}'::jsonb);
 
   insert into public.items (code, name, cost, purchase_limit, config)
   values
@@ -71,6 +86,11 @@ begin
     ),
     100
   );
+
+  -- Demo lootboxes at the Tennis Court, Academic Block 3, and one rare point.
+  -- The function skips an existing lootbox within 1 m, so a repeated seed does
+  -- not duplicate or reset a claim.
+  perform public.spawn_lootboxes(v_event);
 
   v_tennis_point := extensions.st_setsrid(
     extensions.st_makepoint(80.1531055, 12.8429386),
