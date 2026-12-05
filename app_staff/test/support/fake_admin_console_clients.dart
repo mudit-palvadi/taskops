@@ -1,0 +1,306 @@
+import 'package:staff/features/admin/admin_audit_repository.dart';
+import 'package:staff/features/admin/admin_map_repository.dart';
+import 'package:staff/features/admin/admin_sabotage_repository.dart';
+
+class FakeAdminAuditClient implements AdminAuditClient {
+  FakeAdminAuditClient({
+    List<Map<String, dynamic>>? events,
+    List<Map<String, dynamic>>? audit,
+    List<Map<String, dynamic>>? standings,
+  }) : eventsRows =
+           events ??
+           [
+             {'id': 'event-1', 'name': 'Demo Event', 'phase': 'live'},
+           ],
+       auditRows =
+           audit ??
+           [
+             {
+               'id': 2,
+               'actor_uid': 'uid-1',
+               'action': 'admin.set_phase',
+               'payload': {'event_id': 'event-1', 'to': 'live'},
+               'created_at': '2026-12-05T10:00:00Z',
+             },
+           ],
+       standingsRows =
+           standings ??
+           [
+             {
+               'rank': 1,
+               'team_id': 'team-1',
+               'name': 'Blue, "The" Best',
+               'color': '#3FA9F5',
+               'points': 120,
+               'energy': 4,
+               'is_imposter': false,
+             },
+             {
+               'rank': 2,
+               'team_id': 'team-2',
+               'name': 'Red Team',
+               'color': '#F5A623',
+               'points': 90,
+               'energy': 2,
+               'is_imposter': true,
+             },
+           ];
+
+  List<Map<String, dynamic>> eventsRows;
+  List<Map<String, dynamic>> auditRows;
+  List<Map<String, dynamic>> standingsRows;
+  Object? eventsError;
+  Object? auditError;
+  Object? standingsError;
+  int auditCalls = 0;
+
+  @override
+  Future<List<dynamic>> events() async {
+    if (eventsError != null) throw eventsError!;
+    return eventsRows;
+  }
+
+  @override
+  Future<List<dynamic>> audit(int limit) async {
+    auditCalls++;
+    if (auditError != null) throw auditError!;
+    return auditRows;
+  }
+
+  @override
+  Future<List<dynamic>> standings(String eventId) async {
+    if (standingsError != null) throw standingsError!;
+    return standingsRows;
+  }
+}
+
+class FakeAdminMapClient implements AdminMapClient {
+  FakeAdminMapClient({
+    List<Map<String, dynamic>>? events,
+    List<Map<String, dynamic>>? teams,
+    List<Map<String, dynamic>>? positions,
+  }) : eventsRows =
+           events ??
+           [
+             {'id': 'event-1', 'name': 'Demo Event', 'phase': 'live'},
+           ],
+       teamRows =
+           teams ??
+           [
+             {
+               'id': 'team-1',
+               'name': 'Blue Team',
+               'login_name': 'blue team',
+               'color': '#3FA9F5',
+               'points': 120,
+               'energy': 4,
+               'is_imposter': false,
+             },
+             {
+               'id': 'team-2',
+               'name': 'Red Team',
+               'login_name': 'red team',
+               'color': '#F5A623',
+               'points': 90,
+               'energy': 2,
+               'is_imposter': true,
+             },
+           ],
+       positionRows =
+           positions ??
+           [
+             {
+               'team_id': 'team-1',
+               'name': 'Blue Team',
+               'color': '#3FA9F5',
+               'is_imposter': false,
+               'lat': 12.9716,
+               'lng': 77.5946,
+               'accuracy_m': 5,
+               'heading_deg': 90,
+               'speed_mps': 1.2,
+               'updated_at': '2026-12-05T10:00:00Z',
+             },
+           ];
+
+  List<Map<String, dynamic>> eventsRows;
+  List<Map<String, dynamic>> teamRows;
+  List<Map<String, dynamic>> positionRows;
+  Object? eventsError;
+  Object? teamsError;
+  Object? positionsError;
+  int positionCalls = 0;
+
+  @override
+  Future<List<dynamic>> events() async {
+    if (eventsError != null) throw eventsError!;
+    return eventsRows;
+  }
+
+  @override
+  Future<List<dynamic>> teams(String eventId) async {
+    if (teamsError != null) throw teamsError!;
+    return teamRows;
+  }
+
+  @override
+  Future<List<dynamic>> positions(String eventId) async {
+    positionCalls++;
+    if (positionsError != null) throw positionsError!;
+    return positionRows;
+  }
+}
+
+class FakeAdminSabotageClient implements AdminSabotageClient {
+  FakeAdminSabotageClient({
+    List<Map<String, dynamic>>? events,
+    List<Map<String, dynamic>>? teams,
+    List<Map<String, dynamic>>? zones,
+    List<Map<String, dynamic>>? sabotages,
+    Map<String, dynamic>? meltdown,
+  }) : eventsRows =
+           events ??
+           [
+             {'id': 'event-1', 'name': 'Demo Event', 'phase': 'live'},
+           ],
+       teamRows =
+           teams ??
+           [
+             {
+               'id': 'team-1',
+               'name': 'Blue Team',
+               'login_name': 'blue team',
+               'color': '#3FA9F5',
+               'points': 120,
+               'energy': 4,
+               'is_imposter': true,
+             },
+           ],
+       zoneRows =
+           zones ??
+           [
+             {'id': 'zone-1', 'label': 'Z01', 'q': 0, 'r': 0},
+             {'id': 'zone-2', 'label': 'Z02', 'q': 1, 'r': 0},
+             {'id': 'zone-3', 'label': 'Z03', 'q': 2, 'r': 0},
+             {'id': 'zone-4', 'label': 'Z04', 'q': 3, 'r': 0},
+           ],
+       sabotageRows =
+           sabotages ??
+           [
+             {
+               'id': 'sab-1',
+               'imposter_team_id': 'team-1',
+               'team_name': 'Blue Team',
+               'kind': 'zone_lockout',
+               'state': 'active',
+               'started_at': '2026-12-05T10:00:00Z',
+               'ends_at': '2026-12-05T10:10:00Z',
+               'resolved_at': null,
+               'target_zone_ids': ['zone-1'],
+               'meltdown_id': null,
+               'meltdown_state': null,
+             },
+           ],
+       meltdownRow = meltdown;
+
+  List<Map<String, dynamic>> eventsRows;
+  List<Map<String, dynamic>> teamRows;
+  List<Map<String, dynamic>> zoneRows;
+  List<Map<String, dynamic>> sabotageRows;
+  Map<String, dynamic>? meltdownRow;
+  Object? eventsError;
+  Object? teamsError;
+  Object? zonesError;
+  Object? sabotagesError;
+  Object? meltdownError;
+  Object? grantError;
+  Object? injectError;
+  Object? cancelError;
+  Object? resolveError;
+
+  int grantCalls = 0;
+  int injectCalls = 0;
+  int cancelCalls = 0;
+  int resolveCalls = 0;
+  String? lastTeamId;
+  String? lastKind;
+  List<String>? lastZoneIds;
+  String? lastReason;
+  String? lastSabotageId;
+  String? lastMeltdownId;
+  String? lastOutcome;
+
+  @override
+  Future<List<dynamic>> events() async {
+    if (eventsError != null) throw eventsError!;
+    return eventsRows;
+  }
+
+  @override
+  Future<List<dynamic>> teams(String eventId) async {
+    if (teamsError != null) throw teamsError!;
+    return teamRows;
+  }
+
+  @override
+  Future<List<dynamic>> zones(String eventId) async {
+    if (zonesError != null) throw zonesError!;
+    return zoneRows;
+  }
+
+  @override
+  Future<List<dynamic>> sabotages(String eventId) async {
+    if (sabotagesError != null) throw sabotagesError!;
+    return sabotageRows;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> meltdown(String eventId) async {
+    if (meltdownError != null) throw meltdownError!;
+    return meltdownRow;
+  }
+
+  @override
+  Future<void> grantImposter(String teamId) async {
+    grantCalls++;
+    lastTeamId = teamId;
+    if (grantError != null) throw grantError!;
+  }
+
+  @override
+  Future<void> inject({
+    required String teamId,
+    required String kind,
+    required List<String> zoneIds,
+    required String reason,
+  }) async {
+    injectCalls++;
+    lastTeamId = teamId;
+    lastKind = kind;
+    lastZoneIds = zoneIds;
+    lastReason = reason;
+    if (injectError != null) throw injectError!;
+  }
+
+  @override
+  Future<void> cancel({
+    required String sabotageId,
+    required String reason,
+  }) async {
+    cancelCalls++;
+    lastSabotageId = sabotageId;
+    lastReason = reason;
+    if (cancelError != null) throw cancelError!;
+  }
+
+  @override
+  Future<void> resolve({
+    required String meltdownId,
+    required String outcome,
+  }) async {
+    resolveCalls++;
+    lastMeltdownId = meltdownId;
+    lastOutcome = outcome;
+    if (resolveError != null) throw resolveError!;
+  }
+}

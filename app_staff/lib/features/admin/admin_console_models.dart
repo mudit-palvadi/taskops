@@ -1,0 +1,471 @@
+/// Shared admin console payload models.
+///
+/// The console screens all speak these small value types. Each repository
+/// parses the JSON returned by its RPC or Edge Function once so the widgets
+/// never depend on raw maps.
+library;
+
+class AdminConsoleFailure implements Exception {
+  const AdminConsoleFailure(this.message, {this.code});
+
+  final String message;
+  final String? code;
+
+  @override
+  String toString() => message;
+}
+
+String _string(dynamic value) => value?.toString() ?? '';
+
+int _integer(dynamic value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse('${value ?? ''}') ?? 0;
+}
+
+bool _boolean(dynamic value) => value == true || value == 'true';
+
+DateTime? _dateTime(dynamic value) {
+  if (value is! String || value.isEmpty) return null;
+  return DateTime.tryParse(value);
+}
+
+List<String> _stringList(dynamic value) {
+  if (value is! List) return const [];
+  return [
+    for (final item in value)
+      if (item != null && item.toString().isNotEmpty) item.toString(),
+  ];
+}
+
+Map<String, dynamic> _map(dynamic value) {
+  if (value is Map) return value.cast<String, dynamic>();
+  return const {};
+}
+
+class AdminEventSummary {
+  const AdminEventSummary({
+    required this.id,
+    required this.name,
+    required this.phase,
+  });
+
+  factory AdminEventSummary.fromJson(Map<String, dynamic> json) {
+    return AdminEventSummary(
+      id: _string(json['id']),
+      name: _string(json['name']).isEmpty ? 'Event' : _string(json['name']),
+      phase: _string(json['phase']).isEmpty ? 'lobby' : _string(json['phase']),
+    );
+  }
+
+  final String id;
+  final String name;
+  final String phase;
+}
+
+class AdminTeamSummary {
+  const AdminTeamSummary({
+    required this.id,
+    required this.name,
+    required this.loginName,
+    required this.color,
+    required this.points,
+    required this.energy,
+    required this.isImposter,
+  });
+
+  factory AdminTeamSummary.fromJson(Map<String, dynamic> json) {
+    return AdminTeamSummary(
+      id: _string(json['id']),
+      name: _string(json['name']),
+      loginName: _string(json['login_name']),
+      color: _string(json['color']).isEmpty
+          ? '#3FA9F5'
+          : _string(json['color']),
+      points: _integer(json['points']),
+      energy: _integer(json['energy']),
+      isImposter: _boolean(json['is_imposter']),
+    );
+  }
+
+  final String id;
+  final String name;
+  final String loginName;
+  final String color;
+  final int points;
+  final int energy;
+  final bool isImposter;
+}
+
+class AdminStation {
+  const AdminStation({
+    required this.id,
+    required this.name,
+    required this.lat,
+    required this.lng,
+    this.taskId,
+    this.riddleMd,
+    this.zoneLabel,
+    this.volunteerCount = 0,
+  });
+
+  factory AdminStation.fromJson(Map<String, dynamic> json) {
+    return AdminStation(
+      id: _string(json['id']),
+      name: _string(json['name']),
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+      taskId: _nullableString(json['task_id']),
+      riddleMd: _nullableString(json['riddle_md']),
+      zoneLabel: _nullableString(json['zone_label']),
+      volunteerCount: _integer(json['volunteer_count']),
+    );
+  }
+
+  final String id;
+  final String name;
+  final double lat;
+  final double lng;
+  final String? taskId;
+  final String? riddleMd;
+  final String? zoneLabel;
+  final int volunteerCount;
+
+  String get taskSummary {
+    if (riddleMd == null || riddleMd!.trim().isEmpty) return 'No task linked';
+    final flat = riddleMd!.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return flat.length > 60 ? '${flat.substring(0, 60)}…' : flat;
+  }
+}
+
+class AdminStaffRow {
+  const AdminStaffRow({
+    required this.id,
+    required this.authUid,
+    required this.email,
+    required this.displayName,
+    required this.role,
+    required this.active,
+    this.stationId,
+    this.stationName,
+    this.createdAt,
+  });
+
+  factory AdminStaffRow.fromJson(Map<String, dynamic> json) {
+    return AdminStaffRow(
+      id: _string(json['id']),
+      authUid: _string(json['auth_uid']),
+      email: _string(json['email']),
+      displayName: _string(json['display_name']),
+      role: _string(json['role']).isEmpty ? 'volunteer' : _string(json['role']),
+      active: _boolean(json['active']),
+      stationId: _nullableString(json['station_id']),
+      stationName: _nullableString(json['station_name']),
+      createdAt: _dateTime(json['created_at']),
+    );
+  }
+
+  final String id;
+  final String authUid;
+  final String email;
+  final String displayName;
+  final String role;
+  final bool active;
+  final String? stationId;
+  final String? stationName;
+  final DateTime? createdAt;
+
+  bool get isAdmin => role == 'admin';
+}
+
+class AdminZone {
+  const AdminZone({
+    required this.id,
+    required this.label,
+    required this.q,
+    required this.r,
+    this.blackoutUntil,
+  });
+
+  factory AdminZone.fromJson(Map<String, dynamic> json) {
+    return AdminZone(
+      id: _string(json['id']),
+      label: _string(json['label']),
+      q: _integer(json['q']),
+      r: _integer(json['r']),
+      blackoutUntil: _dateTime(json['blackout_until']),
+    );
+  }
+
+  final String id;
+  final String label;
+  final int q;
+  final int r;
+  final DateTime? blackoutUntil;
+
+  bool get blackedOut {
+    final until = blackoutUntil;
+    return until != null && until.toUtc().isAfter(DateTime.now().toUtc());
+  }
+}
+
+class AdminSabotageRow {
+  const AdminSabotageRow({
+    required this.id,
+    required this.teamId,
+    required this.teamName,
+    required this.kind,
+    required this.state,
+    required this.targetZoneIds,
+    this.startedAt,
+    this.endsAt,
+    this.resolvedAt,
+    this.meltdownId,
+    this.meltdownState,
+  });
+
+  factory AdminSabotageRow.fromJson(Map<String, dynamic> json) {
+    return AdminSabotageRow(
+      id: _string(json['id']),
+      teamId: _string(json['imposter_team_id']),
+      teamName: _string(json['team_name']),
+      kind: _string(json['kind']),
+      state: _string(json['state']),
+      targetZoneIds: _stringList(json['target_zone_ids']),
+      startedAt: _dateTime(json['started_at']),
+      endsAt: _dateTime(json['ends_at']),
+      resolvedAt: _dateTime(json['resolved_at']),
+      meltdownId: _nullableString(json['meltdown_id']),
+      meltdownState: _nullableString(json['meltdown_state']),
+    );
+  }
+
+  final String id;
+  final String teamId;
+  final String teamName;
+  final String kind;
+  final String state;
+  final List<String> targetZoneIds;
+  final DateTime? startedAt;
+  final DateTime? endsAt;
+  final DateTime? resolvedAt;
+  final String? meltdownId;
+  final String? meltdownState;
+
+  bool get active => state == 'active';
+}
+
+class AdminStanding {
+  const AdminStanding({
+    required this.rank,
+    required this.teamId,
+    required this.name,
+    required this.color,
+    required this.points,
+    required this.energy,
+    required this.isImposter,
+  });
+
+  factory AdminStanding.fromJson(Map<String, dynamic> json) {
+    return AdminStanding(
+      rank: _integer(json['rank']),
+      teamId: _string(json['team_id']),
+      name: _string(json['name']),
+      color: _string(json['color']).isEmpty
+          ? '#3FA9F5'
+          : _string(json['color']),
+      points: _integer(json['points']),
+      energy: _integer(json['energy']),
+      isImposter: _boolean(json['is_imposter']),
+    );
+  }
+
+  final int rank;
+  final String teamId;
+  final String name;
+  final String color;
+  final int points;
+  final int energy;
+  final bool isImposter;
+}
+
+class AdminAuditEntry {
+  const AdminAuditEntry({
+    required this.id,
+    required this.actorUid,
+    required this.action,
+    required this.payload,
+    this.createdAt,
+  });
+
+  factory AdminAuditEntry.fromJson(Map<String, dynamic> json) {
+    return AdminAuditEntry(
+      id: _integer(json['id']),
+      actorUid: _nullableString(json['actor_uid']),
+      action: _string(json['action']),
+      payload: _map(json['payload']),
+      createdAt: _dateTime(json['created_at']),
+    );
+  }
+
+  final int id;
+  final String? actorUid;
+  final String action;
+  final Map<String, dynamic> payload;
+  final DateTime? createdAt;
+
+  String get payloadSummary {
+    if (payload.isEmpty) return 'No payload';
+    return payload.entries
+        .map((entry) => '${entry.key}: ${entry.value}')
+        .join(' · ');
+  }
+}
+
+class AdminPosition {
+  const AdminPosition({
+    required this.teamId,
+    required this.name,
+    required this.color,
+    required this.isImposter,
+    required this.lat,
+    required this.lng,
+    this.accuracyM,
+    this.headingDeg,
+    this.speedMps,
+    this.updatedAt,
+  });
+
+  factory AdminPosition.fromJson(Map<String, dynamic> json) {
+    return AdminPosition(
+      teamId: _string(json['team_id']),
+      name: _string(json['name']),
+      color: _string(json['color']).isEmpty
+          ? '#3FA9F5'
+          : _string(json['color']),
+      isImposter: _boolean(json['is_imposter']),
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+      accuracyM: _nullableDouble(json['accuracy_m']),
+      headingDeg: _nullableDouble(json['heading_deg']),
+      speedMps: _nullableDouble(json['speed_mps']),
+      updatedAt: _dateTime(json['updated_at']),
+    );
+  }
+
+  final String teamId;
+  final String name;
+  final String color;
+  final bool isImposter;
+  final double lat;
+  final double lng;
+  final double? accuracyM;
+  final double? headingDeg;
+  final double? speedMps;
+  final DateTime? updatedAt;
+}
+
+class AdminMeltdown {
+  const AdminMeltdown({
+    required this.id,
+    required this.sabotageId,
+    required this.state,
+    this.startedAt,
+    this.expiresAt,
+    this.penaltyPct = 0,
+    this.sites = const [],
+  });
+
+  factory AdminMeltdown.fromJson(Map<String, dynamic> json) {
+    final sites = json['sites'];
+    return AdminMeltdown(
+      id: _string(json['meltdown_id']),
+      sabotageId: _string(json['sabotage_id']),
+      state: _string(json['state']),
+      startedAt: _dateTime(json['started_at']),
+      expiresAt: _dateTime(json['expires_at']),
+      penaltyPct: _integer(json['penalty_pct']),
+      sites: sites is List
+          ? [
+              for (final site in sites)
+                if (site is Map)
+                  AdminMeltdownSite.fromJson(site.cast<String, dynamic>()),
+            ]
+          : const [],
+    );
+  }
+
+  final String id;
+  final String sabotageId;
+  final String state;
+  final DateTime? startedAt;
+  final DateTime? expiresAt;
+  final int penaltyPct;
+  final List<AdminMeltdownSite> sites;
+}
+
+class AdminMeltdownSite {
+  const AdminMeltdownSite({
+    required this.id,
+    required this.label,
+    required this.state,
+    this.clearedAt,
+  });
+
+  factory AdminMeltdownSite.fromJson(Map<String, dynamic> json) {
+    return AdminMeltdownSite(
+      id: _string(json['site_id']).isEmpty
+          ? _string(json['id'])
+          : _string(json['site_id']),
+      label: _string(json['label']),
+      state: _string(json['state']),
+      clearedAt: _dateTime(json['cleared_at']),
+    );
+  }
+
+  final String id;
+  final String label;
+  final String state;
+  final DateTime? clearedAt;
+}
+
+class CreatedVolunteer {
+  const CreatedVolunteer({
+    required this.email,
+    required this.password,
+    this.staff,
+  });
+
+  final String email;
+  final String password;
+  final AdminStaffRow? staff;
+}
+
+class ResetVolunteerPassword {
+  const ResetVolunteerPassword({
+    required this.staffId,
+    required this.password,
+    this.displayName,
+  });
+
+  final String staffId;
+  final String password;
+  final String? displayName;
+}
+
+double _double(dynamic value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse('${value ?? ''}') ?? 0;
+}
+
+double? _nullableDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString());
+}
+
+String? _nullableString(dynamic value) {
+  if (value == null) return null;
+  final text = value.toString();
+  return text.isEmpty ? null : text;
+}
