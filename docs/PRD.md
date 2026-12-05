@@ -8,10 +8,10 @@
 
 ## 1. Product summary
 
-Task Ops 5 turns a campus treasure hunt into a hex-grid strategy game. Teams explore a partitioned
-campus map, unlock riddles by moving between zones, guess where each riddle points, complete
-physical tasks at volunteer-run stations, open shared lootboxes, and deploy sabotage against each
-other.
+Task Ops 5 turns a campus treasure hunt into a zone-based strategy game. Teams explore a
+named-place campus map, unlock riddles by moving between zones, guess where each riddle points,
+complete physical tasks at volunteer-run stations, open shared lootboxes, and deploy sabotage
+against each other.
 
 The product is three surfaces over one server-authoritative game state:
 
@@ -30,7 +30,7 @@ The product is three surfaces over one server-authoritative game state:
 | Staff | 3 × the number of riddles |
 | Network | every device on its own strong cellular data |
 | Campus wifi | not assumed, not required |
-| Grid size | **open** (§8) |
+| Zone model | named POI polygons; final list open (§8) |
 | Run length | **open** (§8) |
 | Number of riddles | 12–15 (may change) |
 
@@ -47,7 +47,7 @@ The product is three surfaces over one server-authoritative game state:
 
 ### 3.2 Map
 
-- The map shows the campus, hex zones, the team's **own** position, revealed riddles, permanent
+- The map shows the campus, named zones, the team's **own** position, revealed riddles, permanent
   flags for completed tasks, lootboxes, and active blackouts.
 - **No other team is ever shown on the map.** The only way to see other teams is to buy a radar.
 - A riddle screen has a floating map button at the bottom. It opens the map **over** the riddle;
@@ -301,10 +301,11 @@ any station, plus:
 These are undecided. No value is assumed anywhere in the docs or code. The owner is this section.
 Test/demo data is clearly labelled and does not decide these values.
 
-1. **Grid size** — number of hex zones, or hex edge length. *The demo seed uses 120 m hex cells
-   and a 3-cell radius as placeholders.*
+1. **Zone list and shapes** — which named places are zones and how much approach area each covers.
+   The product direction is named POI polygons with neutral gaps between them, not a uniform hex
+   grid; the final list and buffers are open. *The demo seed uses 17 OpenStreetMap footprints.*
 2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it. *The
-   demo seed uses 3 placeholder riddles.*
+   demo seed uses 2 placeholder riddles.*
 3. **Run length and heat structure** — run length is **3–4 hours** (confirmed range); heat
    structure is still open. *The demo seed has no end time and stays live until an admin freezes
    it.*

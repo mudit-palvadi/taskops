@@ -27,8 +27,8 @@
 
 ## 1. Overview
 
-Task Ops 5 turns a campus treasure hunt into a hex-grid strategy game. Teams explore a
-partitioned map, enter riddles, guess where each one points, complete physical tasks at volunteer
+Task Ops 5 turns a campus treasure hunt into a zone-based strategy game. Teams explore a
+named-place map, enter riddles, guess where each one points, complete physical tasks at volunteer
 stations, open shared lootboxes, and deploy sabotages against each other.
 
 ### 1.1 Scale
@@ -40,7 +40,7 @@ stations, open shared lootboxes, and deploy sabotages against each other.
 | Player devices | 12–15 (one per team) |
 | Staff devices | one per volunteer, plus one admin |
 | Network | every device on its own strong cellular data; campus wifi is not assumed |
-| Grid size | **not yet confirmed** |
+| Zone model | named POI polygons; final list not yet confirmed |
 | Run length | **not yet confirmed** |
 | Number of riddles | 12–15 (may change; staff = 3×) |
 
@@ -159,7 +159,7 @@ parallel without touching the same files.
 | Backend SDK | `supabase_flutter` | Auth, RPC, Realtime |
 | Local cache | `drift` (SQLite) | Snapshot cache + outbound queue |
 | Map | `mapbox_maps_flutter` | Vector basemap, runtime GeoJSON layers |
-| Geometry | PostGIS at seed time, GeoJSON to client | Client never computes hexes |
+| Geometry | PostGIS at seed time, GeoJSON to client | Client never computes zones |
 | Positioning | `geolocator` | Accuracy and heading |
 | AR fallback | `camera`, `sensors_plus`, `vector_math` | Bearing/tilt projection |
 | QR generate | `qr_flutter` | Finish-task code on the team device |
@@ -178,7 +178,7 @@ session and scoring flows.
 | Capability | Free limit | This project |
 | --- | --- | --- |
 | Postgres | 500 MB quota, 2 GB disk | well under; see §10.2 |
-| PostGIS | available extension | grid polygons and points |
+| PostGIS | available extension | zone polygons and points |
 | Egress | 5 GB/mo | see §10.2 |
 | Realtime sockets | 200 concurrent | 15 player devices + one per volunteer + admin |
 | Realtime messages | 2M/mo, 100/s | state transitions only |
@@ -666,7 +666,7 @@ state cannot survive one.
 ### 7.4 Map rendering
 
 `mapbox_maps_flutter` with a Mapbox style (Standard, or a custom style authored in Mapbox Studio)
-and a public access token supplied at build time. Hex zones, arrived-task pins, flags, radar
+and a public access token supplied at build time. Zones, arrived-task pins, flags, radar
 markers, and the position puck are runtime GeoJSON sources and layers on top of the basemap.
 
 | Layer | Type | Notes |
@@ -1014,7 +1014,7 @@ The one way to break $0 is Mapbox usage or a leaked token; see §9.5.
 
 | Phase | Deliverable | Exit criterion |
 | --- | --- | --- |
-| **P0** | Repo, CI, auth/join, PostGIS grid, Mapbox + layers, position ingestion, admin skeleton | Two phones track themselves; zone resolve matches the polygon on screen; tiles load with the token |
+| **P0** | Repo, CI, auth/join, PostGIS zones, Mapbox + layers, position ingestion, admin skeleton | Two phones track themselves; zone resolve matches the polygon on screen; tiles load with the token |
 | **P1a** | Map complete: zones, self marker, proximity reveal, flags, rotation, riddle text | Entering a zone unlocks the right riddles |
 | **P1b** | Riddle sessions: lock screen, staff passcode, interval clock, finish QR, volunteer redemption, decay, ledgers, leaderboard | Clock survives force-close; a dismissed QR is refused; edited time is ignored; retry does not double-award |
 | **P1c** | Sabotage: imposter grant, zone lockout with shield exemption, meltdown with sites and map state, FCM alerts | Two teams clear two sites; a lockout blocks scoring but not a shielded team |
@@ -1037,28 +1037,22 @@ Dependencies and trims:
 
 ## 12. Appendix
 
-### 12.1 Hex grid
+### 12.1 Zone polygons
 
-The grid is generated once, offline, and queried spatially at runtime. The cell size is **not yet
-confirmed**; it determines how many zones exist and therefore how many zones an imposter may block.
-
-```
-pointy-top axial (q, r) → planar meters:
-  x = s * sqrt(3) * (q + r/2)
-  y = s * 3/2 * r
-→ scale/rotate/translate to WGS84 → geometry(Polygon, 4326)
-```
+Zones are authored polygons, one per named campus place, with neutral space between them. The
+demo uses OpenStreetMap building/ground footprints; the final play-area polygons and approach
+buffers are open. The earlier uniform hex generator (`generate_zone_grid`) remains unused as an
+optional fallback, not the default.
 
 ```sql
 -- zone for a fix
 select id from zones where ST_Contains(geom, ST_SetSRID(ST_MakePoint(lng, lat), 4326));
-
--- adjacency, computed once
-update zones
-set neighbors = (select array_agg(z2.id) from zones z2 where ST_Touches(zones.geom, z2.geom));
 ```
 
-`ST_DWithin(center, point, meters)` replaces Haversine for proximity checks.
+Authored polygons must not overlap (validate in the seed); `ST_Contains` with unordered `LIMIT 1`
+would otherwise resolve ambiguously. `neighbors` is a curated reveal graph, not `ST_Touches`,
+because neutral gaps break tiling adjacency. `ST_DWithin(center, point, meters)` still handles
+proximity checks.
 
 ### 12.2 Repository layout
 
@@ -1084,7 +1078,7 @@ taskops/
     staff.yml              # Dev B
     db.yml                 # Dev B
   tools/
-    gen_hex_grid.py         # bbox → hex polygons → SQL seed
+    zone_polygons.sql        # authored POI polygons → SQL seed
     seed_riddles.py         # riddle text → tasks + stations
     qr_apk.py               # prints the release QR poster
     mapbox_style.md         # style ids and token rotation runbook

@@ -7,6 +7,14 @@
 
 ## Latest change
 
+**2026-12-05** — Player map viewport: the map opens centered on VIT Chennai
+(12.8428815, 80.1545436), pans only within the OpenStreetMap campus outline plus a small
+margin, and paints the area outside the campus with a dark mask. The blue puck remains the shared
+GPS fix. The demo event now has 17 named POI zones built from real OpenStreetMap footprints
+(Academic Blocks 1–4, Cricket/Running/Tennis/Basketball/Football, North Square, Gazebo, Library,
+Administrative Block, Swimming Pool, Hostel D2, VIT Pond, MG Auditorium); the 2 demo tasks moved to
+the Tennis Court and Academic Block 3. Zones are polygons, not hexes, and the campus between them is
+neutral. Map tests are 26; local `supabase db reset` and the remote demo update both pass.
 **2026-12-04** — Shop use UI: an owned shield or radar now has a **Use** action. The shield shows its
 active expiry; the radar returns the captured team list in a 30-second sheet. The shop repository
 uses `rpc_use_item` for both. Player tests are at **162**.
@@ -294,16 +302,18 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
   `20261204150000_a_radar` (32 total). The local stack is at 32.
-- `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` builds hex zones around a center;
-  the demo seed uses 12.9716/77.5946, 120 m cells, 3 cells.
+- `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` still builds hex zones around a
+  center, but the demo seed now uses authored VIT POI polygons instead; the hex generator is
+  unused.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
   live at `starts_at`, live → rush inside the final 30 minutes, and live/rush → frozen at
   `ends_at`; it audits and broadcasts each change. `published` remains admin-only and paused is
   skipped.
-- The remote has a **test-only demo event**: 12 zones, 3 pre-revealed placeholder tasks, Demo
-  Team (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). It has no end time and
-  stays live until an admin freezes it. The run book is `docs/DEMO_EVENT.md`. The real
-  campus/grid and 12–15 riddles are still open.
+- The remote has a **test-only demo event**: 17 named POI zones from VIT Chennai footprints,
+  2 pre-revealed placeholder tasks (Tennis Court, Academic Block 3), Demo Team
+  (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). It has no end time and stays
+  live until an admin freezes it. The run book is `docs/DEMO_EVENT.md`. The real campus zone list
+  and 12–15 riddles are still open.
 - `rpc_server_time`, `rpc_event_snapshot`, `rpc_zone_riddles`, `rpc_report_positions`,
   `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_complete_task`, `rpc_cancel_claim`,
   `rpc_claim_lookup`, `rpc_redeem_claim`, `rpc_gate_passed`, and `rpc_staff_me` are live. Claim

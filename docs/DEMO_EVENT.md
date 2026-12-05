@@ -11,9 +11,9 @@ decide the open product values in `PRD.md` §8.
 | Phase | `live` on seed; no end time, so it stays live until an admin freezes it |
 | Timezone | Asia/Kolkata |
 | Passcode | Per-volunteer rotating code; see below |
-| Center | 12.9716, 77.5946 (Bengaluru placeholder) |
-| Grid | 12 hex zones, 120 m cells, 3-cell radius (placeholders) |
-| Content | 3 stations / 3 tasks, no gates; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
+| Center | 12.8428815, 80.1545436 (VIT Chennai; placeholder) |
+| Grid | 17 named POI zones from OpenStreetMap footprints (Academic Blocks 1–4, Cricket Ground, Running Ground, Tennis/Basketball/Football courts, North Square, Gazebo, Library, Administrative Block, Swimming Pool, Hostel D2, VIT Pond, MG Auditorium); no hex grid |
+| Content | 2 stations / 2 tasks at the Tennis Court and Academic Block 3; no gates; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
 | Shop | Shield 40, Radar 30, Hint 20 energy; task energy reward 50; shield duration 600 s (placeholders) |
 | Imposter | Unlock minute 20; zone block 600 s; 1–3 zones (placeholders) |
 | Meltdown | Two demo sites (North/South); 480 s countdown; 40 m proximity; 90 s fresh position (placeholders) |
@@ -51,16 +51,17 @@ station-scoped.
 
 ## Reset
 
-- Local: `supabase db reset` recreates the event, grid, tasks, team, and volunteer.
+- Local: `supabase db reset` recreates the event, zones, tasks, team, and volunteer.
 - Remote: run the contents of `supabase/seed.sql`. It deletes and recreates only the demo event
   and demo auth users; it does not touch the admin or other events.
 - The demo event and accounts are safe to delete after testing.
 
 ## Notes
 
-- The grid size and campus are open; the seed uses 120 m cells and a 3-cell radius, producing 12
-  zones. Replace the center and size when the campus is confirmed.
-- The 3 riddles are placeholders; the real run targets 12–15.
+- The zones are named POI polygons, not hexes: the whole campus is walkable, and the spaces between
+  the named places are neutral. The 17 footprints are demo shapes from OpenStreetMap; replace them
+  with the final play-area polygons and approach buffers when the real content is mapped.
+- The 2 riddles are placeholders; the real run targets 12–15.
 - The shop costs, task energy reward, and shield duration are test placeholders; the real values are
   open in `PRD.md` §8.
 - The demo event can grant Demo Team imposter after the seed; the 20-minute unlock is a placeholder.
