@@ -85,7 +85,7 @@ and typed-claim checks are done; the two-client blackout and phone-browser camer
 | Lootboxes | B | 2B.1/2B.2; `rpc_open_lootbox` is missing and §8 weights/radius are open. |
 | Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
 | Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
-| B screen designs | A + B | P-05 is done; P-11, P-12, P-14, P-18, P-19, P-23 remain. |
+| B screen designs | A + B | P-05 and P-14 are done; P-11, P-12, P-18, P-19, P-23 remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | Admin live map | B | `rpc_admin_positions` is live; B's admin map UI remains. |
 | Staff/station management | B | `admin-staff` and station RPCs are not implemented; 1B.6 cannot start. |
