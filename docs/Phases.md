@@ -4,8 +4,8 @@
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
 hardening are complete. Dev B's staff auth/profile/routes, VIT map viewport, 17 named POI zones,
 and the volunteer claim flow are merged in PR #42; the player-to-volunteer score loop is verified
-end to end. 2A.1's server side is live (use UI pending), 2A.3/2A.4 are live; 2A.2 radar is live
-(one per team, 30 s) and B's overlay remains. Remaining B work: map markers check, meltdown
+end to end. 2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, and 2A.4 are live; B's radar
+overlay remains. Remaining B work: map markers check, meltdown
 map/site scan, admin live map, staff/station management, team registration, radar overlay,
 lootboxes, gates, and the staff web deploy.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`

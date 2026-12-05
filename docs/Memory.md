@@ -7,6 +7,14 @@
 
 ## Latest change
 
+**2026-12-05** — Codemagic tag trigger fixed and `v0.0.5-alpha` tagged at `cd8daba`. The taskops app
+had no GitHub webhook ("No deliveries yet"); recreating it from Settings → Webhooks restored
+automatic triggering. GitHub now reports hook 720991260 active for `create`, `push`, and
+`pull_request`; the tag deliveries returned 202 and Codemagic build #8 started from the webhook
+(no manual Build tag). The build carries the VIT POI map, the shop use UI for shield/radar, and the
+QR auto-close after scoring. Local checks: player 164, staff 58, DB 310/19, and a debug APK build
+with AGP 9.1.1. On this machine the local APK build only resolves Mapbox while
+`~/.gradle/init.gradle` is bypassed: it forces `PREFER_SETTINGS`, which hides the Mapbox Maven repo.
 **2026-12-05** — PR #42 merged (`9d53bea`): the VIT map viewport and dark campus mask, 17 named POI
 zones, and the QR auto-close after scoring. Local `main` is pulled. Player tests are **164**; staff
 tests are **58**; the DB suite is **310** assertions. The remote demo now has both tasks completed
