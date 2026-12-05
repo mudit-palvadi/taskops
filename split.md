@@ -558,12 +558,15 @@ deactivated or unassigned staff row signs the app out.
 
 The map is Dev B's, but three of Dev A's screens use it. Freeze this seam:
 
-- **Route:** `/map`, pushed as a child. It reads the current snapshot, never accepts screen-specific
-  arguments.
+- **Route:** `/map`, pushed as a child. It reads the current snapshot. It accepts only the
+  `mode=zone_pick` query and an optional `RadarOverlay` route extra from the shop's radar use; all
+  other map data is derived from the snapshot.
 - **Selection mode:** `/map?mode=zone_pick&max=3`. Returns the chosen zone ids through
   `GoRouter.pop`. Dev A's sabotage screen owns the flow; B owns the selection rendering.
 - **Meltdown mode:** derived from `snapshot.meltdown`; no call from A to B.
-- **Radar overlay:** derived from the active `radar_scans` result; no call from A to B.
+- **Radar overlay:** the shop's radar use passes a short-lived `RadarOverlay` (captured teams +
+  expiry) as the route extra; the map draws it until expiry. The map does not read `radar_scans`
+  directly.
 - **Position:** read from the core `LocationService` owned by A. B never starts its own GPS stream.
   The map reads `LocationService.latest` for the current fix and may listen to
   `LocationService.fixes` for updates; the tracker and map share the same feed.
@@ -680,6 +683,7 @@ gates, AR, and the staff apps from the shared design work. Both run against the 
 | 2026-12-05 | Zone model: the demo moved from named POI polygons to a hexagonal grid over the VIT campus bbox (`generate_zone_grid_bbox`, `ST_HexagonGrid`, 100 m edge placeholder, labels `Z01…`); position resolution stays `ST_Contains`, `q/r` are opaque IDs. The two tasks stay at the Tennis Court and Academic Block 3 and snap to the nearest hex. Follow-up to PR #42 | A + B |
 | 2026-12-05 | VIT map viewport (campus-bounded panning, dark outside mask), 17 POI zones, and QR auto-close after scoring; the basic player→volunteer score loop is verified. PR #42 merged (`9d53bea`) | B |
 | 2026-12-05 | Lost-team exit: `rpc_exit_riddle` uses the pause path without the station check; any active volunteer can stop the clock so the team can open another riddle. Audited `riddle.exited`; station-scoped `rpc_unlock_riddle` is unchanged | A |
+| 2026-12-05 | Player map: Mapbox night preset, 70-zone demo hex grid, and a shop→map radar overlay with 30 s expiry; `/map` accepts the optional `RadarOverlay` extra. The radar list sheet is removed | A + B |
 
 ## 11. When to delete this file
 

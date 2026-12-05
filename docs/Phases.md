@@ -2,12 +2,12 @@
 
 **Role:** plan. Checkboxes, owners, and dependencies only.
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
-hardening are complete. Dev B's staff auth/profile/routes, VIT map viewport, 17 named POI zones,
-and the volunteer claim flow are merged in PR #42; the player-to-volunteer score loop is verified
-end to end. 2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, and 2A.4 are live; B's radar
-overlay remains. Remaining B work: map markers check, meltdown
-map/site scan, admin live map, staff/station management, team registration, radar overlay,
-lootboxes, gates, and the staff web deploy.
+hardening are complete. Dev B's staff auth/profile/routes, VIT map viewport, and the volunteer claim
+flow are merged; the player-to-volunteer score loop is verified end to end. The demo map now uses a
+VIT hex grid with a night basemap, and the shop radar opens the map overlay with a 30 s expiry.
+2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, 2A.4, and 2B.4 are live. Remaining B work:
+map markers check, meltdown map/site scan, admin live map, staff/station management, team
+registration, lootboxes, gates, and the staff web deploy.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -102,13 +102,15 @@ when the zone block expires or the meltdown resolves/fails; an admin cancel retu
 **Exit:** one team, one volunteer, one admin complete the full riddle-to-score loop on a fixture
 event, then on the local database.
 
-**Notes:** PR #42 merged the VIT map viewport, 17 named POI zones, and the basic score loop. 1B.1
-is verified (tiles, zones, own position, accuracy ring); 1B.2 still needs the lootbox/blackout data
-and two-client checks. Public-topic invalidations (1B.2 blackouts) are in `SnapshotEvents`. 1B.4 is
-verified with typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy.
-The 1B.5 phase/passcode/claim core is live; its live map (`rpc_admin_positions`) and the admin
-screens remain. 1B.6 is blocked on `admin-staff` and the station RPCs. 1B.3's server QR read
-`rpc_admin_meltdown` is live; B's P-18/P-19 UI remains. The radar overlay is 2B.4.
+**Notes:** PR #42 merged the VIT map viewport and basic score loop; the demo now uses the 70-zone
+hex grid from `generate_zone_grid_bbox` with the Mapbox night preset. 1B.1 is verified (tiles,
+zones, own position, accuracy ring); 1B.2 still needs the lootbox/blackout data and two-client
+checks. Public-topic invalidations (1B.2 blackouts) are in `SnapshotEvents`. 1B.4 is verified with
+typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy. The 1B.5
+phase/passcode/claim core is live; its live map (`rpc_admin_positions`) and the admin screens
+remain. 1B.6 is blocked on `admin-staff` and the station RPCs. 1B.3's server QR read
+`rpc_admin_meltdown` is live; B's P-18/P-19 UI remains. The player radar overlay is implemented in
+2B.4.
 
 ## Phase 2 — Lootboxes, economy, radar
 
@@ -122,8 +124,8 @@ screens remain. 1B.6 is blocked on `admin-staff` and the station RPCs. 1B.3's se
 | [x] 2A.4 | Point corrections and void flow | 1A.10 |
 
 **Notes:** 2A.3/2A.4 are live in 1A.6/1A.10. 2A.1's purchase, one-per-team limit, effect, and shop
-use are live. 2A.2 is one purchase per team and 30 s active; the shop shows the captured team list
-and the use writes `radar_scans`. B's 2B.4 map overlay remains.
+use are live. 2A.2 is one purchase per team and 30 s active; the shop opens the map with the captured
+team positions, and the use writes `radar_scans`. B's 2B.4 map overlay is implemented.
 
 ### Dev B
 
@@ -132,7 +134,7 @@ and the use writes `radar_scans`. B's 2B.4 map overlay remains.
 | 2B.1 | Lootbox tables, spawn, claim RPC, already-looted | 0.14 |
 | 2B.2 | Lootbox UI: proximity, open, reward reveal | 2B.1, 1B.1 |
 | [x] 2B.3 | Radar RPC and table | 0.14 |
-| 2B.4 | Radar overlay with expiry | 2B.3, 1B.1 |
+| [x] 2B.4 | Radar overlay with expiry | 2B.3, 1B.1 |
 | 2B.5 | Admin sabotage injection and cancellation UI | 1B.5, 1A.8 |
 | 2B.6 | Admin audit view and standings export | 1B.5 |
 

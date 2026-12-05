@@ -667,22 +667,23 @@ state cannot survive one.
 
 ### 7.4 Map rendering
 
-`mapbox_maps_flutter` with a Mapbox style (Standard, or a custom style authored in Mapbox Studio)
-and a public access token supplied at build time. Zones, arrived-task pins, flags, radar
-markers, and the position puck are runtime GeoJSON sources and layers on top of the basemap.
+`mapbox_maps_flutter` with Mapbox Standard (`lightPreset: night`) and a public access token supplied
+at build time. Zones, arrived-task pins, flags, radar markers, and the position puck are runtime
+GeoJSON sources and layers on top of the basemap.
 
 | Layer | Type | Notes |
 | --- | --- | --- |
 | Basemap | Mapbox vector tiles | roads, buildings, green space |
-| Zones | GeoJSON fill + line | normal, revealed, contains-unread-riddle, blacked out |
+| Zones | GeoJSON fill + line + symbol | normal, revealed, contains-unread-riddle, blacked out; hex `Z…` labels |
 | Arrived tasks | symbol | exact pin only after server-confirmed arrival |
 | Flags | symbol | permanent completed-task markers |
-| Radar | symbol + circle | mounted only while `expires_at > now()` |
+| Radar | symbol + circle | source stays mounted; data is empty outside the 30 s scan |
 | Own position | circle + accuracy ring | ring from `accuracy_m` |
 
-Radar markers live in a separate GeoJSON source added and removed at runtime, so no code path can
-leave another team on screen. Mapbox attribution and logo stay visible; the token is rotated after
-the event and usage is monitored (§9.5).
+Radar markers live in a separate GeoJSON source that stays mounted with empty data outside a scan.
+The shop passes the captured teams and server expiry as the `/map` route extra; the map clears the
+source at `expires_at`, so no code path can leave another team on screen. Mapbox attribution and
+logo stay visible; the token is rotated after the event and usage is monitored (§9.5).
 
 The map reads the app-scoped `LocationService` (`fixes` stream and `latest` fix); it never opens its
 own GPS stream. `snapshot.zones[].geom` supplies the zone GeoJSON, and
@@ -691,10 +692,12 @@ own GPS stream. `snapshot.zones[].geom` supplies the zone GeoJSON, and
 **Map foundation (1B.1/1B.2).** `mapbox_maps_flutter` **3.36.1** is pinned in `app_player`. The
 public token comes from `--dart-define=MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder and
 never constructs the platform map. The surface uses sources `to5-zones`, `to5-self`,
-`to5-self-accuracy`, `to5-tasks`, and `to5-lootboxes`; the fill/line layers derive the zone visual,
-the accuracy ring is a 64-vertex meter polygon, and the position puck is a circle from the shared
-fix. The screen/cubit and GeoJSON model are tested through an injected `MapSurface` fake; the real
-basemap/tiles and the two-client blackout propagation need a manual token/device check.
+`to5-self-accuracy`, `to5-tasks`, `to5-lootboxes`, and `to5-radar`; the fill/line/symbol layers
+derive the zone visual and labels, the accuracy ring is a 64-vertex meter polygon, the position puck
+is a circle from the shared fix, and the radar layer draws a colored circle plus team name from the
+shop's route extra until expiry. The screen/cubit and GeoJSON model are tested through an injected
+`MapSurface` fake; the real basemap/tiles and the two-client blackout propagation need a manual
+token/device check.
 
 ### 7.5 Map state machine
 

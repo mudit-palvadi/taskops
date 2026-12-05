@@ -7,18 +7,25 @@
 
 ## Latest change
 
+**2026-12-05** — Event-feedback batch deployed: PR #43 (`rpc_exit_riddle`) and PR #44 (hex zones,
+night style, radar overlay) are merged. The remote project is at **34 migrations**; the demo has
+**70 hex zones** with the two tasks on `Z33`/`Z34`, and the Demo Team's active session/login was
+preserved. A local release APK `0.0.6-alpha` (version code 1009) is built with the Supabase and
+Mapbox defines for adb testing. Player tests are **174**; DB suite is **342** assertions in 21 files.
 **2026-12-05** — Player map: the Mapbox Standard style now uses the `night` light preset, hex zones
 render with `Z01…` labels, and using a radar opens the map instead of a list sheet. The shop passes
 the captured team positions and server expiry into `/map`; the map draws a colored marker and team
 name for every returned team, shows a radar banner, and removes the markers at expiry while keeping
-the map open. Player tests are **171**; the hex generator is covered by `021_hex_zones`.
+the map open. Player tests are **174**; DB suite **342** assertions in 21 files.
 **2026-12-05** — The demo map data moved from 17 named POI zones to a hexagonal grid. Migration
 `20261205140000_a_hex_zones` adds `generate_zone_grid_bbox(event_id, bbox, cell_edge_m)`, which
 builds `ST_HexagonGrid` cells over the VIT Chennai bbox (80.1507363, 12.8385517 to 80.1621227,
 12.8475158), stores them unclipped in 4326, and labels them `Z01…` in row order; the 100 m cell
 edge is a placeholder. The seed now generates the grid and keeps the two tasks and stations at the
 old Tennis Court (12.8429386, 80.1531055) and Academic Block 3 (12.8438682, 80.1548591)
-coordinates, assigning each task to the nearest hex. `021_hex_zones` covers the generator.
+coordinates, assigning each task to the nearest hex. `021_hex_zones` covers the generator. Applied
+to the remote (34 migrations); the demo now has 70 hex zones and tasks `Z33`/`Z34`, without a full
+seed reset.
 **2026-12-05** — Lost-team exit: new `rpc_exit_riddle` uses the same pause/void/interval path as
 `rpc_unlock_riddle` but skips the station check, so any active volunteer's current passcode can stop
 the clock and let the team open another riddle. It is audited as `riddle.exited`; the station-scoped

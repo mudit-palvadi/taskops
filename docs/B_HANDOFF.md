@@ -1,19 +1,19 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-05** in PR #42: the VIT map viewport, the campus hex zone grid, and the player-to-volunteer
-score loop are merged; the manual tile and typed-claim checks are done, and the two-client
-blackout and phone-browser camera checks remain.
+**2026-12-05**: PR #42 merged the VIT map viewport and score loop, PR #43 adds the any-volunteer
+lost-team exit, and PR #44 adds the campus hex grid, night style, and radar overlay. The manual tile
+and typed-claim checks are done; the two-client blackout and phone-browser camera checks remain.
 
 ## Ready now
 
 - **Map:** PR #42 merged `mapbox_maps_flutter` 3.36.1 with a camera fixed to VIT Chennai, panning
-  bounded to the campus outline, and a dark mask over the area outside it. The map renders the
-  campus hex zone grid, self/accuracy, arrived pins, flags, lootbox
-  markers, blackouts, and the zone picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`;
-  an empty token shows the placeholder. Realtime invalidation covers the public topic too, so
-  blackouts and phase changes reach every client. Tiles/zones/puck are checked on the emulator;
-  the two-client blackout check remains.
+  bounded to the campus outline, and a dark mask over the area outside it. PR #44 adds the Mapbox
+  `night` preset, the 70-zone campus hex grid with `Z01…` labels, and the radar overlay. The map
+  renders self/accuracy, arrived pins, flags, lootbox markers, blackouts, radar teams, and the zone
+  picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder.
+  Realtime invalidation covers the public topic too, so blackouts and phase changes reach every client.
+  Tiles/zones/puck are checked on the emulator; the two-client blackout check remains.
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
   `rpc_staff_me` profile/station loading, and the volunteer station invariant. `staff.yml` and
   `db.yml` are in `.github/workflows`.
@@ -27,9 +27,10 @@ blackout and phone-browser camera checks remain.
   `purchase_limit`, and the task award adds energy. The demo team starts with test energy. Radar is
   one purchase per team and 30 seconds active: `rpc_use_item('radar', null, key)` inserts one active
   `radar_scans` row and returns `{ effect: 'radar', expires_at, teams: [...] }` with the positions
-  captured at use time. B's radar overlay can use that payload; a `rpc_radar_scan` wrapper is
-  optional. Shield is one purchase per team. The shop now has **Use** for an owned shield or radar:
-  the shield shows its active expiry and the radar shows the captured team list for 30 s.
+  captured at use time. The player map now opens from the shop's radar use with those captured
+  positions, draws a team marker/name for 30 seconds, and clears them at the server expiry; no
+  `rpc_radar_scan` wrapper is needed. Shield is one purchase per team. The shop has **Use** for an
+  owned shield or radar: the shield shows its active expiry; the radar opens the map.
 - **Imposter/sabotage:** `rpc_use_imposter` black-outs 1–3 zones; `rpc_admin_inject_sabotage` and
   `rpc_admin_cancel_sabotage` are live. The snapshot team has `sabotage`, the map has the
   `blackouts` rows, and `rpc_redeem_claim` refuses `zone_blocked` unless the team is the imposter
@@ -80,8 +81,7 @@ blackout and phone-browser camera checks remain.
 
 | Blocker | Owner | Notes |
 | --- | --- | --- |
-| Map marker checks | B | Flags/lootboxes/blackouts; two-client blackout not run yet. |
-| Radar overlay | B | 2B.4; `rpc_use_item('radar')` and `radar_scans` are live. |
+| Map marker checks | B | Hex/night/radar merged in PR #44; flags/lootboxes/blackouts and the two-client blackout check remain. |
 | Lootboxes | B | 2B.1/2B.2; `rpc_open_lootbox` is missing and §8 weights/radius are open. |
 | Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
 | Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
@@ -93,16 +93,15 @@ blackout and phone-browser camera checks remain.
 
 ## Safe starting order
 
-1. Map checks (1B.1/1B.2): PR #42 is merged and the tile/zone/puck check is done. Run the
-   two-client blackout check and verify flags/lootbox markers with demo data. The zone picker is
-   `/map?mode=zone_pick&max=3`; A's P-16 uses it with a fallback list.
+1. Map checks (1B.1/1B.2): PR #42 is merged and the tile/zone/puck check is done; PR #44 adds the
+   70-zone hex grid, night style, and radar overlay. Run the two-client blackout check and verify
+   flags/lootbox markers with demo data. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16
+   uses it with a fallback list.
 2. Meltdown map/site scan (1B.3): the snapshot carries the meltdown object and
    `rpc_admin_meltdown` returns the site QRs, so the P-18 map and P-19 scan are unblocked.
-3. Radar overlay (2B.4): call `rpc_use_item('radar', null, key)` from the map, then draw the
-   returned team positions for 30 seconds.
-4. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
+3. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
    phone-browser camera scan can be tested; typed entry is already verified.
-5. Lootboxes and gates: `rpc_open_lootbox` and the gate engine are still missing. The P-19 site
+4. Lootboxes and gates: `rpc_open_lootbox` and the gate engine are still missing. The P-19 site
    scan calls `rpc_confirm_meltdown_fix`; the admin live map and staff/station management remain.
 
 ## Coordination
