@@ -56,6 +56,7 @@ class ZoneView {
     required this.label,
     required this.blackedOut,
     required this.hasUnreadRiddle,
+    this.explored = false,
     this.geom,
   });
 
@@ -65,6 +66,9 @@ class ZoneView {
   final String label;
   final bool blackedOut;
   final bool hasUnreadRiddle;
+
+  /// True after the team has reported a position inside this zone.
+  final bool explored;
   final Map<String, dynamic>? geom;
 
   factory ZoneView.fromJson(Map<String, dynamic> json) {
@@ -75,6 +79,7 @@ class ZoneView {
       label: json['label'] as String? ?? '',
       blackedOut: json['state'] == 'blacked_out',
       hasUnreadRiddle: json['has_unread_riddle'] as bool? ?? false,
+      explored: json['explored'] as bool? ?? false,
       geom: (json['geom'] as Map?)?.cast<String, dynamic>(),
     );
   }

@@ -49,6 +49,9 @@ The product is three surfaces over one server-authoritative game state:
 
 - The map shows the campus, named zones, the team's **own** position, revealed riddles, permanent
   flags for completed tasks, lootboxes, and active blackouts.
+- Zones start **unexplored and cloudy**. A zone becomes clear only after the team reports a position
+  inside it. An unexplored zone never reveals whether it contains a riddle.
+- Tapping a zone does **not** open its riddles or a zone sheet; the map is for navigation only.
 - **No other team is ever shown on the map.** The only way to see other teams is to buy a radar.
 - A riddle screen has a floating map button at the bottom. It opens the map **over** the riddle;
   returning from the map goes back to the riddle, never to the riddle list.
@@ -180,7 +183,7 @@ shown to the player are the configured values, never hardcoded.
 | ID | Screen | Must contain | States and actions |
 | --- | --- | --- | --- |
 | P-04 | Home / riddle list | team header (name, colour, points, energy, imposter and shield badges), active riddle, paused riddles, zones with unlocked riddles, map FAB, shop / leaderboard / settings entries | empty, offline, pending award |
-| P-05 | Map | basemap, zones (normal, revealed, unread riddle, blacked out), own position and accuracy ring, flags, lootbox markers, radar overlay, meltdown mode | tap zone opens P-06; close returns; no other team is visible outside an active radar; Mapbox attribution always visible |
+| P-05 | Map | basemap, zones (unexplored/cloudy, explored normal/revealed/unread/blacked out), own position and accuracy ring, flags, lootbox markers, radar overlay, meltdown mode | unexplored zones are cloudy and do not reveal riddles; tapping a zone does nothing in normal mode (the zone picker still selects); close returns; no other team is visible outside an active radar; Mapbox attribution always visible |
 | P-06 | Zone sheet | zone label, riddle rows with state (locked, unlocked, arrived, completed) and gate badge | tap opens P-07; locked row explains why; no coordinates |
 
 **Riddle flow**

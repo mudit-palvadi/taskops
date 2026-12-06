@@ -42,6 +42,7 @@ Map<String, dynamic> snapshotJson() {
         'label': 'A1',
         'state': 'normal',
         'has_unread_riddle': true,
+        'explored': true,
         'geom': <String, dynamic>{},
       },
       {
@@ -51,6 +52,7 @@ Map<String, dynamic> snapshotJson() {
         'label': 'A2',
         'state': 'normal',
         'has_unread_riddle': true,
+        'explored': true,
         'geom': <String, dynamic>{},
       },
     ],

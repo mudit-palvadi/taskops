@@ -24,6 +24,8 @@ const _radarSource = 'to5-radar';
 const _zonesFillLayer = 'to5-zones-fill';
 const _zonesLineLayer = 'to5-zones-line';
 const _zonesSelectedLayer = 'to5-zones-selected-line';
+const _zonesFogLayer = 'to5-zones-fog';
+const _zonesFogLineLayer = 'to5-zones-fog-line';
 const _zonesLabelLayer = 'to5-zones-label';
 const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
@@ -401,6 +403,8 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           ['get', 'visual'],
           'blacked_out',
           '#1F2937',
+          'unexplored',
+          '#1F2937',
           'unread',
           '#F59E0B',
           'revealed',
@@ -416,6 +420,8 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           'match',
           ['get', 'visual'],
           'blacked_out',
+          '#6B7280',
+          'unexplored',
           '#6B7280',
           'unread',
           '#B45309',
@@ -438,7 +444,34 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     );
     await _addLayerIfMissing(
       map,
+      FillLayer(id: _zonesFogLayer, sourceId: _zonesSource)
+        ..filter = const [
+          '==',
+          ['get', 'explored'],
+          false,
+        ]
+        ..fillColor = 0xFF9CA3AF
+        ..fillOpacity = 0.58,
+    );
+    await _addLayerIfMissing(
+      map,
+      LineLayer(id: _zonesFogLineLayer, sourceId: _zonesSource)
+        ..filter = const [
+          '==',
+          ['get', 'explored'],
+          false,
+        ]
+        ..lineColor = 0xFFE5E7EB
+        ..lineWidth = 1.2,
+    );
+    await _addLayerIfMissing(
+      map,
       SymbolLayer(id: _zonesLabelLayer, sourceId: _zonesSource)
+        ..filter = const [
+          '==',
+          ['get', 'explored'],
+          true,
+        ]
         ..textFieldExpression = const ['get', 'label']
         ..textSize = 10
         ..textColor = 0xFFFFFFFF
