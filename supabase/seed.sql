@@ -87,26 +87,29 @@ begin
 
   -- Demo lootboxes: one per hex cell across the campus, with every fifth
   -- zone rare. The 40 m radius and drop weights remain placeholders.
-  update public.game_config g
-  set value = (
-    select jsonb_agg(
-      jsonb_build_object(
-        'lat', c.lat,
-        'lng', c.lng,
-        'tier', case when c.rn % 5 = 0 then 'rare' else 'common' end
+  insert into public.game_config (event_id, key, value)
+  select
+    v_event,
+    'lootbox_spawns',
+    (
+      select jsonb_agg(
+        jsonb_build_object(
+          'lat', c.lat,
+          'lng', c.lng,
+          'tier', case when c.rn % 5 = 0 then 'rare' else 'common' end
+        )
+        order by c.label
       )
-      order by c.label
+      from (
+        select z.label,
+          round(extensions.st_y(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lat,
+          round(extensions.st_x(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lng,
+          row_number() over (order by z.label) as rn
+        from public.zones z
+        where z.event_id = v_event
+      ) c
     )
-    from (
-      select z.label,
-        round(extensions.st_y(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lat,
-        round(extensions.st_x(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lng,
-        row_number() over (order by z.label) as rn
-      from public.zones z
-      where z.event_id = v_event
-    ) c
-  )
-  where g.event_id = v_event and g.key = 'lootbox_spawns';
+  on conflict (event_id, key) do update set value = excluded.value;
 
   -- The function skips an existing lootbox within 1 m, so a repeated seed does
   -- not duplicate or reset a claim.

@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — Fresh-seed fix: `lootbox_spawns` is now inserted with `on conflict` after the hex
+grid is generated. The earlier `update` assumed the row already existed, so `supabase start` failed
+with `lootbox_spawns_not_configured`; the CI DB job caught it. The remote demo was unaffected because
+its row already existed. No app behavior changed.
 **2026-12-06** — Fog now clears while walking instead of after two or three reloads. The location
 tracker flushes a pending batch every **2 seconds** instead of waiting for ten fixes; `rpc_report_positions`
 records every zone crossed in a batch and returns the newly visited `visited_zone_ids`; the home and
