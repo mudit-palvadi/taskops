@@ -30,3 +30,6 @@ Thumbs.db
 # Logs
 *.log
 .slim/deepwork/
+
+# Wrangler local deploy state
+.wrangler/
