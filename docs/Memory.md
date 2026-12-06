@@ -7,6 +7,16 @@
 
 ## Latest change
 
+**2026-12-06** — Team surfaces no longer show zone numbers: the player map label layer is gone, the
+area sheet and riddle header drop the `Z##` title/chip, the blackout card shows a count, and the
+imposter reviews zones by count instead of numbered chips. Zone selection stays map-only; selected
+zones render with an opaque dark-grey fill and a white edge, and the picker bar is a full-width
+count plus two buttons inside `SafeArea` (fixes the narrow-phone vertical text). Reactor meltdowns
+now spare the imposter and any team with an active Sabotage Shield. The shield is spent at start,
+its team sees a shield-used alert instead of the meltdown, and cannot clear sites; the penalty and
+payout pot exclude spared teams. Migration `20261206173000_a_reactor_shield_scope.sql` adds
+`meltdowns.spared_team_ids`, the shield-used team fields, the consume/guard triggers, and the scoped
+snapshot. DB: **503** assertions; player: **231** tests.
 **2026-12-06** — Staff web is live on Cloudflare Pages at **https://taskops-staff.pages.dev**
 (project `taskops-staff`, direct upload, production branch `main`, deployment `9d3defa5`). One build
 serves both roles. Verified from a clean session over HTTPS: admin sign-in and console, volunteer

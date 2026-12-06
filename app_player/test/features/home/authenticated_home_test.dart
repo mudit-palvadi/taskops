@@ -420,6 +420,43 @@ void main() {
     await events.controller.close();
   });
 
+  testWidgets('a consumed shield alerts without a meltdown', (tester) async {
+    final json = snapshotJson();
+    json['team']['shield_used'] = {
+      'sabotage_id': 's-shield',
+      'used_at': '2026-12-02T09:00:00Z',
+    };
+    final snapshots = _FakeSnapshotRepository(
+      () => GameSnapshot.fromJson(json),
+    );
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: snapshots,
+        source: source,
+        positions: _FakePositionRepository(),
+        events: events,
+        arrivals: ArrivalEvents(),
+        permissions: _FakePermissions(),
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 9)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('shield-used-alert')), findsOneWidget);
+    expect(find.text('Shield used'), findsOneWidget);
+    expect(find.textContaining('absorbed'), findsOneWidget);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('shield-used-alert')), findsNothing);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
   testWidgets('a meltdown alerts over a riddle and opens the map', (
     tester,
   ) async {

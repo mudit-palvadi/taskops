@@ -177,3 +177,22 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 - **Admin live map:** added `mapbox_maps_flutter` 3.36.1 and `web` to `app_staff`, with `AdminMapboxSurface` (source/layers created after style load, campus camera lock, imposter halo, name + last-seen labels). `AdminMapScreen.surfaceBuilder` is the test seam. Verified rendering in headless Chromium against the campus basemap.
 - **Fixes:** station creation now defaults to the campus center instead of the old Bangalore placeholder; an admin can still overwrite both coordinates.
 - **Verification:** web build with `--dart-define-from-file=../dart_defines.json` succeeds; `flutter test` 95; the DB files above pass locally. The remaining external steps are applying the new migration to the remote and the Cloudflare Pages deploy.
+
+## Player map, imposter picker, and shield scope (2026-12-06)
+
+- **No zone numbers for teams:** the Mapbox zone symbol layer is removed, the home section is
+  "Riddles here", the zone sheet is "This area", the riddle header drops its `Zone Z##` chip, and
+  the blackout card shows a zone count. The imposter reviews a count ("2 zones selected") instead of
+  numbered chips; selection is still map-only, with a Clear action and a "Change zones on map"
+  button.
+- **Picker layout:** the bottom bar is now a full-width count above two buttons inside `SafeArea`,
+  so narrow phones no longer wrap the count one character per line or clip Confirm.
+- **Selected zones:** an opaque dark-grey fill (`#374151`) under the existing white selection edge.
+- **Shielded meltdowns:** `20261206173000_a_reactor_shield_scope.sql` adds `meltdowns.spared_team_ids`
+  and `teams.shield_used_at`/`shield_used_sabotage_id`. A trigger spends active shields at reactor
+  start, records the spared teams, and a fix guard refuses `meltdown_shielded`. The failure penalty
+  and payout pot skip spared teams; the imposter is hidden from the meltdown snapshot too. The
+  snapshot wrapper attaches `team.shield_used` for the active sabotage, and the home shows a
+  shield-used alert.
+- **Verification:** player **231** tests, analyze/format clean; DB suite **503** assertions with
+  `015_meltdown` at **54**. Remote migration application is the remaining step.

@@ -26,11 +26,11 @@ const _meltdownSource = 'to5-meltdown';
 const _zonesFillLayer = 'to5-zones-fill';
 const _zonesLineLayer = 'to5-zones-line';
 const _zonesSelectedLayer = 'to5-zones-selected-line';
+const _zonesSelectedFillLayer = 'to5-zones-selected-fill';
 const _zonesFogLayer = 'to5-zones-fog';
 const _zonesFogLineLayer = 'to5-zones-fog-line';
 const _zonesBlackoutFillLayer = 'to5-zones-blackout-stripes';
 const _zonesBlackoutEdgeLayer = 'to5-zones-blackout-edge';
-const _zonesLabelLayer = 'to5-zones-label';
 const _blackoutStripesImage = 'to5-blackout-stripes';
 const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
@@ -524,17 +524,6 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     );
     await _addLayerIfMissing(
       map,
-      LineLayer(id: _zonesSelectedLayer, sourceId: _zonesSource)
-        ..filter = const [
-          '==',
-          ['get', 'selected'],
-          true,
-        ]
-        ..lineColor = 0xFFFFFFFF
-        ..lineWidth = 4,
-    );
-    await _addLayerIfMissing(
-      map,
       FillLayer(id: _zonesFogLayer, sourceId: _zonesSource)
         ..filter = const [
           '==',
@@ -580,19 +569,25 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     );
     await _addLayerIfMissing(
       map,
-      SymbolLayer(id: _zonesLabelLayer, sourceId: _zonesSource)
+      FillLayer(id: _zonesSelectedFillLayer, sourceId: _zonesSource)
         ..filter = const [
           '==',
-          ['get', 'explored'],
+          ['get', 'selected'],
           true,
         ]
-        ..textFieldExpression = const ['get', 'label']
-        ..textSize = 10
-        ..textColor = 0xFFFFFFFF
-        ..textHaloColor = 0xFF111827
-        ..textHaloWidth = 1.2
-        ..textAllowOverlap = true
-        ..textIgnorePlacement = true,
+        ..fillColor = 0xFF374151
+        ..fillOpacity = 1,
+    );
+    await _addLayerIfMissing(
+      map,
+      LineLayer(id: _zonesSelectedLayer, sourceId: _zonesSource)
+        ..filter = const [
+          '==',
+          ['get', 'selected'],
+          true,
+        ]
+        ..lineColor = 0xFFFFFFFF
+        ..lineWidth = 4,
     );
     await _addLayerIfMissing(
       map,

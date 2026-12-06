@@ -129,8 +129,10 @@ may still score in those zones. Enforcement lives in the award RPC, not the UI.
 
 ### 2.3 Reactor meltdown
 
-1. The imposter triggers it. Every team is pushed a notification and the app enters the `meltdown`
-   map state: normal layers are detached and exactly two red sites are shown.
+1. The imposter triggers it. Every team except the imposter and a shielded team gets a notification
+   and the app enters the `meltdown` map state: normal layers are detached and exactly two red sites
+   are shown. An active Sabotage Shield absorbs the meltdown and is spent; its team stays on the
+   normal map and gets a shield-used alert.
 2. Each site carries a printed static QR. Scanning it on site opens a mini-game.
 3. Completing the mini-game marks that site green. Completion requires a fresh position fix within
    the site proximity radius (value to be confirmed) and is recorded per team and per site.
@@ -138,8 +140,9 @@ may still score in those zones. Enforcement lives in the award RPC, not the UI.
    clearing teams are credited.
 5. If the **8-minute** clock expires first, the meltdown fails and the penalty applies.
 
-Two distinct teams and two distinct sites are enforced by unique constraints. A shield does not
-help: a global crisis is not cancellable by a purchase.
+Two distinct teams and two distinct sites are enforced by unique constraints. A team whose shield
+absorbs the meltdown is excluded from the penalty, the payout pot, and site clearing; its shield is
+spent at start.
 
 ---
 
@@ -381,7 +384,7 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `teams` | `id, event_id, name, auth_uid, login_name, login_email, color, points_cached, energy_cached, is_imposter, shield_until, created_at` | credentials are admin-created; `login_email` is synthetic |
+| `teams` | `id, event_id, name, auth_uid, login_name, login_email, color, points_cached, energy_cached, is_imposter, shield_until, shield_used_at, shield_used_sabotage_id, created_at` | credentials are admin-created; `login_email` is synthetic; the used shield is recorded against the sabotage that consumed it |
 | `staff` | `id, auth_uid, role, station_id, display_name, active` | `role ∈ admin, volunteer` |
 
 **Riddle sessions and scoring**
@@ -403,7 +406,7 @@ erDiagram
 | `lootboxes` | `id, event_id, zone_id, lat, lng, tier, status, drop_table jsonb, gate_id` | `status ∈ dormant, available, looted` |
 | `lootbox_claims` | `lootbox_id PK, team_id, claimed_at, reward_kind, reward_amount, idempotency_key` | PK enforces first-claim-wins; unique `(team_id, idempotency_key)` makes retries identical |
 | `sabotages` | `id, event_id, kind, imposter_team_id, target_zone_ids, state, started_at, ends_at, resolved_at, meta` | `kind ∈ zone_lockout, reactor` |
-| `meltdowns` | `id, sabotage_id, started_at, expires_at, state, penalty_pct` | `state ∈ active, resolved, failed` |
+| `meltdowns` | `id, sabotage_id, started_at, expires_at, state, penalty_pct, spared_team_ids` | `state ∈ active, resolved, failed`; spared teams are the shields consumed at start |
 | `meltdown_sites` | `id, meltdown_id, label, lat, lng, qr_code unique, state, cleared_by_team_id, cleared_at` | two rows per meltdown |
 | `meltdown_fixes` | `meltdown_id, team_id, site_id, confirmed_at` | `unique(meltdown_id, team_id)` and `unique(meltdown_id, site_id)` |
 | `items` | `code, name, cost, purchase_limit, config jsonb` | catalog |
@@ -432,7 +435,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_server_time()` | any | authoritative `now()` for clock offset |
 | `rpc_team_login_name(team_name)` | any | resolves a team handle to its synthetic login email; no password check |
 | `rpc_team_me()` | team | returns the authenticated team's header, including its latest non-cancelled `sabotage`; `team_not_found` otherwise |
-| `rpc_event_snapshot(seq)` | any | full/delta resync after reconnect; the team header includes its latest non-cancelled `sabotage`. `seq` is `broadcast_outbox.id`; position rows always resync in full |
+| `rpc_event_snapshot(seq)` | any | full/delta resync after reconnect; the team header includes its latest non-cancelled `sabotage` and the active `shield_used` marker. The meltdown is hidden for the imposter and spared teams. `seq` is `broadcast_outbox.id`; position rows always resync in full |
 | `rpc_report_positions(jsonb[])` | team | batched, throttled, server zone resolve, arrival reveal |
 | `rpc_zone_riddles(zone_id)` | team | riddle text only, no coordinates |
 | `rpc_gate_passed(task_id, elapsed_s)` | team | records a cleared gate; required before opening a gated riddle |
@@ -449,7 +452,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_admin_void_award(checkin_id, reason)` | admin | reverses the score and energy ledger entries, audited |
 | `rpc_open_lootbox(lootbox_id, idempotency_key)` | team | proximity, atomic claim, weighted roll |
 | `rpc_use_imposter(kind, target_zone_ids)` | imposter team | time gate, single use; 1–3 zones or the reactor meltdown; broadcasts |
-| `rpc_confirm_meltdown_fix(site_qr)` | team | fresh position, proximity, distinct non-imposter team and site |
+| `rpc_confirm_meltdown_fix(site_qr)` | team | fresh position, proximity, distinct non-imposter team and site; a spared team gets `meltdown_shielded` |
 | `rpc_resolve_meltdown(meltdown_id, outcome)` | admin / cron | penalty/bounty or payout, audited |
 | `tick_meltdowns()` | cron | advances 10/15/20/25 and fails at expiry |
 | `rpc_radar_scan()` | team | energy debit, frozen snapshot |
@@ -522,9 +525,9 @@ penalty_steps = [10, 15, 20, 25]
 ```
 
 - Clients derive the live countdown from `started_at` and `expires_at`; only transitions broadcast.
-- **Failure:** every team except the causing sabotage team loses
-  `round(points_at_failure × pct)`; the actual sum is credited to the causing team. The
-  `points_energy` scope also applies the energy share; shields never apply.
+- **Failure:** every affected team loses `round(points_at_failure × pct)`; the actual sum is
+  credited to the causing team. The `points_energy` scope also applies the energy share. The
+  imposter and any team spared by a shield are outside both the penalty loop and the payout pot.
 - **Success:** the projected payout is computed at the resolution instant, minted, and split
   between the clearing teams per the open split rule. A force-resolved meltdown pays the fixers
   that are present.
@@ -687,7 +690,7 @@ GeoJSON sources and layers on top of the basemap.
 | Layer | Type | Notes |
 | --- | --- | --- |
 | Basemap | Mapbox vector tiles | roads, buildings, green space |
-| Zones | GeoJSON fill + line + symbol + stripe pattern | explored normal/revealed/unread/blacked out; unexplored cloudy overlay with no label; blacked-out zones get red diagonal stripes and a red edge even through fog; hex `Z…` labels |
+| Zones | GeoJSON fill + line + stripe pattern | explored normal/revealed/unread/blacked out; unexplored cloudy overlay; blacked-out zones get red diagonal stripes and a red edge even through fog; selected zones get an opaque dark-grey fill and a white edge; no zone numbers or labels |
 | Arrived tasks | symbol | exact pin only after server-confirmed arrival |
 | Flags | symbol + circle | flag at the exact completed-task point; the zone stays normal |
 | Radar | symbol + circle | source stays mounted; data is empty outside the 30 s scan |

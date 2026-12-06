@@ -35,7 +35,7 @@ class ZoneSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text('Zone ${zone.label}', style: theme.textTheme.titleLarge),
+                Text('This area', style: theme.textTheme.titleLarge),
                 const SizedBox(width: 8),
                 if (zone.blackedOut)
                   Chip(
@@ -45,7 +45,7 @@ class ZoneSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text('Riddles in this zone', style: theme.textTheme.labelLarge),
+            Text('Riddles in this area', style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
             for (final task in tasks)
               _ZoneTaskTile(

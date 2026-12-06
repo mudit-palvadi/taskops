@@ -123,11 +123,6 @@ class _SabotageScreenState extends State<SabotageScreen> {
     });
   }
 
-  void _removeZone(String zoneId) {
-    if (!_selectedZoneIds.contains(zoneId)) return;
-    setState(() => _selectedZoneIds.remove(zoneId));
-  }
-
   Future<void> _confirm() async {
     final snapshot = _snapshot;
     if (snapshot == null) return;
@@ -211,7 +206,7 @@ class _SabotageScreenState extends State<SabotageScreen> {
       selectedZones: _selectedZones(snapshot),
       zonePickError: _zonePickError,
       onPickMap: _pickZonesOnMap,
-      onRemoveZone: _removeZone,
+      onClearZones: () => setState(_selectedZoneIds.clear),
       onConfirm: _confirm,
     );
   }
@@ -224,7 +219,7 @@ class _AvailableBody extends StatelessWidget {
     required this.selectedZones,
     required this.zonePickError,
     required this.onPickMap,
-    required this.onRemoveZone,
+    required this.onClearZones,
     required this.onConfirm,
   });
 
@@ -233,7 +228,7 @@ class _AvailableBody extends StatelessWidget {
   final List<ZoneView> selectedZones;
   final String? zonePickError;
   final VoidCallback onPickMap;
-  final ValueChanged<String> onRemoveZone;
+  final VoidCallback onClearZones;
   final VoidCallback onConfirm;
 
   @override
@@ -291,7 +286,7 @@ class _AvailableBody extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Every team is affected',
+                          'Every other team is affected',
                           style: theme.textTheme.titleMedium?.copyWith(
                             color: scheme.onErrorContainer,
                           ),
@@ -302,8 +297,9 @@ class _AvailableBody extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'The map switches to meltdown mode and two red sites '
-                    'appear. Teams must clear both sites before the timer '
-                    'ends. Shields do not protect against a meltdown.',
+                    'appear for every other team. A team with an active '
+                    'Sabotage Shield is spared, but its shield is spent. '
+                    'Teams must clear both sites before the timer ends.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onErrorContainer,
                     ),
@@ -337,20 +333,21 @@ class _AvailableBody extends StatelessWidget {
               ),
             )
           else
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
+            Row(
               children: [
-                for (final zone in selectedZones)
-                  InputChip(
-                    key: ValueKey('sabotage-selected-${zone.id}'),
-                    label: Text('Zone ${zone.label}'),
-                    deleteIcon: Icon(
-                      Icons.close,
-                      key: ValueKey('sabotage-remove-${zone.id}'),
-                    ),
-                    onDeleted: () => onRemoveZone(zone.id),
+                Expanded(
+                  child: Text(
+                    '${selectedZones.length} '
+                    '${selectedZones.length == 1 ? 'zone' : 'zones'} selected.',
+                    key: const ValueKey('sabotage-zone-count'),
+                    style: theme.textTheme.bodyMedium,
                   ),
+                ),
+                TextButton(
+                  key: const ValueKey('sabotage-clear-zones'),
+                  onPressed: onClearZones,
+                  child: const Text('Clear'),
+                ),
               ],
             ),
           const SizedBox(height: 12),
@@ -358,7 +355,11 @@ class _AvailableBody extends StatelessWidget {
             key: const ValueKey('sabotage-pick-map'),
             onPressed: onPickMap,
             icon: const Icon(Icons.map_outlined),
-            label: const Text('Select zones on map'),
+            label: Text(
+              selectedZones.isEmpty
+                  ? 'Select zones on map'
+                  : 'Change zones on map',
+            ),
           ),
           if (zonePickError != null) ...[
             const SizedBox(height: 8),
@@ -653,20 +654,10 @@ class _ResultBody extends StatelessWidget {
             color: scheme.tertiaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Blocked zones', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final zone in zones)
-                        Chip(label: Text('Zone ${zone.label}')),
-                    ],
-                  ),
-                ],
+              child: Text(
+                '${zones.length} '
+                '${zones.length == 1 ? 'zone' : 'zones'} blocked.',
+                style: theme.textTheme.titleMedium,
               ),
             ),
           ),
@@ -828,13 +819,11 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
             ),
             if (!isReactor) ...[
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final zone in widget.zones)
-                    Chip(label: Text('Zone ${zone.label}')),
-                ],
+              Text(
+                '${widget.zones.length} '
+                '${widget.zones.length == 1 ? 'zone' : 'zones'} will be '
+                'blocked.',
+                style: theme.textTheme.bodyMedium,
               ),
             ],
             const SizedBox(height: 16),
@@ -847,10 +836,11 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                 padding: const EdgeInsets.all(14),
                 child: Text(
                   isReactor
-                      ? 'Every team is notified. The map switches to meltdown '
-                            'mode and two red sites appear. Teams must clear '
-                            'both sites before the timer ends. Shields do not '
-                            'protect against a meltdown.'
+                      ? 'Every other team is notified. The map switches to '
+                            'meltdown mode and two red sites appear. A team '
+                            'with an active Sabotage Shield is spared and its '
+                            'shield is spent; shielded teams cannot clear the '
+                            'sites.'
                       : 'Teams inside these zones cannot score tasks while the '
                             'block is active. Your team and shielded teams can '
                             'still score.',
@@ -934,12 +924,12 @@ String _kindLabel(String kind) {
 String _effectDescription(String kind) {
   return switch (kind) {
     'reactor' =>
-      'Every team is notified and must clear both meltdown sites. A shield '
-          'does not protect against a meltdown.',
+      'Every other team is notified and must clear both meltdown sites. A '
+          'shielded team is spared and its shield is spent.',
     'zone_lockout' =>
       'Teams inside a blocked zone cannot score tasks there. Your team and '
           'shielded teams can still score.',
-    _ => 'Every team is notified of the sabotage.',
+    _ => 'Every other team is notified of the sabotage.',
   };
 }
 

@@ -96,7 +96,6 @@ class MapRenderModel {
       zoneFeatures.add(
         _feature(geometry, {
           'zone_id': zone.id,
-          'label': zone.label,
           'visual': visual.wire,
           'explored': explored,
           'blacked_out': zone.blackedOut,

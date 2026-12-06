@@ -395,6 +395,11 @@ void main() {
   testWidgets('zone picker enforces the maximum and returns sorted ids', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final snapshots = _Snapshots((_) async => _mapSnapshot());
     List<String>? result;
     final router = GoRouter(

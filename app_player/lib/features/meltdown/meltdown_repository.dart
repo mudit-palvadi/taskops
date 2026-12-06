@@ -72,6 +72,8 @@ String meltdownFailureMessage(String code) {
     'team_already_fixed' => 'Your team already fixed a reactor site.',
     'site_too_far' => 'Move closer to the site and try again.',
     'imposter_cannot_fix' => 'The imposter team cannot fix reactor sites.',
+    'meltdown_shielded' =>
+      'Your shield absorbed this meltdown; you cannot clear its sites.',
     'meltdown_config' => 'The reactor sites are not configured for this event.',
     'not_authenticated' => 'Your session expired. Sign in again.',
     'team_not_found' => 'This account is not linked to a team.',

@@ -21,6 +21,20 @@ class SabotageView {
   }
 }
 
+class ShieldUsedView {
+  const ShieldUsedView({required this.sabotageId, this.usedAt});
+
+  final String sabotageId;
+  final DateTime? usedAt;
+
+  factory ShieldUsedView.fromJson(Map<String, dynamic> json) {
+    return ShieldUsedView(
+      sabotageId: json['sabotage_id'] as String,
+      usedAt: _date(json['used_at']),
+    );
+  }
+}
+
 class TeamHeader {
   const TeamHeader({
     required this.id,
@@ -30,6 +44,7 @@ class TeamHeader {
     required this.energy,
     required this.isImposter,
     this.shieldUntil,
+    this.shieldUsed,
     this.sabotage,
   });
 
@@ -41,11 +56,15 @@ class TeamHeader {
   final bool isImposter;
   final DateTime? shieldUntil;
 
+  /// Set while a meltdown is active that a Sabotage Shield absorbed.
+  final ShieldUsedView? shieldUsed;
+
   /// The team's current or last sabotage; `null` means the power is unused.
   final SabotageView? sabotage;
 
   factory TeamHeader.fromJson(Map<String, dynamic> json) {
     final sabotage = json['sabotage'];
+    final shieldUsed = json['shield_used'];
     return TeamHeader(
       id: json['team_id'] as String,
       name: json['name'] as String,
@@ -54,6 +73,9 @@ class TeamHeader {
       energy: (json['energy'] as num).toInt(),
       isImposter: json['is_imposter'] as bool? ?? false,
       shieldUntil: _date(json['shield_until']),
+      shieldUsed: shieldUsed is Map
+          ? ShieldUsedView.fromJson(shieldUsed.cast<String, dynamic>())
+          : null,
       sabotage: sabotage is Map
           ? SabotageView.fromJson(sabotage.cast<String, dynamic>())
           : null,

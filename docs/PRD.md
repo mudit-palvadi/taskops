@@ -128,7 +128,7 @@ Total task score = (base points × time multiplier) + volunteer points
 
 | Item | Purchase limit | Effect |
 | --- | --- | --- |
-| Sabotage Shield | 1 per team | immunity to imposter zone blocks |
+| Sabotage Shield | 1 per team | absorbs one imposter sabotage: zone blocks do not apply, and a reactor meltdown is absorbed but the shield is spent |
 | Radar | 1 per team | reveals every team's position for 30 seconds |
 | Riddle Hint | multiple | reveals an extra clue |
 
@@ -149,16 +149,17 @@ the meltdown resolves or fails, or an admin cancels/force-resolves the sabotage.
 
 **Reactor meltdown**
 
-- Notifies every team. The map switches to a meltdown state: normal layers are hidden and two red
-  sites are shown.
+- Notifies every team except the imposter team and any team whose Sabotage Shield absorbs it. The map
+  switches to a meltdown state: normal layers are hidden and two red sites are shown.
 - Each site has a printed QR. Scanning it on site opens a mini-game; completing it turns the site
   green.
 - The meltdown ends when both sites are green.
 - Two distinct teams and two distinct sites are required.
 - The countdown is 8 minutes. The penalty escalates 10%, 15%, 20%, 25% every 2 minutes.
-- On failure, every non-imposter team loses the penalty percentage and the total is awarded to the
+- On failure, every affected team loses the penalty percentage and the total is awarded to the
   imposter. On success, the clearing teams receive the projected payout per the split rule.
-- A shield does not protect against a meltdown.
+- A team with an active Sabotage Shield is spared: its shield is spent when the meltdown starts, it
+  does not see the meltdown state, it cannot clear the sites, and it gets a shield-used alert.
 
 ### 3.9 Rush Fever
 
@@ -183,8 +184,8 @@ shown to the player are the configured values, never hardcoded.
 | ID | Screen | Must contain | States and actions |
 | --- | --- | --- | --- |
 | P-04 | Home / riddle list | team header (name, colour, points, energy, imposter and shield badges), active riddle, paused riddles, zones with unlocked riddles, map FAB, shop / leaderboard / settings entries | empty, offline, pending award |
-| P-05 | Map | basemap, zones (unexplored/cloudy, explored normal/revealed/unread/blacked out), own position and accuracy ring, flags, lootbox markers, radar overlay, meltdown mode | unexplored zones are cloudy and do not reveal riddles; tapping a zone does nothing in normal mode (the zone picker still selects); close returns; no other team is visible outside an active radar; Mapbox attribution always visible |
-| P-06 | Zone sheet | zone label, riddle rows with state (locked, unlocked, arrived, completed) and gate badge | tap opens P-07; locked row explains why; no coordinates |
+| P-05 | Map | basemap, zones (unexplored/cloudy, explored normal/revealed/unread/blacked out), own position and accuracy ring, flags, lootbox markers, radar overlay, meltdown mode | unexplored zones are cloudy and do not reveal riddles; no zone numbers or labels are shown; tapping a zone does nothing in normal mode (the zone picker still selects); close returns; no other team is visible outside an active radar; Mapbox attribution always visible |
+| P-06 | Zone sheet | area title with no zone number, riddle rows with state (locked, unlocked, arrived, completed) and gate badge | tap opens P-07; locked row explains why; no coordinates |
 
 **Riddle flow**
 
@@ -209,8 +210,8 @@ shown to the player are the configured values, never hardcoded.
 
 | ID | Screen | Must contain | States and actions |
 | --- | --- | --- | --- |
-| P-16 | Imposter / sabotage | power status (available, used), zone block and reactor options with consequences, confirm | cannot trigger before the unlock time; single use; cancel |
-| P-17 | Zone picker | map in selection mode, selected count, confirm and cancel | maximum selectable zones enforced; unavailable zones disabled |
+| P-16 | Imposter / sabotage | power status (available, used), zone block and reactor options with consequences, confirm | cannot trigger before the unlock time; single use; cancel; zone blocks are chosen on the map, never from a numbered list |
+| P-17 | Zone picker | map in selection mode, selected count, confirm and cancel | maximum selectable zones enforced; selected zones get an opaque dark-grey fill; unavailable zones disabled |
 | P-18 | Meltdown | full-screen red state, countdown, two sites with red/green state, scan action | normal map layers hidden; restores on resolution or failure |
 | P-19 | Site QR scan | camera preview, reticle, permission state | invalid QR, not close enough, success opens P-12, close |
 
@@ -322,7 +323,8 @@ Test/demo data is clearly labelled and does not decide these values.
 7. **Meltdown payout split** — 50% to each resolver, or 50% split between them. *The demo uses
    `each` as a placeholder.*
 8. **Meltdown penalty scope** — points only, or energy as well. *The demo uses points only.*
-9. **Shield vs meltdown** — currently designed as no protection.
+9. **Shield vs meltdown** — decided 2026-12-06: an active shield absorbs a reactor meltdown and is
+   spent; the team is spared and alerted.
 10. **Lootbox reward weights** and claim radius.
 11. **Item energy costs** — shield, radar, hint.
 12. **Position sampling interval**, accuracy threshold, and arrival radius.

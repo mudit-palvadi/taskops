@@ -13,6 +13,7 @@ import '../../core/position/location_tracker.dart';
 import '../../core/position/position_repository.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
+import '../../domain/team_header.dart';
 import '../permissions/location_permission_screen.dart';
 import 'home_cubit.dart';
 import 'home_screen.dart';
@@ -51,6 +52,8 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   String? _teamId;
   String? _alertedMeltdownId;
   bool _alertOpen = false;
+  String? _alertedShieldSabotageId;
+  bool _shieldAlertOpen = false;
   bool _refreshing = false;
   bool _refreshQueued = false;
   bool _tracking = false;
@@ -149,6 +152,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     if (state is! HomeReady) return;
 
     _maybeAlertMeltdown(state.snapshot);
+    _maybeAlertShieldUsed(state.snapshot);
 
     final eventId = state.snapshot.event.id;
     final teamId = state.snapshot.team.id;
@@ -191,6 +195,44 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     if (router == null) return;
     if (router.routerDelegate.currentConfiguration.uri.path == '/map') return;
     router.push('/map?mode=meltdown');
+  }
+
+  void _maybeAlertShieldUsed(GameSnapshot snapshot) {
+    final shield = snapshot.team.shieldUsed;
+    if (shield == null) {
+      _alertedShieldSabotageId = null;
+      return;
+    }
+    if (_alertedShieldSabotageId == shield.sabotageId || _shieldAlertOpen) {
+      return;
+    }
+    _alertedShieldSabotageId = shield.sabotageId;
+    unawaited(_showShieldAlert(shield));
+  }
+
+  Future<void> _showShieldAlert(ShieldUsedView shield) async {
+    _shieldAlertOpen = true;
+    await showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('shield-used-alert'),
+        icon: const Icon(Icons.shield_outlined),
+        title: const Text('Shield used'),
+        content: const Text(
+          'A reactor meltdown was triggered. Your Sabotage Shield absorbed '
+          'it and is now spent — you are not affected by this meltdown.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+    _shieldAlertOpen = false;
   }
 
   Future<void> _refresh() async {

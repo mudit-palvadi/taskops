@@ -27,8 +27,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Zone A1'), findsOneWidget);
-    expect(find.text('Riddles in this zone'), findsOneWidget);
+    expect(find.text('This area'), findsOneWidget);
+    expect(find.text('Riddles in this area'), findsOneWidget);
     expect(find.text('Find the red door.'), findsOneWidget);
     expect(find.text('Arrived'), findsOneWidget);
     expect(find.textContaining('12.9716'), findsNothing);

@@ -154,7 +154,6 @@ Future<void> _open(
   WidgetTester tester, {
   required _FakeShop shop,
   required _FakeSnapshots snapshots,
-  String? zoneLabel,
 }) async {
   await tester.pumpWidget(
     MultiRepositoryProvider(
@@ -179,7 +178,6 @@ Future<void> _open(
                     builder: (context) => RiddleScreen(
                       taskId: 't1',
                       riddleMd: 'Find the red door.',
-                      zoneLabel: zoneLabel,
                       tickInterval: null,
                     ),
                   ),
@@ -363,7 +361,7 @@ void main() {
 
     final shop = _FakeShop();
     final snapshots = _FakeSnapshots(_hintJson());
-    await _open(tester, shop: shop, snapshots: snapshots, zoneLabel: 'A1');
+    await _open(tester, shop: shop, snapshots: snapshots);
     await _openHintSheet(tester);
 
     expect(find.text('Use a hint?'), findsOneWidget);

@@ -134,7 +134,6 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
           return RiddleScreen(
             taskId: state.pathParameters['taskId']!,
             riddleMd: args?.riddleMd ?? 'Riddle',
-            zoneLabel: args?.zoneLabel,
             arrived: args?.arrived ?? false,
             lat: args?.lat,
             lng: args?.lng,

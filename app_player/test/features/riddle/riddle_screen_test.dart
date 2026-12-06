@@ -125,7 +125,6 @@ class _FakeShopRepository implements ShopRepository {
 
 Widget _app(
   _FakeRepository repository, {
-  String? zoneLabel,
   bool arrived = false,
   double? lat,
   double? lng,
@@ -161,7 +160,6 @@ Widget _app(
                   builder: (context) => RiddleScreen(
                     taskId: 't1',
                     riddleMd: 'Find the red door.',
-                    zoneLabel: zoneLabel,
                     arrived: arrived,
                     lat: lat,
                     lng: lng,
@@ -184,7 +182,6 @@ Widget _app(
 Future<void> _open(
   WidgetTester tester,
   _FakeRepository repository, {
-  String? zoneLabel,
   bool arrived = false,
   double? lat,
   double? lng,
@@ -196,7 +193,6 @@ Future<void> _open(
   await tester.pumpWidget(
     _app(
       repository,
-      zoneLabel: zoneLabel,
       arrived: arrived,
       lat: lat,
       lng: lng,
@@ -221,12 +217,12 @@ void main() {
     expect(find.text('Complete task'), findsOneWidget);
   });
 
-  testWidgets('names the zone but hides arrival before it is confirmed', (
+  testWidgets('hides zone numbers but shows arrival when confirmed', (
     tester,
   ) async {
-    await _open(tester, _FakeRepository(), zoneLabel: 'A1');
+    await _open(tester, _FakeRepository());
 
-    expect(find.text('Zone A1'), findsOneWidget);
+    expect(find.textContaining('Zone '), findsNothing);
     expect(find.text("You're here"), findsNothing);
     expect(find.textContaining('12.97160'), findsNothing);
   });
@@ -237,7 +233,6 @@ void main() {
     await _open(
       tester,
       _FakeRepository(),
-      zoneLabel: 'A1',
       arrived: true,
       lat: 12.9716,
       lng: 77.5946,

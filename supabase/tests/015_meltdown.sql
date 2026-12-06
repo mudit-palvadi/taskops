@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(46);
+select plan(54);
 
 create temp table mt_ids (
   imposter_uid uuid,
@@ -11,11 +11,13 @@ create temp table mt_ids (
   normal_uid uuid,
   admin_uid uuid,
   second_uid uuid,
+  third_uid uuid,
   event_id uuid,
   imposter_team uuid,
   shield_team uuid,
   normal_team uuid,
   second_team uuid,
+  third_team uuid,
   sabotage_id uuid,
   meltdown_id uuid,
   site1 uuid,
@@ -74,6 +76,13 @@ insert into auth.users (
 (
   '00000000-0000-0000-0000-000000000000',
   gen_random_uuid(), 'authenticated', 'authenticated',
+  'mt-third@taskops.test',
+  extensions.crypt('Third-2026', extensions.gen_salt('bf')),
+  now(), '{"role":"team"}'::jsonb, '{}'::jsonb, now(), now()
+),
+(
+  '00000000-0000-0000-0000-000000000000',
+  gen_random_uuid(), 'authenticated', 'authenticated',
   'mt-other@taskops.test',
   extensions.crypt('Other-2026', extensions.gen_salt('bf')),
   now(), '{"role":"team"}'::jsonb, '{}'::jsonb, now(), now()
@@ -85,6 +94,7 @@ set imposter_uid = (select id from auth.users where email = 'mt-imposter@taskops
     normal_uid = (select id from auth.users where email = 'mt-normal@taskops.test'),
     admin_uid = (select id from auth.users where email = 'mt-admin@taskops.test'),
     second_uid = (select id from auth.users where email = 'mt-second@taskops.test'),
+    third_uid = (select id from auth.users where email = 'mt-third@taskops.test'),
     other_uid = (select id from auth.users where email = 'mt-other@taskops.test');
 
 insert into public.events (name, phase, starts_at, timezone)
@@ -113,13 +123,16 @@ select event_id, 'Shield', 'shield', 'mt-shield@teams.taskops.example', shield_u
 union all
 select event_id, 'Normal', 'normal', 'mt-normal@teams.taskops.example', normal_uid, '#50E3C2' from mt_ids
 union all
-select event_id, 'Second', 'second', 'mt-second@teams.taskops.example', second_uid, '#E64A19' from mt_ids;
+select event_id, 'Second', 'second', 'mt-second@teams.taskops.example', second_uid, '#E64A19' from mt_ids
+union all
+select event_id, 'Third', 'third', 'mt-third@teams.taskops.example', third_uid, '#8E44AD' from mt_ids;
 
 update mt_ids
 set imposter_team = (select id from public.teams where name = 'Imposter'),
     shield_team = (select id from public.teams where name = 'Shield'),
     normal_team = (select id from public.teams where name = 'Normal'),
-    second_team = (select id from public.teams where name = 'Second');
+    second_team = (select id from public.teams where name = 'Second'),
+    third_team = (select id from public.teams where name = 'Third');
 
 insert into public.events (name, phase, starts_at, timezone)
 values ('Other Meltdown Test', 'live', now() - interval '21 minutes', 'UTC');
@@ -140,6 +153,7 @@ update public.teams set shield_until = now() + interval '10 minutes' where id = 
 update public.teams set points_cached = 100 where id = (select normal_team from mt_ids);
 update public.teams set points_cached = 200 where id = (select shield_team from mt_ids);
 update public.teams set points_cached = 300 where id = (select imposter_team from mt_ids);
+update public.teams set points_cached = 100 where id = (select third_team from mt_ids);
 
 insert into public.staff (auth_uid, role, station_id, display_name)
 select admin_uid, 'admin'::public.staff_role, null, 'Meltdown Admin' from mt_ids;
@@ -147,7 +161,9 @@ select admin_uid, 'admin'::public.staff_role, null, 'Meltdown Admin' from mt_ids
 insert into public.positions (team_id, geom, accuracy_m, source, updated_at)
 select normal_team, extensions.st_point(77.5946, 12.9716)::extensions.geography, 5, 'test', now() from mt_ids
 union all
-select shield_team, extensions.st_point(77.5956, 12.9726)::extensions.geography, 5, 'test', now() from mt_ids;
+select shield_team, extensions.st_point(77.5956, 12.9726)::extensions.geography, 5, 'test', now() from mt_ids
+union all
+select third_team, extensions.st_point(77.5956, 12.9726)::extensions.geography, 5, 'test', now() from mt_ids;
 
 -- start gates -----------------------------------------------------------
 select set_config(
@@ -216,6 +232,17 @@ select is((
   where sabotage_id = (select sabotage_id from mt_ids)
 ), 10, 'the meltdown starts at the 10% step');
 
+select is((select shield_until from public.teams where id = (select shield_team from mt_ids)), null,
+  'the reactor spends an active shield');
+select ok((
+  select shield_used_sabotage_id = (select sabotage_id from mt_ids)
+  from public.teams where id = (select shield_team from mt_ids)
+), 'the spent shield is recorded against the sabotage');
+select ok((
+  select spared_team_ids @> array[(select shield_team from mt_ids)]
+  from public.meltdowns where sabotage_id = (select sabotage_id from mt_ids)
+), 'the shielded team is spared on the meltdown');
+
 select is((select is_imposter from public.teams where id = (select imposter_team from mt_ids)), true,
   'the imposter marker stays while the meltdown is active');
 
@@ -248,6 +275,44 @@ select throws_ok(
   'select public.rpc_use_imposter(''reactor'', ''{}''::uuid[])',
   'P0001', 'meltdown_active', 'only one meltdown may be active per event'
 );
+
+-- snapshot scoping -----------------------------------------------------
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select shield_uid from mt_ids), 'role', 'authenticated')::text,
+  true
+);
+
+create temp table shield_snap as select public.rpc_event_snapshot(0) as j;
+
+select is((select j -> 'meltdown' from shield_snap), 'null'::jsonb,
+  'a shielded team does not see the meltdown');
+select is((
+  select j -> 'team' -> 'shield_used' ->> 'sabotage_id' from shield_snap
+), (select sabotage_id::text from mt_ids),
+  'the shield team is told the shield absorbed the sabotage');
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select imposter_uid from mt_ids), 'role', 'authenticated')::text,
+  true
+);
+
+create temp table imposter_snap as select public.rpc_event_snapshot(0) as j;
+
+select is((select j -> 'meltdown' from imposter_snap), 'null'::jsonb,
+  'the imposter does not see the meltdown state');
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select normal_uid from mt_ids), 'role', 'authenticated')::text,
+  true
+);
+
+create temp table normal_snap as select public.rpc_event_snapshot(0) as j;
+
+select isnt((select j -> 'meltdown' from normal_snap), 'null'::jsonb,
+  'an affected team sees the meltdown');
 
 -- confirm errors -------------------------------------------------------
 select set_config(
@@ -320,8 +385,14 @@ select set_config(
 );
 
 select throws_ok(
-  format('select public.rpc_confirm_meltdown_fix(%L)', (select qr1 from mt_ids)),
-  'P0001', 'site_already_green', 'a green site cannot be cleared again'
+  format('select public.rpc_confirm_meltdown_fix(%L)', (select qr2 from mt_ids)),
+  'P0001', 'meltdown_shielded', 'a spared team cannot clear a meltdown site'
+);
+
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', (select third_uid from mt_ids), 'role', 'authenticated')::text,
+  true
 );
 
 create temp table fix2 as
@@ -334,10 +405,12 @@ select is((select state from public.sabotages where id = (select sabotage_id fro
   'the sabotage is resolved');
 select is((select is_imposter from public.teams where id = (select imposter_team from mt_ids)), false,
   'the imposter marker clears when the meltdown resolves');
-select is((select points_cached from public.teams where id = (select normal_team from mt_ids)), 115,
+select is((select points_cached from public.teams where id = (select normal_team from mt_ids)), 110,
   'the normal team receives its payout share');
-select is((select points_cached from public.teams where id = (select shield_team from mt_ids)), 215,
-  'the shield team receives its payout share');
+select is((select points_cached from public.teams where id = (select third_team from mt_ids)), 110,
+  'the third team receives its payout share');
+select is((select points_cached from public.teams where id = (select shield_team from mt_ids)), 200,
+  'the spared shield team is outside the payout');
 select is((select points_cached from public.teams where id = (select imposter_team from mt_ids)), 300,
   'the imposter is not paid on success');
 select is((select count(*)::int from public.score_ledger where reason = 'meltdown_payout'), 2,
@@ -450,10 +523,10 @@ select is((select is_imposter from public.teams where id = (select second_team f
   'the imposter marker clears when the meltdown fails');
 select is((
   select count(*)::int from public.score_ledger where reason = 'meltdown_penalty'
-), 3, 'the failure penalises every non-causing team');
+), 4, 'the failure penalises every affected team');
 select is((
   select sum(delta)::int from public.score_ledger where reason = 'meltdown_bounty'
-), 158, 'the causing imposter receives the actual bounty');
+), 181, 'the causing imposter receives the actual bounty');
 
 select is((select changed from tick), 1, 'the tick reports the meltdown transition');
 select is((select count(*)::int from public.audit_log where action like 'system.meltdown%'), 1,

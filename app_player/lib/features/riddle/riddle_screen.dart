@@ -21,7 +21,6 @@ import 'riddle_repository.dart';
 class RiddleRouteArgs {
   const RiddleRouteArgs({
     required this.riddleMd,
-    this.zoneLabel,
     this.arrived = false,
     this.lat,
     this.lng,
@@ -31,7 +30,6 @@ class RiddleRouteArgs {
   });
 
   final String riddleMd;
-  final String? zoneLabel;
   final bool arrived;
   final double? lat;
   final double? lng;
@@ -47,7 +45,6 @@ class RiddleScreen extends StatefulWidget {
     super.key,
     required this.taskId,
     required this.riddleMd,
-    this.zoneLabel,
     this.arrived = false,
     this.lat,
     this.lng,
@@ -59,7 +56,6 @@ class RiddleScreen extends StatefulWidget {
 
   final String taskId;
   final String riddleMd;
-  final String? zoneLabel;
   final bool arrived;
   final double? lat;
   final double? lng;
@@ -301,7 +297,6 @@ class _RiddleScreenState extends State<RiddleScreen> {
               body: switch (state) {
                 RiddleActive(:final session) => _ActiveBody(
                   riddleMd: widget.riddleMd,
-                  zoneLabel: widget.zoneLabel,
                   arrived: _arrived,
                   lat: _lat,
                   lng: _lng,
@@ -321,7 +316,6 @@ class _RiddleScreenState extends State<RiddleScreen> {
                 RiddleUnlockFailed(:final session, :final message) =>
                   _ActiveBody(
                     riddleMd: widget.riddleMd,
-                    zoneLabel: widget.zoneLabel,
                     arrived: _arrived,
                     lat: _lat,
                     lng: _lng,
@@ -368,7 +362,6 @@ class _RiddleScreenState extends State<RiddleScreen> {
 class _ActiveBody extends StatelessWidget {
   const _ActiveBody({
     required this.riddleMd,
-    required this.zoneLabel,
     required this.arrived,
     required this.lat,
     required this.lng,
@@ -385,7 +378,6 @@ class _ActiveBody extends StatelessWidget {
   });
 
   final String riddleMd;
-  final String? zoneLabel;
   final bool arrived;
   final double? lat;
   final double? lng;
@@ -422,8 +414,6 @@ class _ActiveBody extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('Your riddle', style: theme.textTheme.labelLarge),
-                  if (zoneLabel != null && zoneLabel!.isNotEmpty)
-                    Chip(label: Text('Zone $zoneLabel')),
                 ],
               ),
             ),

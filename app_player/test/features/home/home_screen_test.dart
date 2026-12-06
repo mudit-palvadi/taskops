@@ -72,8 +72,8 @@ void main() {
     expect(find.text('Find the red door.'), findsWidgets);
     expect(find.text('Paused riddles'), findsOneWidget);
     expect(find.text('Find the blue door.'), findsWidgets);
-    expect(find.text('Zone A1'), findsOneWidget);
-    expect(find.text('Zone A2'), findsOneWidget);
+    expect(find.text('Riddles here'), findsNWidgets(2));
+    expect(find.textContaining('Zone '), findsNothing);
     expect(find.text('Gate'), findsOneWidget);
   });
 
@@ -142,11 +142,11 @@ void main() {
   testWidgets('a zone header opens the zone sheet', (tester) async {
     await _pump(tester, snapshotJson());
 
-    await tester.tap(find.text('Zone A1'));
+    await tester.tap(find.text('Riddles here').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Riddles in this zone'), findsOneWidget);
-    expect(find.text('Zone A1'), findsNWidgets(2));
+    expect(find.text('Riddles in this area'), findsOneWidget);
+    expect(find.textContaining('Zone '), findsNothing);
   });
 
   testWidgets('a cached snapshot shows the offline banner', (tester) async {
@@ -183,7 +183,7 @@ void main() {
     await _pump(tester, json, now: () => DateTime.utc(2026, 12, 2, 9, 10));
 
     expect(find.text('Zone blackout active'), findsOneWidget);
-    expect(find.text('A1 locked.'), findsOneWidget);
+    expect(find.text('1 zone is locked.'), findsOneWidget);
     expect(find.text('2:00'), findsOneWidget);
   });
 }

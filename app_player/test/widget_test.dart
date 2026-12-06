@@ -322,7 +322,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Your riddle'), findsOneWidget);
-    expect(find.text('Zone A1'), findsOneWidget);
+    expect(find.textContaining('Zone '), findsNothing);
     expect(find.text("You're here"), findsOneWidget);
   });
 

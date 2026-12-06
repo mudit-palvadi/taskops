@@ -133,7 +133,7 @@ void main() {
     expect((features[0]['properties'] as Map)['selected'], isFalse);
     final properties = features.first['properties'] as Map<String, dynamic>;
     expect(properties['zone_id'], 'z-black');
-    expect(properties['label'], 'A1');
+    expect(properties.containsKey('label'), isFalse);
     expect(properties['visual'], 'blacked_out');
     expect(properties['blacked_out'], isTrue);
     expect(properties['selectable'], isTrue);
