@@ -46,7 +46,7 @@ select event_id, 'rotation_interval_s', '1200'::jsonb from rot_ids
 union all
 select event_id, 'rotation_duration_s', '180'::jsonb from rot_ids
 union all
-select event_id, 'rotation_zone_count', '2'::jsonb from rot_ids;
+select event_id, 'rotation_zone_count', '5'::jsonb from rot_ids;
 
 insert into public.teams (event_id, name, login_name, login_email, auth_uid, color)
 select event_id, 'Rotation Team', 'rotation team',
