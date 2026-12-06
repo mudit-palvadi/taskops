@@ -8,6 +8,7 @@ void main() {
       'zone_id': 'z1',
       'unlocked_task_ids': ['t1'],
       'arrived_task_ids': ['t1'],
+      'visited_zone_ids': ['z1', 'z2'],
       'session_elapsed_seconds': 93,
     });
 
@@ -15,6 +16,7 @@ void main() {
     expect(report.zoneId, 'z1');
     expect(report.unlockedTaskIds, ['t1']);
     expect(report.arrivedTaskIds, ['t1']);
+    expect(report.visitedZoneIds, ['z1', 'z2']);
     expect(report.sessionElapsedSeconds, 93);
   });
 
@@ -29,6 +31,7 @@ void main() {
 
     expect(report.zoneId, isNull);
     expect(report.unlockedTaskIds, isEmpty);
+    expect(report.visitedZoneIds, isEmpty);
     expect(report.sessionElapsedSeconds, isNull);
   });
 }

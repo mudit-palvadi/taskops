@@ -81,6 +81,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
           zoneId: report.zoneId,
           arrived: report.arrivedTaskIds,
           unlocked: report.unlockedTaskIds,
+          visitedZoneIds: report.visitedZoneIds,
         );
         if (changed) {
           unawaited(_home.refresh());

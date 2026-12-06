@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 create temp table fog_ids (
   team1_uid uuid,
@@ -12,6 +12,8 @@ create temp table fog_ids (
   team1_id uuid,
   team2_id uuid,
   zone_id uuid,
+  zone2_id uuid,
+  zone3_id uuid,
   task_id uuid
 ) on commit drop;
 
@@ -58,6 +60,27 @@ from fog_ids;
 
 update fog_ids
 set zone_id = (select id from public.zones where label = 'Fog Zone');
+
+insert into public.zones (event_id, q, r, label, geom, center)
+select event_id, 1, 0, 'Fog Zone 2',
+  extensions.st_geomfromtext(
+    'POLYGON((77.5963 12.9705,77.5995 12.9705,77.5995 12.9727,77.5963 12.9727,77.5963 12.9705))',
+    4326
+  ),
+  extensions.st_point(77.5979, 12.9716)::extensions.geography
+from fog_ids
+union all
+select event_id, 2, 0, 'Fog Zone 3',
+  extensions.st_geomfromtext(
+    'POLYGON((77.5996 12.9705,77.6028 12.9705,77.6028 12.9727,77.5996 12.9727,77.5996 12.9705))',
+    4326
+  ),
+  extensions.st_point(77.6012, 12.9716)::extensions.geography
+from fog_ids;
+
+update fog_ids
+set zone2_id = (select id from public.zones where label = 'Fog Zone 2'),
+    zone3_id = (select id from public.zones where label = 'Fog Zone 3');
 
 insert into public.stations (event_id, name, geom)
 select event_id, 'Fog Station',
@@ -178,6 +201,30 @@ select ok((
     and (j ? 'tasks') and (j ? 'meltdown')
   from fog_snap2
 ), 'the snapshot keeps the existing top-level keys');
+
+create temp table fog_batch as
+select public.rpc_report_positions(
+  jsonb_build_array(
+    jsonb_build_object('lat', 12.9716, 'lng', 77.5946),
+    jsonb_build_object('lat', 12.9716, 'lng', 77.5980),
+    jsonb_build_object('lat', 12.9716, 'lng', 77.6010)
+  )
+) as j;
+
+select is((select j ->> 'zone_id' from fog_batch),
+  (select zone3_id from fog_ids)::text, 'the last fix remains the current zone');
+
+select is(jsonb_array_length((select j -> 'visited_zone_ids' from fog_batch)),
+  2, 'a batch returns every newly visited zone');
+
+select is((
+  select count(*)::int from public.zone_visits
+  where team_id = (select team1_id from fog_ids)
+    and zone_id in (
+      (select zone2_id from fog_ids),
+      (select zone3_id from fog_ids)
+    )
+), 2, 'every zone crossed in a batch is recorded');
 
 select * from finish();
 rollback;

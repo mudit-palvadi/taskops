@@ -26,9 +26,10 @@ class ArrivalEvents {
     String? zoneId,
     required Iterable<String> arrived,
     required Iterable<String> unlocked,
+    Iterable<String> visitedZoneIds = const [],
   }) {
     final current = arrived.toSet();
-    var changed = unlocked.isNotEmpty;
+    var changed = unlocked.isNotEmpty || visitedZoneIds.isNotEmpty;
 
     for (final taskId in current) {
       if (_everArrived.add(taskId)) {

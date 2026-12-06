@@ -283,10 +283,20 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(snapshots.calls, 3);
 
+    arrivals.addReport(
+      zoneId: 'z2',
+      arrived: const [],
+      unlocked: const [],
+      visitedZoneIds: ['z-new'],
+    );
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(snapshots.calls, 4);
+
     arrivals.addReport(zoneId: 'z2', arrived: const [], unlocked: const []);
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
-    expect(snapshots.calls, 3);
+    expect(snapshots.calls, 4);
   });
 
   test('selection toggles, deduplicates, and enforces the maximum', () async {

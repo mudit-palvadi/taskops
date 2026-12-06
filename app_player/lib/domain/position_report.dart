@@ -5,6 +5,7 @@ class PositionReport {
     required this.unlockedTaskIds,
     required this.arrivedTaskIds,
     required this.sessionElapsedSeconds,
+    this.visitedZoneIds = const [],
   });
 
   final int accepted;
@@ -12,6 +13,10 @@ class PositionReport {
   final List<String> unlockedTaskIds;
   final List<String> arrivedTaskIds;
   final int? sessionElapsedSeconds;
+
+  /// Zones newly recorded for this team by this batch. A non-empty list means
+  /// the fog snapshot changed even when [zoneId] is unchanged.
+  final List<String> visitedZoneIds;
 
   factory PositionReport.fromJson(Map<String, dynamic> json) {
     return PositionReport(
@@ -22,6 +27,7 @@ class PositionReport {
       sessionElapsedSeconds: json['session_elapsed_seconds'] == null
           ? null
           : _int(json['session_elapsed_seconds']),
+      visitedZoneIds: _strings(json['visited_zone_ids']),
     );
   }
 }

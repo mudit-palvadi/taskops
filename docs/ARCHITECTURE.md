@@ -733,8 +733,9 @@ absent. Sampling is adaptive: high accuracy with a distance filter while the map
 accuracy on other screens, stopped in the background, and a forced fresh fix before a lootbox or
 AR unlock. The concrete intervals and the accuracy threshold are open items in `PRD.md` §8.
 
-Fixes go to a bounded queue and flush in batches; the same queue draws the local "my track"
-polyline. A poor fix is shown as an uncertainty circle and the AR view is offered instead of
+Fixes go to a bounded queue and flush in batches; a pending batch also flushes on a short timer so
+fog clears while walking instead of waiting for a full batch. The same queue draws the local "my
+track" polyline. A poor fix is shown as an uncertainty circle and the AR view is offered instead of
 asserting a wrong position.
 
 ### 7.7 AR fallback

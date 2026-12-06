@@ -7,6 +7,12 @@
 
 ## Latest change
 
+**2026-12-06** — Fog now clears while walking instead of after two or three reloads. The location
+tracker flushes a pending batch every **2 seconds** instead of waiting for ten fixes; `rpc_report_positions`
+records every zone crossed in a batch and returns the newly visited `visited_zone_ids`; the home and
+map refresh when that list is non-empty even when the final zone is unchanged. Applied as remote
+migration 39 (`20261206125759_a_fog_batch`); player is **197** tests, DB test 024 is **15**
+assertions (suite **473**).
 **2026-12-06** — `v0.0.9-alpha` tagged at `6595434`; Codemagic build **#12** (app index 12, version
 code **1012**) is building and will upload to Play `alpha`. The tag carries the reactor-meltdown
 alert/red map, the P-19 manual site-code sheet, and the 70-zone lootbox spread. Webhook `create`/

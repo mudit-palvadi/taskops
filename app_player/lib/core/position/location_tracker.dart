@@ -6,6 +6,12 @@ import 'location_service.dart';
 import 'position_batcher.dart';
 import 'position_repository.dart';
 
+typedef PeriodicFlush = Timer Function(Duration interval, void Function() tick);
+
+Timer _defaultPeriodicFlush(Duration interval, void Function() tick) {
+  return Timer.periodic(interval, (_) => tick());
+}
+
 /// Subscribes to the shared location feed, batches fixes, reports them, and
 /// forwards the server's reveal/arrival result to the app.
 class LocationTracker {
@@ -15,7 +21,9 @@ class LocationTracker {
     required void Function(PositionReport report) onReported,
     this.onError,
     int maxBatchSize = 10,
-  }) {
+    this.flushInterval = const Duration(seconds: 2),
+    PeriodicFlush? periodicFlush,
+  }) : _periodicFlush = periodicFlush ?? _defaultPeriodicFlush {
     _batcher = PositionBatcher(
       maxBatchSize: maxBatchSize,
       onFlush: (fixes) async {
@@ -27,8 +35,15 @@ class LocationTracker {
 
   final LocationService service;
   final void Function(Object error)? onError;
+
+  /// Sends a pending fix even when the batch is not full, so a zone visit is
+  /// reported within a couple of seconds instead of after ten fixes.
+  final Duration? flushInterval;
+
+  final PeriodicFlush _periodicFlush;
   late final PositionBatcher _batcher;
   StreamSubscription<PositionFix>? _subscription;
+  Timer? _flushTimer;
 
   void start() {
     _subscription ??= service.fixes.listen((fix) {
@@ -38,9 +53,25 @@ class LocationTracker {
         }),
       );
     }, onError: (Object error) => onError?.call(error));
+
+    final interval = flushInterval;
+    if (interval != null && _flushTimer == null) {
+      _flushTimer = _periodicFlush(interval, _flushPending);
+    }
+  }
+
+  void _flushPending() {
+    if (_batcher.pending == 0) return;
+    unawaited(
+      _batcher.flush().catchError((Object error) {
+        onError?.call(error);
+      }),
+    );
   }
 
   Future<void> stop() async {
+    _flushTimer?.cancel();
+    _flushTimer = null;
     await _subscription?.cancel();
     _subscription = null;
     await _batcher.flush();

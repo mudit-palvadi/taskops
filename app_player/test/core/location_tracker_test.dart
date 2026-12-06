@@ -39,6 +39,40 @@ class _FakeRepository implements PositionRepository {
   }
 }
 
+class _FakePeriodicTimer implements Timer {
+  _FakePeriodicTimer(this.duration, this.onTick);
+
+  final Duration duration;
+  final void Function() onTick;
+  bool _active = true;
+  int _tick = 0;
+
+  @override
+  bool get isActive => _active;
+
+  @override
+  int get tick => _tick;
+
+  @override
+  void cancel() => _active = false;
+
+  void fire() {
+    if (!_active) return;
+    _tick += 1;
+    onTick();
+  }
+}
+
+class _PeriodicFactory {
+  _FakePeriodicTimer? timer;
+
+  Timer call(Duration interval, void Function() onTick) {
+    final next = _FakePeriodicTimer(interval, onTick);
+    timer = next;
+    return next;
+  }
+}
+
 void main() {
   test('sends a batch and reports the result', () async {
     final source = _FakeSource();
@@ -88,5 +122,36 @@ void main() {
     await source.controller.close();
 
     expect(repository.batches.single.single.lat, 3);
+  });
+
+  test('a periodic tick flushes a partial batch', () async {
+    final source = _FakeSource();
+    final service = SharedLocationService(source);
+    final repository = _FakeRepository();
+    final factory = _PeriodicFactory();
+
+    final tracker = LocationTracker(
+      service: service,
+      repository: repository,
+      onReported: (_) {},
+      maxBatchSize: 10,
+      flushInterval: const Duration(seconds: 2),
+      periodicFlush: factory.call,
+    )..start();
+    service.start();
+
+    source.controller.add(_fix(4));
+    await pumpEventQueue();
+    expect(repository.batches, isEmpty);
+    expect(factory.timer, isNotNull);
+
+    factory.timer!.fire();
+    await pumpEventQueue();
+
+    expect(repository.batches.single.single.lat, 4);
+
+    await tracker.stop();
+    await service.stop();
+    await source.controller.close();
   });
 }
