@@ -7,6 +7,12 @@
 
 ## Latest change
 
+**2026-12-06** — Reset the Demo Team play state for a clean demo: 0 points, 100 energy, both tasks
+incomplete and revealed, no active/paused sessions, no claims/check-ins or score/energy history,
+no shop items/purchases, radar scans, lootbox claims, positions, or zone visits; imposter/shield/
+sabotage/meltdown state cleared. The three seeded lootboxes are available and the temporary Z43 test
+box is removed. The Demo Team login is preserved. The map starts fully fogged until the app reports
+a position.
 **2026-12-06** — `v0.0.8-alpha` tagged at `0c3dade`; the GitHub `create`/`push` webhook returned
 202. Codemagic is the release path (the local manual APK build was stopped). The tag carries the
 fog-of-war map, exact-point completion flags, and the high-contrast self marker. Expected Codemagic
