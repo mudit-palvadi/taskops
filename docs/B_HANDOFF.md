@@ -195,4 +195,5 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
   snapshot wrapper attaches `team.shield_used` for the active sabotage, and the home shows a
   shield-used alert.
 - **Verification:** player **231** tests, analyze/format clean; DB suite **503** assertions with
-  `015_meltdown` at **54**. Remote migration application is the remaining step.
+  `015_meltdown` at **54**. The migration is applied to the remote demo project and a live
+  `rpc_event_snapshot` call succeeds.
