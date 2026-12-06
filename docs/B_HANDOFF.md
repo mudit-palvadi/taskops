@@ -132,7 +132,7 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 | Meltdown surfaces | B | P-18 alert/red map, the P-19 manual site-code sheet, and the admin site-QR print are live; the camera QR scan remains. |
 | B screen designs | A + B | P-05, P-11, P-12, P-14, and P-18 are done; P-19 has the manual fallback plus admin print; the P-19 camera scan and P-23 AR remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
-| B CI/deploy | B | The admin/volunteer web build is compiled and served locally; the Cloudflare Pages deploy remains. |
+| B CI/deploy | B | Staff web is live at https://taskops-staff.pages.dev (Cloudflare Pages, project `taskops-staff`, direct upload); the P-19 phone camera scan over HTTPS remains. |
 
 ## Safe starting order
 
@@ -143,8 +143,11 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 2. Meltdown map/site scan (1B.3): P-18 is implemented in the player alert and red map; the P-19
    manual code entry calls `rpc_confirm_meltdown_fix`. Remaining: camera scanning of the printed site
    QR and the admin QR print/read UI.
-3. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
-   phone-browser camera scan can be tested; typed entry is already verified.
+3. Staff web deploy is done: https://taskops-staff.pages.dev serves one build for both roles over
+   HTTPS. Admin and volunteer password sign-in, the live teams feed, sabotage zone list, and the
+   rotating passcode were verified from a clean session. Remaining: the phone-browser camera scan
+   (typed entry is already verified) and the admin live Mapbox map, which needs the public token at
+   build time.
 4. Lootboxes are done and the remote demo has 3 placeholder boxes; the gate engine remains. The P-19
    site scan calls `rpc_confirm_meltdown_fix` and the site-QR print is live. The admin console slice
    (teams, staff/stations, corrections, audit, Mapbox live map, sabotage) is merged in PR #46 plus

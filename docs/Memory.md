@@ -7,6 +7,13 @@
 
 ## Latest change
 
+**2026-12-06** — Staff web is live on Cloudflare Pages at **https://taskops-staff.pages.dev**
+(project `taskops-staff`, direct upload, production branch `main`, deployment `9d3defa5`). One build
+serves both roles. Verified from a clean session over HTTPS: admin sign-in and console, volunteer
+sign-in with station and rotating passcode, live teams feed, and the sabotage zone list. The admin
+live map still needs a public `MAPBOX_ACCESS_TOKEN` at build time; the staff CI workflow now passes
+that secret into the web builds. Pages upload remains a manual `wrangler pages deploy` until CI has a
+`CLOUDFLARE_API_TOKEN`.
 **2026-12-06** — **Released `v0.0.13-alpha`** (tag at `60d7f0c`): Codemagic build **#16** finished
 green end to end and uploaded version code **1016** to the Play **alpha** track (release status
 completed, AAB sha256 `e8a5cc2f…`). This replaces the failed v0.0.12 build, whose Codemagic failure
