@@ -687,7 +687,7 @@ GeoJSON sources and layers on top of the basemap.
 | Layer | Type | Notes |
 | --- | --- | --- |
 | Basemap | Mapbox vector tiles | roads, buildings, green space |
-| Zones | GeoJSON fill + line + symbol | explored normal/revealed/unread/blacked out; unexplored cloudy overlay with no label; hex `Z…` labels |
+| Zones | GeoJSON fill + line + symbol + stripe pattern | explored normal/revealed/unread/blacked out; unexplored cloudy overlay with no label; blacked-out zones get red diagonal stripes and a red edge even through fog; hex `Z…` labels |
 | Arrived tasks | symbol | exact pin only after server-confirmed arrival |
 | Flags | symbol + circle | flag at the exact completed-task point; the zone stays normal |
 | Radar | symbol + circle | source stays mounted; data is empty outside the 30 s scan |
