@@ -7,9 +7,10 @@ flow are merged; the player-to-volunteer score loop is verified end to end. The 
 VIT hex grid with a night basemap; unexplored zones are cloudy until the team visits them, and normal
 zone taps no longer reveal riddles. The shop radar opens the map overlay with a 30 s expiry.
 2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, 2A.4, 2B.1, 2B.2, 2B.4, 2B.5, and
-2B.6 are live, as are the admin teams/staff/station/live-map/audit screens. Remaining B work: the
-two-client blackout marker check, meltdown map/site scan, the admin corrections tile, gates, AR,
-and the staff web deploy.
+2B.6 are live, as are the admin teams/staff/station/live-map/audit/corrections screens. Rotating
+blackouts, the 80 m demo grid, map-only sabotage zone picking, and the firewall/meltdown site fix
+are in. Remaining B work: the two-client blackout check, P-12 gates (paused for the volunteer
+demo), P-19 camera scan, P-23 AR, and the staff web HTTPS deploy.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being

@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — Mini-game gates are **paused** for the volunteer demo. The demo tasks and lootbox
+gate flags were removed remotely and `seed.sql` has no demo gates, so both riddles open normally.
+The gate mini-game work stays isolated in its worktree; the home blackout timer, 80 m / 102-zone
+grid, rotation tick, and map-only sabotage picker remain.
 **2026-12-06** — Rotating blackouts: `20261206154840_a_zone_rotations` adds `rotation_index`, a
 one-per-slot unique index, and `tick_rotations()`. Every 20 minutes two zones are chosen
 deterministically (weighted toward task-heavy zones) and blocked for 3 minutes; the public topic gets

@@ -124,6 +124,10 @@ select is((
   where reason = 'rotation'
 ), 2, 'the rotation blocks two zones');
 
+update public.zone_blackouts
+set zone_ids = array[(select zone1 from rot_ids)]
+where reason = 'rotation' and rotation_index = 1;
+
 select is((
   select starts_at = (select starts_at + interval '20 minutes'
                       from public.events where id = (select event_id from rot_ids))

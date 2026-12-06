@@ -372,7 +372,7 @@ erDiagram
 | `game_config` | `event_id, key, value jsonb, version` | every tunable rule |
 | `game_config_history` | `id, event_id, key, value, version, changed_at, changed_by` | every version, for dispute replay |
 | `zones` | `event_id, q, r, label, geom geometry(Polygon,4326), center geography(Point,4326), neighbors int[], ring smallint, blackout_until` | GiST on `geom`; adjacency precomputed |
-| `zone_blackouts` | `id, event_id, zone_ids int[], starts_at, ends_at, reason` | `reason ∈ rotation, sabotage` |
+| `zone_blackouts` | `id, event_id, zone_ids int[], starts_at, ends_at, reason, rotation_index` | `reason ∈ rotation, sabotage`; one rotation row per `(event_id, rotation_index)` |
 | `zone_visits` | `team_id, zone_id, first_visited_at` | PK `(team_id, zone_id)`; RLS default-deny; written by `rpc_report_positions` the first time a fix resolves into the zone |
 | `tasks` | `id, event_id, zone_id, station_id, riddle_md, hint_md, base_points, lat, lng, arrival_radius_m, gate_id, hidden_until` | coordinates never exposed before arrival |
 | `stations` | `id, event_id, name, lat, lng` | one per riddle in practice |
@@ -500,13 +500,15 @@ every client agrees independently, weighted toward clusters with high task densi
 
 | Property | Rotation | Imposter lockout |
 | --- | --- | --- |
-| Trigger | cron | imposter choice |
-| Zones | to be confirmed | 1–3 |
-| Duration | to be confirmed | 5–10 min |
+| Trigger | cron (`tick_rotations`) | imposter choice |
+| Zones | 2 demo zones (open) | 1–3 |
+| Duration | 3 demo minutes (open) | 5–10 min |
 | Shield exemption | no | **yes** |
 | Imposter exemption | no | **yes** |
 
-Blocked zones refuse new awards, stop arrival reveals, and notify every team inside.
+Blocked zones refuse new awards, stop arrival reveals, and notify every team inside. Rotation blocks
+enforce this with a check-in trigger (`zone_blocked`) and a task-reveal trigger (the insert is
+skipped); the imposter and shield exemptions apply only to the imposter zone lockout.
 
 The tick resolves an active zone block at `ends_at` and clears `teams.is_imposter`; a meltdown
 resolution or failure clears the same marker in `resolve_meltdown`. An admin cancel also clears the

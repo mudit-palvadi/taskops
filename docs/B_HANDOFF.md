@@ -5,15 +5,16 @@ Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last 
 are in, and station creation defaults to the campus center. PR #42 merged the VIT map viewport and
 score loop, PR #43 added the any-volunteer lost-team exit, PR #44 added the campus hex grid, night
 style, and radar overlay, PR #45 added the lootbox loop, and PR #46 added the admin console (teams,
-staff/stations, live map, sabotage, audit/export). The remote is at 36 migrations with 3 demo
-lootboxes; the admin Edge Functions are deployed. The manual tile and typed-claim checks are done;
-the two-client blackout and phone-browser camera checks remain.
+staff/stations, live map, sabotage, audit/export). The demo grid is **102 zones at 80 m**, with
+**102 lootboxes**; sabotage zone picking is map-only and rotating blackouts are live. Gate mini-games
+are paused for the volunteer demo (demo tasks are ungated). The manual tile and typed-claim checks
+are done; the two-client blackout and phone-browser camera checks remain.
 
 ## Ready now
 
 - **Map:** PR #42 merged `mapbox_maps_flutter` 3.36.1 with a camera fixed to VIT Chennai, panning
   bounded to the campus outline, and a dark mask over the area outside it. PR #44 adds the Mapbox
-  `night` preset, the 70-zone campus hex grid with `Z01…` labels, and the radar overlay. Zones are
+  `night` preset, the **102-zone** campus hex grid at **80 m** edge with `Z01…` labels, and the radar overlay. Zones are
   fogged until `zone_visits` marks them explored (cloudy fill, no label, no riddle hint); normal zone
   taps are no-ops, while the zone picker still selects. A completed task does not fill its zone; it
   places a flag at the exact completion point. The own-position marker is bright amber with a white
@@ -92,8 +93,9 @@ the two-client blackout and phone-browser camera checks remain.
   ledgers/cached totals, and broadcasts `lootbox.opened`/`lootbox.looted`. The snapshot lootbox rows
   now carry tier, distance, radius, in-range, gate, holder, and claim time. The player has the P-11
   sheet (too far, gate, holder, spinner, reveal, inline retries) and map taps query both lootbox
-  layers before zones, with an in-range banner and a refresh after the sheet. Demo seed spawns
-  **3** boxes (Tennis + AB3 common, one rare) with placeholder 40 m radius/weights.
+  layers before zones, with an in-range banner and a refresh after the sheet. The demo seed spawns
+  **one box per hex** (currently **102**) with placeholder 40 m radius/weights; one demo lootbox is
+  gated.
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
   `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8. The
@@ -126,9 +128,9 @@ the two-client blackout and phone-browser camera checks remain.
 | Blocker | Owner | Notes |
 | --- | --- | --- |
 | Map marker checks | B | Hex/night/radar/lootbox markers are live; the two-client blackout check remains. |
-| Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
+| Gates | B | `rpc_gate_passed` and the riddle guard are live; P-12 mini-games are paused for the volunteer demo and the demo tasks are ungated. |
 | Meltdown surfaces | B | P-18 alert/red map, the P-19 manual site-code sheet, and the admin site-QR print are live; the camera QR scan remains. |
-| B screen designs | A + B | P-05, P-11, and P-14 are done; P-18 is implemented and P-19 has the manual fallback plus the admin print; P-12, the P-19 camera scan, and P-23 remain. |
+| B screen designs | A + B | P-05, P-11, P-14, and P-18 are done; P-12 is paused for the volunteer demo; P-19 has the manual fallback plus admin print; the P-19 camera scan and P-23 AR remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | B CI/deploy | B | The admin/volunteer web build is compiled and served locally; the Cloudflare Pages deploy remains. |
 
