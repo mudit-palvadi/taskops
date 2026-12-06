@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — Rotating blackouts are **paused for the volunteer demo** as well: the remote
+`rotation_zone_count` is `0`, all demo rotation rows were cleared, and `seed.sql` writes `0` with a
+comment to restore `2` later. The rotation code/tick, home timer, and map blackout rendering stay
+in place for when it is re-enabled; no blocks will be generated while the count is zero.
 **2026-12-06** — Mini-game gates are **paused** for the volunteer demo. The demo tasks and lootbox
 gate flags were removed remotely and `seed.sql` has no demo gates, so both riddles open normally.
 The gate mini-game work stays isolated in its worktree; the home blackout timer, 80 m / 102-zone

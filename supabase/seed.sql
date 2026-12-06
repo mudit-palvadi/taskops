@@ -44,7 +44,9 @@ begin
     (v_event, 'zone_block_max_zones', '3'::jsonb),
     (v_event, 'rotation_interval_s', '1200'::jsonb),
     (v_event, 'rotation_duration_s', '180'::jsonb),
-    (v_event, 'rotation_zone_count', '2'::jsonb),
+    -- Rotating blackouts are paused for the volunteer demo; set this to 2 to
+    -- enable the demo rotation again.
+    (v_event, 'rotation_zone_count', '0'::jsonb),
     (v_event, 'meltdown_duration_s', '480'::jsonb),
     (v_event, 'meltdown_site_proximity_m', '40'::jsonb),
     (v_event, 'meltdown_site_max_age_s', '90'::jsonb),
