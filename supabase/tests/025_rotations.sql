@@ -159,14 +159,16 @@ select throws_ok(
   'P0001', 'zone_blocked', 'an award inside a rotation block is refused'
 );
 
-select is((
-  with ins as (
-    insert into public.task_reveals (team_id, task_id)
-    values ((select team_id from rot_ids), (select task1 from rot_ids))
-    returning task_id
-  )
-  select count(*)::int from ins
-), 0, 'a new task reveal is skipped during the block');
+create temp table rot_reveal as
+with ins as (
+  insert into public.task_reveals (team_id, task_id)
+  values ((select team_id from rot_ids), (select task1 from rot_ids))
+  returning task_id
+)
+select count(*)::int as n from ins;
+
+select is((select n from rot_reveal), 0,
+  'a new task reveal is skipped during the block');
 
 select * from finish();
 rollback;
