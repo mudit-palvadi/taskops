@@ -10,6 +10,8 @@ import 'features/auth/staff_auth_cubit.dart';
 import 'features/auth/staff_auth_repository.dart';
 import 'features/admin/admin_audit_repository.dart';
 import 'features/admin/admin_audit_screen.dart';
+import 'features/admin/admin_corrections_repository.dart';
+import 'features/admin/admin_corrections_screen.dart';
 import 'features/admin/admin_map_repository.dart';
 import 'features/admin/admin_map_screen.dart';
 import 'features/admin/admin_passcode_screen.dart';
@@ -35,6 +37,7 @@ class StaffApp extends StatefulWidget {
     this.adminTeamsRepository,
     this.adminStaffRepository,
     this.adminAuditRepository,
+    this.adminCorrectionsRepository,
     this.adminMapRepository,
     this.adminSabotageRepository,
   });
@@ -44,6 +47,7 @@ class StaffApp extends StatefulWidget {
   final AdminTeamsRepository? adminTeamsRepository;
   final AdminStaffRepository? adminStaffRepository;
   final AdminAuditRepository? adminAuditRepository;
+  final AdminCorrectionsRepository? adminCorrectionsRepository;
   final AdminMapRepository? adminMapRepository;
   final AdminSabotageRepository? adminSabotageRepository;
 
@@ -97,6 +101,7 @@ class _StaffAppState extends State<StaffApp> {
               onStations: () => context.push('/admin/stations'),
               onLiveMap: () => context.push('/admin/map'),
               onSabotage: () => context.push('/admin/sabotage'),
+              onCorrections: () => context.push('/admin/corrections'),
               onAudit: () => context.push('/admin/audit'),
             );
           },
@@ -220,6 +225,19 @@ class _StaffAppState extends State<StaffApp> {
               return const _Splash();
             }
             return AdminAuditScreen(repository: widget.adminAuditRepository);
+          },
+        ),
+        GoRoute(
+          path: '/admin/corrections',
+          builder: (context, state) {
+            final current = auth.state;
+            if (current is! StaffSignedIn ||
+                current.identity.role != StaffRole.admin) {
+              return const _Splash();
+            }
+            return AdminCorrectionsScreen(
+              repository: widget.adminCorrectionsRepository,
+            );
           },
         ),
       ],

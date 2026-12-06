@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import 'admin_console_models.dart';
 import 'admin_sabotage_repository.dart';
+import 'qr_sheet_data.dart';
+import 'qr_sheet_print.dart';
 
 class AdminSabotageScreen extends StatefulWidget {
   const AdminSabotageScreen({super.key, this.repository});
@@ -197,6 +200,20 @@ class _AdminSabotageScreenState extends State<AdminSabotageScreen> {
     if (reason == null || !mounted) return;
     await _run(
       () => _repository.cancel(sabotageId: sabotage.id, reason: reason),
+    );
+  }
+
+  Future<void> _showSiteQrs(AdminMeltdown meltdown) async {
+    final sites = meltdown.sites
+        .where((site) => (site.qrCode ?? '').isNotEmpty)
+        .toList();
+    if (sites.isEmpty) {
+      setState(() => _actionError = 'This meltdown has no site QR codes.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => _SiteQrDialog(meltdown: meltdown, sites: sites),
     );
   }
 
@@ -422,6 +439,7 @@ class _AdminSabotageScreenState extends State<AdminSabotageScreen> {
                       meltdown: _meltdown!,
                       busy: _busy,
                       onResolve: _resolve,
+                      onShowQr: _showSiteQrs,
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -485,11 +503,13 @@ class _MeltdownCard extends StatelessWidget {
     required this.meltdown,
     required this.busy,
     required this.onResolve,
+    required this.onShowQr,
   });
 
   final AdminMeltdown meltdown;
   final bool busy;
   final Future<void> Function(AdminMeltdown, String) onResolve;
+  final Future<void> Function(AdminMeltdown) onShowQr;
 
   @override
   Widget build(BuildContext context) {
@@ -515,6 +535,17 @@ class _MeltdownCard extends StatelessWidget {
                 meltdown.sites
                     .map((site) => '${site.label}: ${site.state}')
                     .join(' · '),
+              ),
+            ],
+            if (meltdown.sites.any(
+              (site) => (site.qrCode ?? '').isNotEmpty,
+            )) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('meltdown_qr'),
+                onPressed: busy ? null : () => onShowQr(meltdown),
+                icon: const Icon(Icons.qr_code_2, size: 18),
+                label: const Text('Site QR codes'),
               ),
             ],
             if (active) ...[
@@ -543,6 +574,113 @@ class _MeltdownCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SiteQrDialog extends StatefulWidget {
+  const _SiteQrDialog({required this.meltdown, required this.sites});
+
+  final AdminMeltdown meltdown;
+  final List<AdminMeltdownSite> sites;
+
+  @override
+  State<_SiteQrDialog> createState() => _SiteQrDialogState();
+}
+
+class _SiteQrDialogState extends State<_SiteQrDialog> {
+  bool _printing = false;
+
+  Future<void> _print() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      await printQrSheet([
+        for (final site in widget.sites)
+          QrSheetItem(label: site.label, data: site.qrCode!),
+      ]);
+      if (!mounted) return;
+      setState(() => _printing = false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _printing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is UnsupportedError
+                ? error.message ?? 'Printing is only available in the web app.'
+                : 'Could not open the print sheet. $error',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text('Site QR codes · ${widget.meltdown.state}'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final site in widget.sites)
+                Container(
+                  key: Key('site_qr_${site.id}'),
+                  width: 240,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: Column(
+                    children: [
+                      QrImageView(
+                        data: site.qrCode!,
+                        size: 200,
+                        backgroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        site.label,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        site.state,
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Back'),
+        ),
+        FilledButton.icon(
+          key: const Key('meltdown_print'),
+          onPressed: _printing ? null : _print,
+          icon: const Icon(Icons.print_outlined, size: 18),
+          label: Text(_printing ? 'Opening…' : 'Print'),
+        ),
+      ],
     );
   }
 }

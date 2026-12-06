@@ -4,12 +4,27 @@ import 'package:flutter/material.dart';
 
 import 'admin_console_models.dart';
 import 'admin_map_repository.dart';
+import 'admin_map_surface.dart';
+
+typedef AdminMapSurfaceBuilder = Widget Function(
+  BuildContext context,
+  List<AdminPosition> positions,
+  DateTime now,
+);
 
 class AdminMapScreen extends StatefulWidget {
-  const AdminMapScreen({super.key, this.repository, this.clock});
+  const AdminMapScreen({
+    super.key,
+    this.repository,
+    this.clock,
+    this.surfaceBuilder,
+  });
 
   final AdminMapRepository? repository;
   final DateTime Function()? clock;
+
+  /// Injected by tests, which cannot mount the Mapbox platform view.
+  final AdminMapSurfaceBuilder? surfaceBuilder;
 
   @override
   State<AdminMapScreen> createState() => _AdminMapScreenState();
@@ -195,17 +210,37 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                       width: double.infinity,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(16),
-                        child: CustomPaint(
-                          key: const Key('admin_map_canvas'),
-                          painter: _MapPainter(
-                            positions: _positions,
-                            now: now,
-                            background:
-                                theme.colorScheme.surfaceContainerHighest,
-                            grid: theme.colorScheme.outlineVariant,
-                            label: theme.colorScheme.onSurface,
-                          ),
-                        ),
+                        child: widget.surfaceBuilder != null
+                            ? widget.surfaceBuilder!(context, _positions, now)
+                            : isMapboxConfigured
+                            ? AdminMapboxSurface(
+                                positions: _positions,
+                                now: now,
+                                onError: (message) {
+                                  if (!mounted) return;
+                                  setState(() => _error = message);
+                                },
+                              )
+                            : CustomPaint(
+                                key: const Key('admin_map_canvas'),
+                                painter: _MapPainter(
+                                  positions: _positions,
+                                  now: now,
+                                  background:
+                                      theme.colorScheme.surfaceContainerHighest,
+                                  grid: theme.colorScheme.outlineVariant,
+                                  label: theme.colorScheme.onSurface,
+                                ),
+                              ),
+                      ),
+                    ),
+                  if (!isMapboxConfigured && widget.surfaceBuilder == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Set MAPBOX_ACCESS_TOKEN to show the live map.',
+                        key: const Key('map_token_hint'),
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
                   const SizedBox(height: 16),

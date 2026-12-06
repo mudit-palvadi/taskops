@@ -322,6 +322,88 @@ class AdminAuditEntry {
   }
 }
 
+class AdminCheckin {
+  const AdminCheckin({
+    required this.id,
+    required this.teamId,
+    required this.teamName,
+    required this.taskId,
+    required this.stationName,
+    required this.elapsedSeconds,
+    required this.quality,
+    required this.volunteerPoints,
+    required this.total,
+    required this.energyAwarded,
+    required this.voided,
+    this.riddleMd,
+    this.createdAt,
+  });
+
+  factory AdminCheckin.fromJson(Map<String, dynamic> json) {
+    return AdminCheckin(
+      id: _string(json['id']),
+      teamId: _string(json['team_id']),
+      teamName: _string(json['team_name']),
+      taskId: _string(json['task_id']),
+      riddleMd: _nullableString(json['riddle_md']),
+      stationName: _string(json['station_name']),
+      elapsedSeconds: _integer(json['elapsed_seconds']),
+      quality: _integer(json['quality']),
+      volunteerPoints: _integer(json['volunteer_points']),
+      total: _integer(json['total']),
+      energyAwarded: _integer(json['energy_awarded']),
+      createdAt: _dateTime(json['created_at']),
+      voided: _boolean(json['voided']),
+    );
+  }
+
+  final String id;
+  final String teamId;
+  final String teamName;
+  final String taskId;
+  final String? riddleMd;
+  final String stationName;
+  final int elapsedSeconds;
+  final int quality;
+  final int volunteerPoints;
+  final int total;
+  final int energyAwarded;
+  final DateTime? createdAt;
+  final bool voided;
+
+  String get taskSummary {
+    final riddle = riddleMd?.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (riddle == null || riddle.isEmpty) return taskId;
+    return riddle.length > 70 ? '${riddle.substring(0, 70)}…' : riddle;
+  }
+}
+
+class AdminCorrectionResult {
+  const AdminCorrectionResult({
+    required this.delta,
+    required this.teamTotal,
+    this.energyDelta = 0,
+    this.energy,
+    this.changed = true,
+  });
+
+  factory AdminCorrectionResult.fromJson(Map<String, dynamic> json) {
+    return AdminCorrectionResult(
+      delta: _integer(json['delta']),
+      teamTotal: _integer(json['team_total']),
+      energyDelta: _integer(json['energy_delta']),
+      energy: json['energy'] == null ? null : _integer(json['energy']),
+      changed: _boolean(json['changed']),
+    );
+  }
+
+  final int delta;
+  final int teamTotal;
+  final int energyDelta;
+  final int? energy;
+  final bool changed;
+}
+
 class AdminPosition {
   const AdminPosition({
     required this.teamId,
@@ -409,6 +491,7 @@ class AdminMeltdownSite {
     required this.id,
     required this.label,
     required this.state,
+    this.qrCode,
     this.clearedAt,
   });
 
@@ -419,6 +502,7 @@ class AdminMeltdownSite {
           : _string(json['site_id']),
       label: _string(json['label']),
       state: _string(json['state']),
+      qrCode: _nullableString(json['qr_code']),
       clearedAt: _dateTime(json['cleared_at']),
     );
   }
@@ -426,6 +510,7 @@ class AdminMeltdownSite {
   final String id;
   final String label;
   final String state;
+  final String? qrCode;
   final DateTime? clearedAt;
 }
 

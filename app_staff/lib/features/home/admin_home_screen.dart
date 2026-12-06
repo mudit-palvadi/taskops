@@ -15,6 +15,7 @@ class AdminHomeScreen extends StatelessWidget {
     this.onStations,
     this.onLiveMap,
     this.onSabotage,
+    this.onCorrections,
     this.onAudit,
   });
 
@@ -28,6 +29,7 @@ class AdminHomeScreen extends StatelessWidget {
   final VoidCallback? onStations;
   final VoidCallback? onLiveMap;
   final VoidCallback? onSabotage;
+  final VoidCallback? onCorrections;
   final VoidCallback? onAudit;
 
   List<_Section> get _sections => [
@@ -87,10 +89,12 @@ class AdminHomeScreen extends StatelessWidget {
       onTap: onSabotage,
       keyName: 'sabotage',
     ),
-    const _Section(
+    _Section(
       icon: Icons.edit_note_outlined,
       title: 'Corrections',
-      subtitle: 'Points and award voids · locked',
+      subtitle: 'Adjust points and void awards',
+      onTap: onCorrections,
+      keyName: 'corrections',
     ),
     _Section(
       icon: Icons.receipt_long_outlined,

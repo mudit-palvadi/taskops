@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'admin_campus.dart';
 import 'admin_console_models.dart';
 import 'admin_staff_repository.dart';
 
@@ -638,12 +639,12 @@ class _StationDialogState extends State<_StationDialog> {
   late final _name = TextEditingController(text: widget.station?.name ?? '');
   late final _lat = TextEditingController(
     text: widget.station == null
-        ? '12.9716'
+        ? adminCampusCenterLat.toStringAsFixed(6)
         : widget.station!.lat.toStringAsFixed(6),
   );
   late final _lng = TextEditingController(
     text: widget.station == null
-        ? '77.5946'
+        ? adminCampusCenterLng.toStringAsFixed(6)
         : widget.station!.lng.toStringAsFixed(6),
   );
 

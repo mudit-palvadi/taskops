@@ -1,4 +1,5 @@
 import 'package:staff/features/admin/admin_audit_repository.dart';
+import 'package:staff/features/admin/admin_corrections_repository.dart';
 import 'package:staff/features/admin/admin_map_repository.dart';
 import 'package:staff/features/admin/admin_sabotage_repository.dart';
 
@@ -148,6 +149,131 @@ class FakeAdminMapClient implements AdminMapClient {
     positionCalls++;
     if (positionsError != null) throw positionsError!;
     return positionRows;
+  }
+}
+
+class FakeAdminCorrectionsClient implements AdminCorrectionsClient {
+  FakeAdminCorrectionsClient({
+    List<Map<String, dynamic>>? events,
+    List<Map<String, dynamic>>? teams,
+    List<Map<String, dynamic>>? checkins,
+  }) : eventsRows =
+           events ??
+           [
+             {'id': 'event-1', 'name': 'Demo Event', 'phase': 'live'},
+           ],
+       teamRows =
+           teams ??
+           [
+             {
+               'id': 'team-1',
+               'name': 'Blue Team',
+               'login_name': 'blue team',
+               'color': '#3FA9F5',
+               'points': 120,
+               'energy': 4,
+               'is_imposter': false,
+             },
+             {
+               'id': 'team-2',
+               'name': 'Red Team',
+               'login_name': 'red team',
+               'color': '#F5A623',
+               'points': 90,
+               'energy': 2,
+               'is_imposter': false,
+             },
+           ],
+       checkinRows =
+           checkins ??
+           [
+             {
+               'id': 'check-1',
+               'team_id': 'team-1',
+               'team_name': 'Blue Team',
+               'task_id': 'task-1',
+               'riddle_md': 'Find the tennis court',
+               'station_id': 'station-1',
+               'station_name': 'Tennis Court',
+               'elapsed_seconds': 125,
+               'quality': 2,
+               'volunteer_points': 15,
+               'base_awarded': 20,
+               'time_mult': 1.0,
+               'rush_mult': 1.0,
+               'total': 35,
+               'energy_awarded': 1,
+               'created_at': '2026-12-05T10:00:00Z',
+               'voided': false,
+             },
+           ];
+
+  List<Map<String, dynamic>> eventsRows;
+  List<Map<String, dynamic>> teamRows;
+  List<Map<String, dynamic>> checkinRows;
+  Object? eventsError;
+  Object? teamsError;
+  Object? checkinsError;
+  Object? correctError;
+  Object? voidError;
+
+  int correctCalls = 0;
+  int voidCalls = 0;
+  String? lastTeamId;
+  int? lastDelta;
+  String? lastReason;
+  String? lastCheckinId;
+
+  @override
+  Future<List<dynamic>> events() async {
+    if (eventsError != null) throw eventsError!;
+    return eventsRows;
+  }
+
+  @override
+  Future<List<dynamic>> teams(String eventId) async {
+    if (teamsError != null) throw teamsError!;
+    return teamRows;
+  }
+
+  @override
+  Future<List<dynamic>> checkins(String eventId) async {
+    if (checkinsError != null) throw checkinsError!;
+    return checkinRows;
+  }
+
+  @override
+  Future<Map<String, dynamic>> correctPoints({
+    required String teamId,
+    required int delta,
+    required String reason,
+  }) async {
+    correctCalls++;
+    lastTeamId = teamId;
+    lastDelta = delta;
+    lastReason = reason;
+    if (correctError != null) throw correctError!;
+    return {'team_id': teamId, 'delta': delta, 'team_total': 120 + delta};
+  }
+
+  @override
+  Future<Map<String, dynamic>> voidAward({
+    required String checkinId,
+    required String reason,
+  }) async {
+    voidCalls++;
+    lastCheckinId = checkinId;
+    lastReason = reason;
+    if (voidError != null) throw voidError!;
+    return {
+      'checkin_id': checkinId,
+      'team_id': 'team-1',
+      'delta': -35,
+      'team_total': 85,
+      'energy_delta': -1,
+      'energy': 3,
+      'changed': true,
+    };
   }
 }
 

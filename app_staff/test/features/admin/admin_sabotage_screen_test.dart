@@ -104,6 +104,50 @@ void main() {
     expect(client.lastOutcome, 'resolved');
   });
 
+  testWidgets('shows and prints meltdown site QR codes', (tester) async {
+    final client = FakeAdminSabotageClient(
+      meltdown: {
+        'meltdown_id': 'melt-1',
+        'sabotage_id': 'sab-1',
+        'state': 'active',
+        'penalty_pct': 10,
+        'expires_at': '2026-12-05T10:10:00Z',
+        'sites': [
+          {
+            'site_id': 'site-1',
+            'label': 'Site A',
+            'state': 'red',
+            'qr_code': 'site-a-code',
+          },
+          {
+            'site_id': 'site-2',
+            'label': 'Site B',
+            'state': 'red',
+            'qr_code': 'site-b-code',
+          },
+        ],
+      },
+    );
+    await pumpSabotage(tester, client);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('meltdown_qr')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('site_qr_site-1')), findsOneWidget);
+    expect(find.byKey(const Key('site_qr_site-2')), findsOneWidget);
+    expect(find.text('Site A'), findsOneWidget);
+    expect(find.text('Site B'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('meltdown_print')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Printing is only available in the web app.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the injection error from the server', (tester) async {
     final client = FakeAdminSabotageClient()
       ..injectError = const PostgrestException(message: 'not_imposter');
