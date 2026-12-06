@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — `v0.0.9-alpha` tagged at `6595434`; Codemagic build **#12** (app index 12, version
+code **1012**) is building and will upload to Play `alpha`. The tag carries the reactor-meltdown
+alert/red map, the P-19 manual site-code sheet, and the 70-zone lootbox spread. Webhook `create`/
+`push` deliveries returned 202.
 **2026-12-06** — Demo lootboxes now cover the full VIT Chennai grid: one box at every hex center
 (**70** total; 56 common, 14 rare, with every fifth zone rare). The remote demo has all 70 available.
 `seed.sql` now generates `lootbox_spawns` from the zone centers after the hex grid is created, so a
