@@ -16,6 +16,36 @@ abstract class SnapshotRepository {
   Future<GameSnapshot> fetch();
 }
 
+/// Optional snapshot-cache capability. The real repository implements it; test
+/// fakes can stay fetch-only and the extension falls back to no cache.
+abstract class SnapshotCacheSource {
+  GameSnapshot? get latest;
+
+  Future<GameSnapshot?> readCached();
+
+  Future<void> clearCached();
+}
+
+extension SnapshotCacheAccess on SnapshotRepository {
+  GameSnapshot? get latestCached {
+    return this is SnapshotCacheSource
+        ? (this as SnapshotCacheSource).latest
+        : null;
+  }
+
+  Future<GameSnapshot?> readCachedSnapshot() async {
+    return this is SnapshotCacheSource
+        ? (this as SnapshotCacheSource).readCached()
+        : null;
+  }
+
+  Future<void> clearSnapshotCache() async {
+    if (this is SnapshotCacheSource) {
+      await (this as SnapshotCacheSource).clearCached();
+    }
+  }
+}
+
 class SupabaseSnapshotRepository implements SnapshotRepository {
   @override
   Future<GameSnapshot> fetch() async {

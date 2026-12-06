@@ -7,6 +7,12 @@
 
 ## Latest change
 
+**2026-12-06** — Snapshot cache: `CachingSnapshotRepository` now keeps the last snapshot in memory
+(`latestCached`) in addition to the persisted copy. Shop, map, and leaderboard paint the cached
+snapshot immediately and refresh in the background, so returning to those screens no longer starts
+with a loader. Sign-out clears both copies. Map uses the cached snapshot for its first frame and
+then applies the fresh fog/positions; shop shows an offline banner when it is serving saved data.
+Player is **203** tests.
 **2026-12-06** — `v0.0.10-alpha` tagged at `137ec98`; Codemagic build **#13** (app index 13, version
 code **1013**) is building. The tag carries the 2-second position flush, all-zone batch fog visits,
 and the immediate map refresh. The follow-up `4357a78` fixes the fresh-seed `lootbox_spawns` insert;

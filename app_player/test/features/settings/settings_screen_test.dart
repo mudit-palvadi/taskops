@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:player/core/cache/snapshot_cache.dart';
+import 'package:player/domain/game_snapshot.dart';
 import 'package:player/domain/team_header.dart';
 import 'package:player/features/auth/auth_cubit.dart';
 import 'package:player/features/auth/auth_repository.dart';
+import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/features/settings/settings_screen.dart';
 import 'package:player/ui/theme.dart';
+
+import '../../support/fixtures.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   int signOuts = 0;
@@ -42,26 +45,29 @@ class _FakeAuthRepository implements AuthRepository {
   }
 }
 
-class _FakeCache implements SnapshotCache {
+class _FakeSnapshots implements SnapshotRepository, SnapshotCacheSource {
   int clears = 0;
 
   @override
-  Future<Map<String, dynamic>?> read() async => null;
+  GameSnapshot? get latest => null;
 
   @override
-  Future<void> write(Map<String, dynamic> data) async {}
+  Future<GameSnapshot?> readCached() async => null;
 
   @override
-  Future<void> clear() async {
+  Future<void> clearCached() async {
     clears += 1;
   }
+
+  @override
+  Future<GameSnapshot> fetch() async => buildSnapshot();
 }
 
 void main() {
   testWidgets('sign out returns to the login route', (tester) async {
     final repository = _FakeAuthRepository();
     final cubit = AuthCubit(repository);
-    final cache = _FakeCache();
+    final snapshots = _FakeSnapshots();
     final router = GoRouter(
       initialLocation: '/settings',
       routes: [
@@ -77,8 +83,8 @@ void main() {
     );
 
     await tester.pumpWidget(
-      RepositoryProvider<SnapshotCache>.value(
-        value: cache,
+      RepositoryProvider<SnapshotRepository>.value(
+        value: snapshots,
         child: BlocProvider<AuthCubit>.value(
           value: cubit,
           child: MaterialApp.router(
@@ -94,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.signOuts, 1);
-    expect(cache.clears, 1);
+    expect(snapshots.clears, 1);
     expect(find.text('login'), findsOneWidget);
   });
 }

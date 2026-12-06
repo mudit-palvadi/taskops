@@ -22,11 +22,21 @@ import 'package:player/features/radar/radar_overlay.dart';
 import '../../support/fake_map_surface.dart';
 import '../../support/fixtures.dart';
 
-class _Snapshots implements SnapshotRepository {
-  _Snapshots(this._fetch);
+class _Snapshots implements SnapshotRepository, SnapshotCacheSource {
+  _Snapshots(this._fetch, {this.cached});
 
   final Future<GameSnapshot> Function(int call) _fetch;
+  final GameSnapshot? cached;
   int calls = 0;
+
+  @override
+  GameSnapshot? get latest => cached;
+
+  @override
+  Future<GameSnapshot?> readCached() async => cached;
+
+  @override
+  Future<void> clearCached() async {}
 
   @override
   Future<GameSnapshot> fetch() => _fetch(calls++);
@@ -242,6 +252,28 @@ void main() {
 
     expect(find.byKey(const Key('fake_map_surface')), findsOneWidget);
     expect(find.text('Fake map'), findsOneWidget);
+  });
+
+  testWidgets('paints the cached map while the refresh is still running', (
+    tester,
+  ) async {
+    final gate = Completer<GameSnapshot>();
+    final snapshots = _Snapshots((_) => gate.future, cached: _mapSnapshot());
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: const MapScreen(surfaceBuilder: fakeMapSurfaceBuilder),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('fake_map_surface')), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    gate.complete(_mapSnapshot());
+    await tester.pumpAndSettle();
+
+    expect(snapshots.calls, 1);
   });
 
   testWidgets('shows an error and retries', (tester) async {

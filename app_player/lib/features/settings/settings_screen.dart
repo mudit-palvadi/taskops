@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/cache/snapshot_cache.dart';
 import '../auth/auth_cubit.dart';
+import '../home/snapshot_repository.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -36,13 +36,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             onTap: () async {
               final auth = context.read<AuthCubit>();
-              final cache = context.read<SnapshotCache>();
+              final snapshots = context.read<SnapshotRepository>();
               await auth.signOut();
-              try {
-                await cache.clear();
-              } catch (_) {
-                // The session is already cleared; a cache failure is harmless.
-              }
+              await snapshots.clearSnapshotCache();
               if (context.mounted) context.go('/');
             },
           ),

@@ -39,14 +39,16 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
   final SnapshotRepository _repository;
 
   Future<void> load() async {
-    emit(const LeaderboardLoading());
-    try {
-      emit(LeaderboardReady(await _repository.fetch()));
-    } on SnapshotFailure catch (error) {
-      emit(LeaderboardError(error.message));
-    } catch (_) {
-      emit(const LeaderboardError('Could not load the leaderboard.'));
+    if (state is! LeaderboardReady) {
+      final cached =
+          _repository.latestCached ?? await _repository.readCachedSnapshot();
+      if (cached != null) {
+        emit(LeaderboardReady(cached));
+      } else {
+        emit(const LeaderboardLoading());
+      }
     }
+    await refresh();
   }
 
   Future<void> refresh() async {

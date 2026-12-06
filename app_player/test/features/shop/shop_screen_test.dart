@@ -13,15 +13,27 @@ import 'package:player/ui/theme.dart';
 
 import '../../support/fixtures.dart';
 
-class _FakeSnapshots implements SnapshotRepository {
-  _FakeSnapshots(this.json);
+class _FakeSnapshots implements SnapshotRepository, SnapshotCacheSource {
+  _FakeSnapshots(this.json, {this.cached});
 
   final Map<String, dynamic> json;
+  final GameSnapshot? cached;
+  Completer<GameSnapshot>? gate;
   int fetches = 0;
+
+  @override
+  GameSnapshot? get latest => cached;
+
+  @override
+  Future<GameSnapshot?> readCached() async => cached;
+
+  @override
+  Future<void> clearCached() async {}
 
   @override
   Future<GameSnapshot> fetch() async {
     fetches += 1;
+    if (gate != null) return gate!.future;
     return GameSnapshot.fromJson(json);
   }
 }
@@ -404,5 +416,33 @@ void main() {
     expect(overlay.teams, hasLength(1));
     expect(overlay.teams.single.name, 'Blue Falcons');
     expect(overlay.teams.single.lat, closeTo(12.9716, 0.000001));
+  });
+
+  testWidgets('paints the cached shop while the refresh is still running', (
+    tester,
+  ) async {
+    final cached = GameSnapshot.fromJson(_shopJson(energy: 55));
+    final snapshots = _FakeSnapshots(_shopJson(energy: 120), cached: cached);
+    snapshots.gate = Completer<GameSnapshot>();
+
+    await tester.pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<SnapshotRepository>.value(value: snapshots),
+          RepositoryProvider<ShopRepository>.value(value: _FakeShop()),
+        ],
+        child: MaterialApp(theme: buildAppTheme(), home: const ShopScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('55 energy'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    snapshots.gate!.complete(GameSnapshot.fromJson(_shopJson(energy: 120)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('120 energy'), findsOneWidget);
+    expect(snapshots.fetches, 1);
   });
 }

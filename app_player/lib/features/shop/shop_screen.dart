@@ -32,32 +32,49 @@ class _ShopScreenState extends State<ShopScreen> {
     super.initState();
     _snapshots = context.read<SnapshotRepository>();
     _shop = context.read<ShopRepository>();
+    _snapshot = _snapshots.latestCached;
+    _loading = _snapshot == null;
     _load();
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (_snapshot == null) {
+      final cached = await _snapshots.readCachedSnapshot();
+      if (!mounted) return;
+      if (cached != null) {
+        setState(() {
+          _snapshot = cached;
+          _loading = false;
+        });
+      }
+    }
+
+    if (_snapshot == null) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+
     try {
       final snapshot = await _snapshots.fetch();
       if (!mounted) return;
       setState(() {
         _snapshot = snapshot;
         _loading = false;
+        _error = null;
       });
     } on SnapshotFailure catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error.message;
         _loading = false;
+        if (_snapshot == null) _error = error.message;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load the shop. Try again.';
         _loading = false;
+        if (_snapshot == null) _error = 'Could not load the shop. Try again.';
       });
     }
   }
@@ -187,6 +204,17 @@ class _ShopScreenState extends State<ShopScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppTokens.gutter),
         children: [
+          if (snapshot.stale) ...[
+            Card(
+              color: theme.colorScheme.secondaryContainer,
+              margin: EdgeInsets.zero,
+              child: const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Offline — showing the last saved shop.'),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           _EnergyCard(energy: snapshot.team.energy),
           const SizedBox(height: 24),
           Row(

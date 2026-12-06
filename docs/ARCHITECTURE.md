@@ -672,7 +672,9 @@ Five rules are enforced by the riddle feature, not by a generic guard:
 | Open session | server-owned; the client renders the timer from server timestamps |
 
 `rpc_event_snapshot(seq)` replaces the cache atomically after a reconnect, so a silently stale
-state cannot survive one.
+state cannot survive one. `CachingSnapshotRepository` also keeps the last snapshot in memory:
+shop, map, and leaderboard paint that copy immediately and refresh in the background. The map uses
+it for the first frame, then replaces fog, positions, and markers when the fresh snapshot arrives.
 
 ### 7.4 Map rendering
 

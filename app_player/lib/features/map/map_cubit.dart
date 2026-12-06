@@ -133,6 +133,19 @@ class MapCubit extends Cubit<MapState> {
 
   Future<void> load() async {
     if (isClosed) return;
+    if (state.snapshot == null) {
+      final cached =
+          _snapshots.latestCached ?? await _snapshots.readCachedSnapshot();
+      if (isClosed) return;
+      if (cached != null) {
+        _emit(
+          state.copyWith(snapshot: cached, loading: false, clearError: true),
+        );
+        _scheduleBlackout(cached);
+        _scheduleMeltdown(cached);
+        _watchEvents(cached);
+      }
+    }
     await refresh();
   }
 

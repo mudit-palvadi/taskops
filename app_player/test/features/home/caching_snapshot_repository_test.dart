@@ -49,6 +49,49 @@ void main() {
     expect(snapshot.stale, isFalse);
     expect(cache.data, isNotNull);
     expect(cache.writes, 1);
+    expect(repository.latest, same(snapshot));
+  });
+
+  test('readCached loads the persisted snapshot once', () async {
+    final cache = _Cache()..data = snapshotJson();
+    final repository = CachingSnapshotRepository(_Remote(), cache);
+
+    final first = await repository.readCached();
+    final second = await repository.readCached();
+
+    expect(first, isNotNull);
+    expect(first!.team.name, 'Blue Falcons');
+    expect(second, same(first));
+    expect(repository.latest, same(first));
+  });
+
+  test(
+    'an offline fetch after a cached read uses the latest memory copy',
+    () async {
+      final cache = _Cache()..data = snapshotJson();
+      final repository = CachingSnapshotRepository(
+        _Remote(failure: 'offline'),
+        cache,
+      );
+
+      await repository.readCached();
+      final snapshot = await repository.fetch();
+
+      expect(snapshot.stale, isTrue);
+      expect(snapshot.team.name, 'Blue Falcons');
+    },
+  );
+
+  test('clearCached drops the memory and persisted copies', () async {
+    final cache = _Cache();
+    final repository = CachingSnapshotRepository(_Remote(), cache);
+    await repository.fetch();
+    expect(repository.latest, isNotNull);
+
+    await repository.clearCached();
+
+    expect(repository.latest, isNull);
+    expect(cache.data, isNull);
   });
 
   test('an offline fetch returns the cached snapshot as stale', () async {

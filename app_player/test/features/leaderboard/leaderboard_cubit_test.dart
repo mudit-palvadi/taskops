@@ -5,9 +5,19 @@ import 'package:player/features/leaderboard/leaderboard_cubit.dart';
 
 import '../../support/fixtures.dart';
 
-class _FakeRepository implements SnapshotRepository {
+class _FakeRepository implements SnapshotRepository, SnapshotCacheSource {
   bool fail = false;
   int fetches = 0;
+  GameSnapshot? cached;
+
+  @override
+  GameSnapshot? get latest => cached;
+
+  @override
+  Future<GameSnapshot?> readCached() async => cached;
+
+  @override
+  Future<void> clearCached() async {}
 
   @override
   Future<GameSnapshot> fetch() async {
@@ -46,6 +56,18 @@ void main() {
 
     repository.fail = true;
     await cubit.refresh();
+
+    expect(cubit.state, isA<LeaderboardReady>());
+    expect((cubit.state as LeaderboardReady).snapshot.team.points, 430);
+  });
+
+  test('a cached board stays visible when the refresh fails', () async {
+    final repository = _FakeRepository()
+      ..cached = buildSnapshot()
+      ..fail = true;
+    final cubit = LeaderboardCubit(repository);
+
+    await cubit.load();
 
     expect(cubit.state, isA<LeaderboardReady>());
     expect((cubit.state as LeaderboardReady).snapshot.team.points, 430);
