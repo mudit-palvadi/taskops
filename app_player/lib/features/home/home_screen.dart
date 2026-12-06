@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../domain/game_snapshot.dart';
+import '../gate/gate_models.dart';
 import '../riddle/riddle_screen.dart';
 import 'home_cubit.dart';
 import 'zone_sheet.dart';
@@ -392,7 +393,7 @@ class _BlackoutCardState extends State<_BlackoutCard> {
                   Text(
                     active
                         ? '${labels.isEmpty ? 'Some zones are' : labels.join(' · ')} locked.'
-                        : 'Zones lock for a short maintenance window.',
+                        : '4–5 zones lock for a short maintenance window.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: foreground.withValues(alpha: 0.85),
                     ),
@@ -586,6 +587,10 @@ class _ZoneSection extends StatelessWidget {
           Navigator.of(sheetContext).pop();
           _openRiddle(context, task, zoneLabel: zone.label);
         },
+        onGate: (task) {
+          Navigator.of(sheetContext).pop();
+          _openGate(context, task);
+        },
       ),
     );
   }
@@ -635,11 +640,10 @@ class _ZoneSection extends StatelessWidget {
                 trailing: task.gateRequired && !task.gatePassed
                     ? const Chip(label: Text('Gate'))
                     : null,
-                onTap:
-                    !enabled ||
-                        task.state == TaskState.completed ||
-                        (task.gateRequired && !task.gatePassed)
+                onTap: !enabled || task.state == TaskState.completed
                     ? null
+                    : task.gateRequired && !task.gatePassed
+                    ? () => _openGate(context, task)
                     : () => _openRiddle(context, task, zoneLabel: zone.label),
               ),
             ),
@@ -853,6 +857,20 @@ Future<void> _openSabotage(BuildContext context) async {
   await context.push('/sabotage');
   if (!context.mounted) return;
   await context.read<HomeCubit>().refresh();
+}
+
+Future<void> _openGate(BuildContext context, TaskView task) async {
+  final passed = await context.push<bool>(
+    '/gate',
+    extra: GateArgs(
+      targetType: GateTargetType.task,
+      targetId: task.id,
+      title: task.riddleMd,
+      seed: task.id,
+    ),
+  );
+  if (!context.mounted) return;
+  if (passed == true) await context.read<HomeCubit>().refresh();
 }
 
 Future<void> _openRiddle(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
@@ -27,7 +28,10 @@ const _zonesLineLayer = 'to5-zones-line';
 const _zonesSelectedLayer = 'to5-zones-selected-line';
 const _zonesFogLayer = 'to5-zones-fog';
 const _zonesFogLineLayer = 'to5-zones-fog-line';
+const _zonesBlackoutFillLayer = 'to5-zones-blackout-stripes';
+const _zonesBlackoutEdgeLayer = 'to5-zones-blackout-edge';
 const _zonesLabelLayer = 'to5-zones-label';
+const _blackoutStripesImage = 'to5-blackout-stripes';
 const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
 const _arrivedLayer = 'to5-arrived';
@@ -91,6 +95,29 @@ Map<String, dynamic> _maskRect(
   };
 }
 
+/// 16×16 premultiplied RGBA tile: red diagonal stripes on transparent.
+Uint8List _blackoutStripePixels() {
+  const size = 16;
+  const period = 8;
+  const stripeWidth = 3;
+  const alpha = 200;
+  const red = 220;
+  const green = 38;
+  const blue = 38;
+  final pixels = Uint8List(size * size * 4);
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      if ((x + y) % period >= stripeWidth) continue;
+      final index = (y * size + x) * 4;
+      pixels[index] = red * alpha ~/ 255;
+      pixels[index + 1] = green * alpha ~/ 255;
+      pixels[index + 2] = blue * alpha ~/ 255;
+      pixels[index + 3] = alpha;
+    }
+  }
+  return pixels;
+}
+
 /// The real Mapbox surface. Only constructed when a public token is supplied
 /// through `--dart-define=MAPBOX_ACCESS_TOKEN=...`.
 class MapboxMapSurface extends StatefulWidget {
@@ -124,6 +151,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
   bool _styleReady = false;
   bool _sourcesReady = false;
   bool _layersReady = false;
+  bool _blackoutImageReady = false;
   bool _cameraSet = false;
   bool _applying = false;
   MapRenderModel? _pending;
@@ -350,6 +378,25 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
       _sourcesReady = true;
     }
 
+    if (!_blackoutImageReady) {
+      try {
+        if (!await map.hasStyleImage(_blackoutStripesImage)) {
+          await map.addImage(
+            _blackoutStripesImage,
+            1.0,
+            StyleImage.rgba(
+              width: 16,
+              height: 16,
+              pixels: _blackoutStripePixels(),
+            ),
+          );
+        }
+        _blackoutImageReady = true;
+      } catch (error, stackTrace) {
+        debugPrint('Map blackout pattern error: $error\n$stackTrace');
+      }
+    }
+
     // Inline GeoJSON is not part of a volatile source update in 3.36.1, so set
     // the data property explicitly after the source exists.
     await map.setStyleSourceProperty(_zonesSource, 'data', model.zonesGeoJson);
@@ -507,6 +554,29 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ]
         ..lineColor = 0xFFE5E7EB
         ..lineWidth = 1.2,
+    );
+    await _addLayerIfMissing(
+      map,
+      FillLayer(id: _zonesBlackoutFillLayer, sourceId: _zonesSource)
+        ..filter = const [
+          '==',
+          ['get', 'blacked_out'],
+          true,
+        ]
+        ..fillPattern = _blackoutStripesImage
+        ..fillOpacity = 0.92,
+    );
+    await _addLayerIfMissing(
+      map,
+      LineLayer(id: _zonesBlackoutEdgeLayer, sourceId: _zonesSource)
+        ..filter = const [
+          '==',
+          ['get', 'blacked_out'],
+          true,
+        ]
+        ..lineColor = 0xFFEF4444
+        ..lineWidth = 2.2
+        ..lineOpacity = 0.95,
     );
     await _addLayerIfMissing(
       map,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/ids.dart';
 import '../../domain/game_snapshot.dart';
+import '../gate/gate_models.dart';
 import 'lootbox_repository.dart';
 
 /// P-11: the lootbox sheet. It shows why a box cannot be opened, keeps the
@@ -161,6 +163,13 @@ class _LootboxSheetState extends State<LootboxSheet> {
             message: 'Pass the mini-game gate to open this lootbox.',
           ),
           const SizedBox(height: 20),
+          FilledButton.icon(
+            key: const ValueKey('lootbox-gate'),
+            onPressed: _clearGate,
+            icon: const Icon(Icons.lock_open),
+            label: const Text('Clear gate'),
+          ),
+          const SizedBox(height: 8),
           FilledButton.tonal(
             key: const ValueKey('lootbox-close'),
             onPressed: _close,
@@ -209,6 +218,20 @@ class _LootboxSheetState extends State<LootboxSheet> {
   }
 
   void _close() => Navigator.of(context).pop();
+
+  Future<void> _clearGate() async {
+    final passed = await context.push<bool>(
+      '/gate',
+      extra: GateArgs(
+        targetType: GateTargetType.lootbox,
+        targetId: widget.lootbox.id,
+        title: 'Lootbox gate',
+        seed: widget.lootbox.id,
+      ),
+    );
+    if (!mounted) return;
+    if (passed == true) Navigator.of(context).pop();
+  }
 
   void _closeWithResult() => Navigator.of(context).pop(_result);
 

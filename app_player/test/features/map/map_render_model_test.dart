@@ -135,6 +135,7 @@ void main() {
     expect(properties['zone_id'], 'z-black');
     expect(properties['label'], 'A1');
     expect(properties['visual'], 'blacked_out');
+    expect(properties['blacked_out'], isTrue);
     expect(properties['selectable'], isTrue);
     final geometry = features.first['geometry'] as Map<String, dynamic>;
     expect(geometry['type'], 'Polygon');

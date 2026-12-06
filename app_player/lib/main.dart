@@ -18,6 +18,9 @@ import 'core/supabase_bootstrap.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/gate/gate_models.dart';
+import 'features/gate/gate_repository.dart';
+import 'features/gate/gate_screen.dart';
 import 'features/home/caching_snapshot_repository.dart';
 import 'features/home/snapshot_repository.dart';
 import 'features/leaderboard/leaderboard_screen.dart';
@@ -52,6 +55,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
     this.snapshotEvents,
     this.riddleRepository,
     this.shopRepository,
+    this.gateRepository,
     this.sabotageRepository,
     this.lootboxRepository,
     this.meltdownRepository,
@@ -69,6 +73,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
   final SnapshotEvents? snapshotEvents;
   final RiddleRepository? riddleRepository;
   final ShopRepository? shopRepository;
+  final GateRepository? gateRepository;
   final SabotageRepository? sabotageRepository;
   final LootboxRepository? lootboxRepository;
   final MeltdownRepository? meltdownRepository;
@@ -109,6 +114,14 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(path: '/shop', builder: (context, state) => const ShopScreen()),
+      GoRoute(
+        path: '/gate',
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is GateArgs) return GateScreen(args: extra);
+          return const Scaffold(body: Center(child: Text('Gate unavailable.')));
+        },
+      ),
       GoRoute(
         path: '/sabotage',
         builder: (context, state) => const SabotageScreen(),
@@ -151,6 +164,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         widget.snapshotEvents != null ||
         widget.riddleRepository != null ||
         widget.shopRepository != null ||
+        widget.gateRepository != null ||
         widget.sabotageRepository != null ||
         widget.lootboxRepository != null ||
         widget.meltdownRepository != null ||
@@ -171,6 +185,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     final events = widget.snapshotEvents ?? SupabaseSnapshotEvents();
     final riddles = widget.riddleRepository ?? SupabaseRiddleRepository();
     final shop = widget.shopRepository ?? SupabaseShopRepository();
+    final gates = widget.gateRepository ?? SupabaseGateRepository();
     final sabotage = widget.sabotageRepository ?? SupabaseSabotageRepository();
     final lootboxes = widget.lootboxRepository ?? SupabaseLootboxRepository();
     final meltdowns = widget.meltdownRepository ?? SupabaseMeltdownRepository();
@@ -189,6 +204,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         RepositoryProvider<SnapshotEvents>.value(value: events),
         RepositoryProvider<RiddleRepository>.value(value: riddles),
         RepositoryProvider<ShopRepository>.value(value: shop),
+        RepositoryProvider<GateRepository>.value(value: gates),
         RepositoryProvider<SabotageRepository>.value(value: sabotage),
         RepositoryProvider<LootboxRepository>.value(value: lootboxes),
         RepositoryProvider<MeltdownRepository>.value(value: meltdowns),

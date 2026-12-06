@@ -41,6 +41,7 @@ void main() {
     final snapshot = buildSnapshot();
     final zone = snapshot.zoneById('z2')!;
     TaskView? opened;
+    TaskView? gated;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -50,6 +51,7 @@ void main() {
             zone: zone,
             tasks: snapshot.tasksForZone('z2'),
             onOpen: (task) => opened = task,
+            onGate: (task) => gated = task,
           ),
         ),
       ),
@@ -60,6 +62,7 @@ void main() {
 
     await tester.tap(find.text('Find the blue door.'));
     expect(opened, isNull);
+    expect(gated?.id, 't2');
   });
 
   testWidgets('a completed riddle cannot be opened', (tester) async {

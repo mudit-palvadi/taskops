@@ -99,6 +99,7 @@ class MapRenderModel {
           'label': zone.label,
           'visual': visual.wire,
           'explored': explored,
+          'blacked_out': zone.blackedOut,
           'selected': selected,
           'selectable': true,
         }),

@@ -102,6 +102,7 @@ void main() {
       find.text('Pass the mini-game gate to open this lootbox.'),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('lootbox-gate')), findsOneWidget);
     expect(find.byKey(const ValueKey('lootbox-open')), findsNothing);
   });
 

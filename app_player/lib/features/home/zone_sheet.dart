@@ -12,12 +12,14 @@ class ZoneSheet extends StatelessWidget {
     required this.zone,
     required this.tasks,
     required this.onOpen,
+    this.onGate,
     this.enabled = true,
   });
 
   final ZoneView zone;
   final List<TaskView> tasks;
   final ValueChanged<TaskView> onOpen;
+  final ValueChanged<TaskView>? onGate;
   final bool enabled;
 
   @override
@@ -46,7 +48,12 @@ class ZoneSheet extends StatelessWidget {
             Text('Riddles in this zone', style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
             for (final task in tasks)
-              _ZoneTaskTile(task: task, enabled: enabled, onOpen: onOpen),
+              _ZoneTaskTile(
+                task: task,
+                enabled: enabled,
+                onOpen: onOpen,
+                onGate: onGate == null ? null : () => onGate!(task),
+              ),
           ],
         ),
       ),
@@ -59,11 +66,13 @@ class _ZoneTaskTile extends StatelessWidget {
     required this.task,
     required this.enabled,
     required this.onOpen,
+    required this.onGate,
   });
 
   final TaskView task;
   final bool enabled;
   final ValueChanged<TaskView> onOpen;
+  final VoidCallback? onGate;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +112,11 @@ class _ZoneTaskTile extends StatelessWidget {
               ),
           ],
         ),
-        onTap: canOpen ? () => onOpen(task) : null,
+        onTap: canOpen
+            ? () => onOpen(task)
+            : enabled && locked && !completed && onGate != null
+            ? onGate
+            : null,
       ),
     );
   }
