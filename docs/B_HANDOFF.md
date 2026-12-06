@@ -60,7 +60,9 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 - **Shared position:** `app_player/lib/core/position/location_service.dart` provides
   `LocationService.fixes`, `latest`, `start()`, `stop()`, `dispose()`. It is app-scoped and starts
   after the location permission is granted. Read it from the map route; do not start a separate
-  GPS stream.
+  GPS stream. The tracker flushes a pending batch every 2 seconds; `rpc_report_positions` records
+  every zone crossed in the batch and returns `visited_zone_ids`, so the map can refresh fog without
+  waiting for a full batch or a manual reload.
 - **Typed snapshot:** `GameSnapshot` now exposes `zones[].geom`, `blackouts`, `meltdown`,
   `lootboxes`, `shop`, and `TeamHeader.shieldUntil`. `GameSnapshot.raw` keeps the full server JSON
   as a fallback.
