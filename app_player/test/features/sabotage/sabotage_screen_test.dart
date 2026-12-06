@@ -44,6 +44,12 @@ class _FakeSabotage implements SabotageRepository {
   }
 }
 
+class _MapResult {
+  _MapResult([this.value]);
+
+  List<String>? value;
+}
+
 Map<String, dynamic> _sabotageJson({
   bool isImposter = true,
   Map<String, dynamic>? sabotage,
@@ -72,7 +78,7 @@ Future<void> _pump(
   WidgetTester tester, {
   required _FakeSnapshots snapshots,
   required _FakeSabotage sabotage,
-  List<String>? mapResult,
+  _MapResult? map,
 }) async {
   final router = GoRouter(
     initialLocation: '/sabotage',
@@ -85,10 +91,16 @@ Future<void> _pump(
         path: '/map',
         builder: (context, state) => Scaffold(
           body: Center(
-            child: TextButton(
-              key: const ValueKey('close-map'),
-              onPressed: () => context.pop<List<String>>(mapResult),
-              child: const Text('close map'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(state.uri.toString(), key: const ValueKey('map-uri')),
+                TextButton(
+                  key: const ValueKey('close-map'),
+                  onPressed: () => context.pop<List<String>>(map?.value),
+                  child: const Text('close map'),
+                ),
+              ],
             ),
           ),
         ),
@@ -108,16 +120,21 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-Future<void> _openFallbackList(WidgetTester tester) async {
-  await tester.tap(find.text('Pick zones from a list'));
+Future<void> _openMap(WidgetTester tester) async {
+  final pick = find.byKey(const ValueKey('sabotage-pick-map'));
+  await tester.scrollUntilVisible(pick, 200);
+  await tester.tap(pick);
   await tester.pumpAndSettle();
 }
 
-Future<void> _openMapAndClose(WidgetTester tester) async {
-  await tester.tap(find.text('Choose zones on the map'));
-  await tester.pumpAndSettle();
+Future<void> _closeMap(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('close-map')));
   await tester.pumpAndSettle();
+}
+
+Future<void> _pickZones(WidgetTester tester) async {
+  await _openMap(tester);
+  await _closeMap(tester);
 }
 
 Future<void> _useZoneBlock(WidgetTester tester) async {
@@ -130,9 +147,8 @@ Future<void> _useZoneBlock(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('shows the available power and both sabotage options', (
-    tester,
-  ) async {
+  testWidgets('shows map-only zone picking and disables use until zones are '
+      'picked', (tester) async {
     await _pump(
       tester,
       snapshots: _FakeSnapshots(_sabotageJson()),
@@ -144,17 +160,170 @@ void main() {
     expect(find.textContaining('Blocks 1–3 zones'), findsOneWidget);
     expect(find.text('Reactor meltdown'), findsOneWidget);
     expect(find.textContaining('opens two sites'), findsOneWidget);
-    expect(find.text('Coming soon'), findsNothing);
-    expect(
-      find.byKey(const ValueKey('sabotage-option-reactor')),
-      findsOneWidget,
-    );
-    expect(find.text('Pick zones from a list'), findsOneWidget);
+
+    expect(find.text('Choose 1-3 zones on the map'), findsOneWidget);
+    expect(find.text('No zones selected yet.'), findsOneWidget);
+    expect(find.text('Select zones on map'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-pick-map')), findsOneWidget);
+
+    // The old numbered/checkbox zone list is gone.
+    expect(find.text('Pick zones from a list'), findsNothing);
+    expect(find.text('Hide zone list'), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.byKey(const ValueKey('sabotage-zone-z1')), findsNothing);
+
+    // The picker only opens from the button, never on load.
+    expect(find.byKey(const ValueKey('map-uri')), findsNothing);
 
     final use = find.byKey(const ValueKey('sabotage-use'));
     await tester.scrollUntilVisible(use, 200);
-    final button = tester.widget<FilledButton>(use);
-    expect(button.onPressed, isNull);
+    expect(tester.widget<FilledButton>(use).onPressed, isNull);
+  });
+
+  testWidgets('the map button opens the zone picker and returns chips', (
+    tester,
+  ) async {
+    final map = _MapResult(['z2', 'z1']);
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson()),
+      sabotage: _FakeSabotage(),
+      map: map,
+    );
+
+    await _openMap(tester);
+
+    expect(find.text('/map?mode=zone_pick&max=3'), findsOneWidget);
+
+    await _closeMap(tester);
+
+    expect(find.byKey(const ValueKey('sabotage-selected-z1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-selected-z2')), findsOneWidget);
+    expect(find.text('Zone A1'), findsOneWidget);
+    expect(find.text('Zone A2'), findsOneWidget);
+    expect(find.text('No zones selected yet.'), findsNothing);
+
+    final use = find.byKey(const ValueKey('sabotage-use'));
+    await tester.scrollUntilVisible(use, 200);
+    expect(tester.widget<FilledButton>(use).onPressed, isNotNull);
+  });
+
+  testWidgets('selected zones can be removed and use disables when empty', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson()),
+      sabotage: _FakeSabotage(),
+      map: _MapResult(['z1', 'z2']),
+    );
+
+    await _pickZones(tester);
+
+    final firstChip = find.byKey(const ValueKey('sabotage-selected-z1'));
+    final secondChip = find.byKey(const ValueKey('sabotage-selected-z2'));
+    expect(firstChip, findsOneWidget);
+    expect(secondChip, findsOneWidget);
+
+    final removeSecond = find.byKey(const ValueKey('sabotage-remove-z2'));
+    await tester.scrollUntilVisible(removeSecond, 150);
+    await tester.tap(removeSecond);
+    await tester.pumpAndSettle();
+
+    expect(secondChip, findsNothing);
+    expect(firstChip, findsOneWidget);
+
+    final removeFirst = find.byKey(const ValueKey('sabotage-remove-z1'));
+    await tester.scrollUntilVisible(removeFirst, 150);
+    await tester.tap(removeFirst);
+    await tester.pumpAndSettle();
+
+    expect(firstChip, findsNothing);
+    expect(find.text('No zones selected yet.'), findsOneWidget);
+
+    final use = find.byKey(const ValueKey('sabotage-use'));
+    await tester.scrollUntilVisible(use, 200);
+    expect(tester.widget<FilledButton>(use).onPressed, isNull);
+  });
+
+  testWidgets('cancelling the map keeps the zones picked earlier', (
+    tester,
+  ) async {
+    final map = _MapResult(['z1', 'z2']);
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson()),
+      sabotage: _FakeSabotage(),
+      map: map,
+    );
+
+    await _pickZones(tester);
+    expect(find.byKey(const ValueKey('sabotage-selected-z1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-selected-z2')), findsOneWidget);
+
+    map.value = null;
+    await _pickZones(tester);
+
+    expect(find.byKey(const ValueKey('sabotage-selected-z1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-selected-z2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-zone-error')), findsNothing);
+  });
+
+  testWidgets('empty or stale map results show an inline error, not a list', (
+    tester,
+  ) async {
+    final map = _MapResult([]);
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson()),
+      sabotage: _FakeSabotage(),
+      map: map,
+    );
+
+    await _pickZones(tester);
+
+    expect(find.text('No zones were selected on the map.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-zone-error')), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text('Pick zones from a list'), findsNothing);
+
+    map.value = ['gone'];
+    await _pickZones(tester);
+
+    expect(find.text('Those zones are no longer available.'), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+
+    final use = find.byKey(const ValueKey('sabotage-use'));
+    await tester.scrollUntilVisible(use, 200);
+    expect(tester.widget<FilledButton>(use).onPressed, isNull);
+  });
+
+  testWidgets('no more than three zones can be selected from the map', (
+    tester,
+  ) async {
+    final sabotage = _FakeSabotage();
+    await _pump(
+      tester,
+      snapshots: _FakeSnapshots(_sabotageJson(zoneCount: 4)),
+      sabotage: sabotage,
+      map: _MapResult(['z1', 'z2', 'z3', 'z4']),
+    );
+
+    await _pickZones(tester);
+
+    expect(find.byKey(const ValueKey('sabotage-selected-z1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-selected-z2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-selected-z3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sabotage-selected-z4')), findsNothing);
+
+    await _useZoneBlock(tester);
+
+    expect(sabotage.calls.single.zoneIds, ['z1', 'z2', 'z3']);
+    expect(find.text('Sabotage deployed'), findsOneWidget);
   });
 
   testWidgets('the map route selects zones and deploys the block', (
@@ -166,13 +335,10 @@ void main() {
       tester,
       snapshots: snapshots,
       sabotage: sabotage,
-      mapResult: ['z2', 'z1'],
+      map: _MapResult(['z2', 'z1']),
     );
 
-    await tester.tap(find.text('Choose zones on the map'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('close-map')));
-    await tester.pumpAndSettle();
+    await _pickZones(tester);
 
     expect(find.byKey(const ValueKey('sabotage-selected-z1')), findsOneWidget);
     expect(find.byKey(const ValueKey('sabotage-selected-z2')), findsOneWidget);
@@ -203,8 +369,10 @@ void main() {
 
     expect(find.text('Meltdown consequence'), findsOneWidget);
     expect(find.textContaining('two red sites'), findsOneWidget);
-    expect(find.text('Choose zones on the map'), findsNothing);
+    expect(find.text('Choose 1-3 zones on the map'), findsNothing);
+    expect(find.text('Select zones on map'), findsNothing);
     expect(find.text('Pick zones from a list'), findsNothing);
+    expect(find.byType(InputChip), findsNothing);
 
     final use = find.byKey(const ValueKey('sabotage-use'));
     await tester.scrollUntilVisible(use, 200);
@@ -237,15 +405,10 @@ void main() {
       tester,
       snapshots: _FakeSnapshots(_sabotageJson()),
       sabotage: sabotage,
+      map: _MapResult(['z1']),
     );
 
-    await _openFallbackList(tester);
-    final first = find.byKey(const ValueKey('sabotage-zone-z1'));
-    await tester.scrollUntilVisible(first, 150);
-    await tester.ensureVisible(first);
-    await tester.pumpAndSettle();
-    await tester.tap(first);
-    await tester.pumpAndSettle();
+    await _pickZones(tester);
 
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 900));
     await tester.pumpAndSettle();
@@ -263,64 +426,6 @@ void main() {
     expect(sabotage.calls.single.zoneIds, isEmpty);
     expect(find.text('Meltdown started'), findsOneWidget);
     expect(find.text('Blocked zones'), findsNothing);
-  });
-
-  testWidgets('a null map result falls back to the multi-select list', (
-    tester,
-  ) async {
-    final sabotage = _FakeSabotage();
-    await _pump(
-      tester,
-      snapshots: _FakeSnapshots(_sabotageJson()),
-      sabotage: sabotage,
-    );
-
-    await _openMapAndClose(tester);
-
-    final first = find.byKey(const ValueKey('sabotage-zone-z1'));
-    final third = find.byKey(const ValueKey('sabotage-zone-z3'));
-    await tester.scrollUntilVisible(first, 150);
-    await tester.tap(first);
-    await tester.scrollUntilVisible(third, 150);
-    await tester.tap(third);
-    await tester.pumpAndSettle();
-
-    await _useZoneBlock(tester);
-
-    expect(sabotage.calls.single.zoneIds, ['z1', 'z3']);
-    expect(find.text('Sabotage deployed'), findsOneWidget);
-  });
-
-  testWidgets('no more than three zones can be selected', (tester) async {
-    final sabotage = _FakeSabotage();
-    await _pump(
-      tester,
-      snapshots: _FakeSnapshots(_sabotageJson(zoneCount: 4)),
-      sabotage: sabotage,
-    );
-
-    await _openFallbackList(tester);
-
-    for (final id in ['z1', 'z2', 'z3']) {
-      final chip = find.byKey(ValueKey('sabotage-zone-$id'));
-      await tester.scrollUntilVisible(chip, 150);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-    }
-
-    final fourth = find.byKey(const ValueKey('sabotage-zone-z4'));
-    await tester.scrollUntilVisible(fourth, 150);
-    await tester.tap(fourth);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Choose at most three zones.'), findsOneWidget);
-    expect(find.byKey(const ValueKey('sabotage-selected-z4')), findsNothing);
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
-    await _useZoneBlock(tester);
-
-    expect(sabotage.calls.single.zoneIds, ['z1', 'z2', 'z3']);
   });
 
   testWidgets('an existing sabotage shows the power as used', (tester) async {
@@ -394,14 +499,10 @@ void main() {
       tester,
       snapshots: _FakeSnapshots(_sabotageJson()),
       sabotage: sabotage,
+      map: _MapResult(['z1']),
     );
 
-    await _openFallbackList(tester);
-    final first = find.byKey(const ValueKey('sabotage-zone-z1'));
-    await tester.scrollUntilVisible(first, 150);
-    await tester.tap(first);
-    await tester.pumpAndSettle();
-
+    await _pickZones(tester);
     await _useZoneBlock(tester);
 
     expect(find.text('Use zone block?'), findsOneWidget);
@@ -453,15 +554,10 @@ void main() {
       tester,
       snapshots: _FakeSnapshots(_sabotageJson()),
       sabotage: _FakeSabotage(),
+      map: _MapResult(['z1', 'z2', 'z3']),
     );
 
-    await _openFallbackList(tester);
-    final first = find.byKey(const ValueKey('sabotage-zone-z1'));
-    await tester.scrollUntilVisible(first, 150);
-    await tester.ensureVisible(first);
-    await tester.pumpAndSettle();
-    await tester.tap(first);
-    await tester.pumpAndSettle();
+    await _pickZones(tester);
 
     final use = find.byKey(const ValueKey('sabotage-use'));
     await tester.scrollUntilVisible(use, 200);

@@ -34,8 +34,8 @@ class _SabotageScreenState extends State<SabotageScreen> {
   GameSnapshot? _snapshot;
   SabotageResult? _result;
   String? _error;
+  String? _zonePickError;
   bool _loading = true;
-  bool _manualZones = false;
   _SabotageKind _kind = _SabotageKind.zoneLockout;
   final Set<String> _selectedZoneIds = {};
 
@@ -95,21 +95,23 @@ class _SabotageScreenState extends State<SabotageScreen> {
       picked = null;
     }
     if (!mounted) return;
+    if (picked == null) return;
 
     final known = snapshot.zones.map((zone) => zone.id).toSet();
     final chosen = <String>[];
-    if (picked != null) {
-      for (final id in picked) {
-        if (known.contains(id) && !chosen.contains(id)) chosen.add(id);
-        if (chosen.length == 3) break;
-      }
+    for (final id in picked) {
+      if (!known.contains(id) || chosen.contains(id)) continue;
+      chosen.add(id);
+      if (chosen.length == 3) break;
     }
 
     if (chosen.isEmpty) {
-      setState(() => _manualZones = true);
-      if (picked != null && picked.isNotEmpty) {
-        _toast('Those zones are no longer available.');
-      }
+      final emptyPick = picked.isEmpty;
+      setState(() {
+        _zonePickError = emptyPick
+            ? 'No zones were selected on the map.'
+            : 'Those zones are no longer available.';
+      });
       return;
     }
 
@@ -117,20 +119,13 @@ class _SabotageScreenState extends State<SabotageScreen> {
       _selectedZoneIds
         ..clear()
         ..addAll(chosen);
-      _manualZones = false;
+      _zonePickError = null;
     });
   }
 
-  void _toggleZone(String zoneId) {
-    if (_selectedZoneIds.contains(zoneId)) {
-      setState(() => _selectedZoneIds.remove(zoneId));
-      return;
-    }
-    if (_selectedZoneIds.length >= 3) {
-      _toast('Choose at most three zones.');
-      return;
-    }
-    setState(() => _selectedZoneIds.add(zoneId));
+  void _removeZone(String zoneId) {
+    if (!_selectedZoneIds.contains(zoneId)) return;
+    setState(() => _selectedZoneIds.remove(zoneId));
   }
 
   Future<void> _confirm() async {
@@ -161,12 +156,6 @@ class _SabotageScreenState extends State<SabotageScreen> {
 
   void _close() {
     if (context.canPop()) context.pop();
-  }
-
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   List<ZoneView> _selectedZones(GameSnapshot snapshot) {
@@ -219,12 +208,10 @@ class _SabotageScreenState extends State<SabotageScreen> {
     return _AvailableBody(
       selectedKind: _kind,
       onSelectKind: (kind) => setState(() => _kind = kind),
-      zones: snapshot.zones,
-      selectedZoneIds: _selectedZoneIds,
-      manualZones: _manualZones,
+      selectedZones: _selectedZones(snapshot),
+      zonePickError: _zonePickError,
       onPickMap: _pickZonesOnMap,
-      onToggleManual: () => setState(() => _manualZones = !_manualZones),
-      onToggleZone: _toggleZone,
+      onRemoveZone: _removeZone,
       onConfirm: _confirm,
     );
   }
@@ -234,23 +221,19 @@ class _AvailableBody extends StatelessWidget {
   const _AvailableBody({
     required this.selectedKind,
     required this.onSelectKind,
-    required this.zones,
-    required this.selectedZoneIds,
-    required this.manualZones,
+    required this.selectedZones,
+    required this.zonePickError,
     required this.onPickMap,
-    required this.onToggleManual,
-    required this.onToggleZone,
+    required this.onRemoveZone,
     required this.onConfirm,
   });
 
   final _SabotageKind selectedKind;
   final ValueChanged<_SabotageKind> onSelectKind;
-  final List<ZoneView> zones;
-  final Set<String> selectedZoneIds;
-  final bool manualZones;
+  final List<ZoneView> selectedZones;
+  final String? zonePickError;
   final VoidCallback onPickMap;
-  final VoidCallback onToggleManual;
-  final ValueChanged<String> onToggleZone;
+  final ValueChanged<String> onRemoveZone;
   final VoidCallback onConfirm;
 
   @override
@@ -258,12 +241,6 @@ class _AvailableBody extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isReactor = selectedKind == _SabotageKind.reactor;
-    final byId = {for (final zone in zones) zone.id: zone};
-    final chosen = [
-      for (final id in selectedZoneIds)
-        if (byId[id] != null) byId[id]!,
-    ]..sort((a, b) => a.label.compareTo(b.label));
-    final sortedZones = [...zones]..sort((a, b) => a.label.compareTo(b.label));
 
     return ListView(
       padding: const EdgeInsets.all(AppTokens.gutter),
@@ -346,68 +323,55 @@ class _AvailableBody extends StatelessWidget {
           const _SectionTitle('Zones to block'),
           const SizedBox(height: 4),
           Text(
-            'Choose 1–3 zones. Your team and shielded teams can still score '
-            'there.',
+            'Choose 1-3 zones on the map',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
           ),
-          if (chosen.isNotEmpty) ...[
-            const SizedBox(height: 12),
+          const SizedBox(height: 12),
+          if (selectedZones.isEmpty)
+            Text(
+              'No zones selected yet.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            )
+          else
             Wrap(
               spacing: 8,
               runSpacing: 4,
               children: [
-                for (final zone in chosen)
+                for (final zone in selectedZones)
                   InputChip(
                     key: ValueKey('sabotage-selected-${zone.id}'),
                     label: Text('Zone ${zone.label}'),
-                    onDeleted: () => onToggleZone(zone.id),
+                    deleteIcon: Icon(
+                      Icons.close,
+                      key: ValueKey('sabotage-remove-${zone.id}'),
+                    ),
+                    onDeleted: () => onRemoveZone(zone.id),
                   ),
               ],
             ),
-          ],
           const SizedBox(height: 12),
-          OutlinedButton.icon(
+          FilledButton.icon(
+            key: const ValueKey('sabotage-pick-map'),
             onPressed: onPickMap,
             icon: const Icon(Icons.map_outlined),
-            label: const Text('Choose zones on the map'),
+            label: const Text('Select zones on map'),
           ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: onToggleManual,
-            child: Text(
-              manualZones ? 'Hide zone list' : 'Pick zones from a list',
-            ),
-          ),
-          if (manualZones) ...[
+          if (zonePickError != null) ...[
             const SizedBox(height: 8),
-            if (sortedZones.isEmpty)
-              Text(
-                'No zones are available right now.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final zone in sortedZones)
-                    FilterChip(
-                      key: ValueKey('sabotage-zone-${zone.id}'),
-                      label: Text(zone.label),
-                      selected: selectedZoneIds.contains(zone.id),
-                      onSelected: (_) => onToggleZone(zone.id),
-                    ),
-                ],
-              ),
+            Text(
+              zonePickError!,
+              key: const ValueKey('sabotage-zone-error'),
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
           ],
           const SizedBox(height: 20),
           FilledButton.icon(
             key: const ValueKey('sabotage-use'),
-            onPressed: chosen.isEmpty ? null : onConfirm,
+            onPressed: selectedZones.isEmpty ? null : onConfirm,
             icon: const Icon(Icons.flash_on),
             label: const Text('Use zone block'),
           ),
