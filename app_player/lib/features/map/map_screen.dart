@@ -10,11 +10,9 @@ import '../../core/position/location_service.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
 import '../home/snapshot_repository.dart';
-import '../home/zone_sheet.dart';
 import '../lootbox/lootbox_repository.dart';
 import '../lootbox/lootbox_sheet.dart';
 import '../radar/radar_overlay.dart';
-import '../riddle/riddle_screen.dart';
 import 'map_cubit.dart';
 import 'map_render_model.dart';
 import 'map_surface.dart';
@@ -239,13 +237,8 @@ class _MapScreenState extends State<MapScreen> {
 
   void _onZoneTap(String zoneId) {
     final cubit = _cubit;
-    final snapshot = cubit?.state.snapshot;
-    if (cubit == null || snapshot == null) return;
-    if (_selectionEnabled) {
-      cubit.toggleZone(zoneId);
-      return;
-    }
-    unawaited(_openZone(snapshot, zoneId));
+    if (cubit == null || !_selectionEnabled) return;
+    cubit.toggleZone(zoneId);
   }
 
   void _onLootboxTap(String lootboxId) {
@@ -263,47 +256,6 @@ class _MapScreenState extends State<MapScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => LootboxSheet(lootbox: lootbox, repository: repository),
-    );
-    if (!mounted) return;
-    await _cubit?.refresh();
-  }
-
-  Future<void> _openZone(GameSnapshot snapshot, String zoneId) async {
-    final zone = snapshot.zoneById(zoneId);
-    if (zone == null) return;
-
-    final enabled =
-        snapshot.event.phase == 'live' || snapshot.event.phase == 'rush';
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => ZoneSheet(
-        zone: zone,
-        tasks: snapshot.tasksForZone(zone.id),
-        enabled: enabled,
-        onOpen: (task) {
-          Navigator.of(sheetContext).pop();
-          unawaited(_openRiddle(task, snapshot));
-        },
-      ),
-    );
-  }
-
-  Future<void> _openRiddle(TaskView task, GameSnapshot snapshot) async {
-    final zone = snapshot.zoneById(task.zoneId);
-    await context.push<bool>(
-      '/riddle/${task.id}',
-      extra: RiddleRouteArgs(
-        riddleMd: task.riddleMd,
-        zoneLabel: zone?.label,
-        arrived: task.state == TaskState.arrived,
-        lat: task.lat,
-        lng: task.lng,
-        eventId: snapshot.event.id,
-        teamId: snapshot.team.id,
-        phase: snapshot.event.phase,
-      ),
     );
     if (!mounted) return;
     await _cubit?.refresh();

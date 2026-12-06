@@ -131,6 +131,9 @@ GameSnapshot _mapSnapshot({bool stale = false, bool withLootbox = false}) {
       'geom': _polygon(77.592, 12.97),
     },
   ];
+  for (final zone in json['zones'] as List) {
+    (zone as Map)['explored'] = true;
+  }
   json['tasks'] = [
     {
       'id': 't1',
@@ -231,7 +234,7 @@ void main() {
     expect(find.text('Offline — showing the last known map.'), findsOneWidget);
   });
 
-  testWidgets('tapping a zone opens its sheet', (tester) async {
+  testWidgets('tapping a zone does nothing in normal mode', (tester) async {
     final snapshots = _Snapshots((_) async => _mapSnapshot());
     await tester.pumpWidget(
       _app(
@@ -245,53 +248,8 @@ void main() {
     surface.onZoneTap('z1');
     await tester.pumpAndSettle();
 
-    expect(find.text('Zone A1'), findsOneWidget);
-    expect(find.text('Find the red door.'), findsOneWidget);
-  });
-
-  testWidgets('opening a task from the map pushes the riddle route', (
-    tester,
-  ) async {
-    final snapshots = _Snapshots((_) async => _mapSnapshot());
-    final router = GoRouter(
-      initialLocation: '/map',
-      routes: [
-        GoRoute(
-          path: '/map',
-          builder: (context, state) =>
-              const MapScreen(surfaceBuilder: fakeMapSurfaceBuilder),
-        ),
-        GoRoute(
-          path: '/riddle/:taskId',
-          builder: (context, state) =>
-              Scaffold(body: Text('riddle ${state.pathParameters['taskId']}')),
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      MultiRepositoryProvider(
-        providers: [
-          RepositoryProvider<SnapshotRepository>.value(value: snapshots),
-          RepositoryProvider<LocationService>.value(value: _Location()),
-          RepositoryProvider<SnapshotEvents>.value(value: _Events()),
-          RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
-          RepositoryProvider<ServerClock>.value(
-            value: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 3, 10)),
-          ),
-        ],
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final surface = tester.widget<FakeMapSurface>(find.byType(FakeMapSurface));
-    surface.onZoneTap('z1');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Find the red door.'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('riddle t1'), findsOneWidget);
+    expect(find.text('Zone A1'), findsNothing);
+    expect(find.text('Find the red door.'), findsNothing);
   });
 
   testWidgets('a basemap error is a non-blocking banner', (tester) async {

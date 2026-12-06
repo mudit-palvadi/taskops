@@ -373,6 +373,7 @@ erDiagram
 | `game_config_history` | `id, event_id, key, value, version, changed_at, changed_by` | every version, for dispute replay |
 | `zones` | `event_id, q, r, label, geom geometry(Polygon,4326), center geography(Point,4326), neighbors int[], ring smallint, blackout_until` | GiST on `geom`; adjacency precomputed |
 | `zone_blackouts` | `id, event_id, zone_ids int[], starts_at, ends_at, reason` | `reason ∈ rotation, sabotage` |
+| `zone_visits` | `team_id, zone_id, first_visited_at` | PK `(team_id, zone_id)`; RLS default-deny; written by `rpc_report_positions` the first time a fix resolves into the zone |
 | `tasks` | `id, event_id, zone_id, station_id, riddle_md, hint_md, base_points, lat, lng, arrival_radius_m, gate_id, hidden_until` | coordinates never exposed before arrival |
 | `stations` | `id, event_id, name, lat, lng` | one per riddle in practice |
 
@@ -681,7 +682,7 @@ GeoJSON sources and layers on top of the basemap.
 | Layer | Type | Notes |
 | --- | --- | --- |
 | Basemap | Mapbox vector tiles | roads, buildings, green space |
-| Zones | GeoJSON fill + line + symbol | normal, revealed, contains-unread-riddle, blacked out; hex `Z…` labels |
+| Zones | GeoJSON fill + line + symbol | explored normal/revealed/unread/blacked out; unexplored cloudy overlay with no label; hex `Z…` labels |
 | Arrived tasks | symbol | exact pin only after server-confirmed arrival |
 | Flags | symbol | permanent completed-task markers |
 | Radar | symbol + circle | source stays mounted; data is empty outside the 30 s scan |
@@ -695,6 +696,11 @@ logo stay visible; the token is rotated after the event and usage is monitored (
 The map reads the app-scoped `LocationService` (`fixes` stream and `latest` fix); it never opens its
 own GPS stream. `snapshot.zones[].geom` supplies the zone GeoJSON, and
 `snapshot.blackouts`/`meltdown`/`lootboxes` supply the dynamic layers.
+
+Zones carry an `explored` flag from `zone_visits`. Unexplored zones get a cloudy fill, no label, and
+no riddle hint; the normal map does not react to zone taps. The `/map?mode=zone_pick` route still
+shows all zones and consumes taps for selection. `rpc_report_positions` writes the visit the first
+time a fix resolves into a zone, so a fogged zone clears after the team physically enters it.
 
 **Map foundation (1B.1/1B.2).** `mapbox_maps_flutter` **3.36.1** is pinned in `app_player`. The
 public token comes from `--dart-define=MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder and

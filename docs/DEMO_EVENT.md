@@ -63,6 +63,8 @@ station-scoped.
   edge is a placeholder; the real cell size and play area are still open. The two task/station
   points keep the old Tennis Court and Academic Block 3 coordinates and snap to the nearest hex
   for `zone_id`.
+- Zones are fogged until first visited. The demo team's current zone is backfilled from its
+  position; move into another zone to clear it. Normal map taps do not reveal riddles.
 - The 2 riddles are placeholders; the real run targets 12–15.
 - The shop costs, task energy reward, and shield duration are test placeholders; the real values are
   open in `PRD.md` §8.

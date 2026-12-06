@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-06** — Fog-of-war map: `zone_visits` records the first position inside a zone from
+`rpc_report_positions` (backfilled from existing positions). The snapshot now returns `explored` per
+zone and suppresses `has_unread_riddle` until the zone is visited. Unexplored zones render with a
+cloudy overlay and no label; normal map taps no longer open the zone/riddle sheet. The zone picker
+still shows and selects all zones. DB is **470** assertions in 24 files; player is **187** tests.
 **2026-12-06** — `v0.0.7-alpha` tagged at `ec4c6b6`; GitHub `create`/`push` webhook returned 202. The
 tag carries the lootbox release (and the merged admin console code); Codemagic build #10 is the
 expected release at version code **1010**, uploading to Play `alpha` on success. Dashboard

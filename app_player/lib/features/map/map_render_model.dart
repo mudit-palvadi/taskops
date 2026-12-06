@@ -17,13 +17,14 @@ const campusZoom = 16.5;
 const campusMaxZoom = 19.0;
 const campusBoundsMargin = 0.002;
 
-enum ZoneVisual { normal, revealed, unread, blackedOut }
+enum ZoneVisual { normal, revealed, unread, unexplored, blackedOut }
 
 extension ZoneVisualWire on ZoneVisual {
   String get wire => switch (this) {
     ZoneVisual.normal => 'normal',
     ZoneVisual.revealed => 'revealed',
     ZoneVisual.unread => 'unread',
+    ZoneVisual.unexplored => 'unexplored',
     ZoneVisual.blackedOut => 'blacked_out',
   };
 }
@@ -72,13 +73,19 @@ class MapRenderModel {
       final geometry = _validGeometry(zone.geom);
       if (geometry == null) continue;
 
-      final visual = _visualFor(snapshot, zone);
+      final explored = selectionEnabled || zone.explored;
+      final visual = _visualFor(
+        snapshot,
+        zone,
+        forceExplored: selectionEnabled,
+      );
       final selected = selectionEnabled && selectedZoneIds.contains(zone.id);
       zoneFeatures.add(
         _feature(geometry, {
           'zone_id': zone.id,
           'label': zone.label,
           'visual': visual.wire,
+          'explored': explored,
           'selected': selected,
           'selectable': true,
         }),
@@ -163,7 +170,12 @@ class MapRenderModel {
     );
   }
 
-  static ZoneVisual _visualFor(GameSnapshot snapshot, ZoneView zone) {
+  static ZoneVisual _visualFor(
+    GameSnapshot snapshot,
+    ZoneView zone, {
+    bool forceExplored = false,
+  }) {
+    if (!forceExplored && !zone.explored) return ZoneVisual.unexplored;
     if (zone.blackedOut) return ZoneVisual.blackedOut;
     if (zone.hasUnreadRiddle) return ZoneVisual.unread;
     if (snapshot.tasksForZone(zone.id).isNotEmpty) {

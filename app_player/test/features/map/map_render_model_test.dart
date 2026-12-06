@@ -31,6 +31,9 @@ GameSnapshot _snapshot({
 }) {
   final json = snapshotJson();
   json['zones'] = zones ?? json['zones'];
+  for (final zone in json['zones'] as List) {
+    (zone as Map).putIfAbsent('explored', () => true);
+  }
   json['tasks'] = tasks ?? json['tasks'];
   json['lootboxes'] = lootboxes ?? [];
   json['blackouts'] = blackouts ?? [];
@@ -354,5 +357,45 @@ void main() {
     );
 
     expect(_features(model.radarGeoJson), isEmpty);
+  });
+
+  test('unexplored zones are fogged and visible to the zone picker', () {
+    final snapshot = _snapshot(
+      zones: [
+        {
+          'id': 'z-fog',
+          'q': 0,
+          'r': 0,
+          'label': 'Fog',
+          'state': 'normal',
+          'has_unread_riddle': true,
+          'explored': false,
+          'geom': _polygon(77.59, 12.97),
+        },
+      ],
+    );
+
+    final normal = MapRenderModel.from(
+      snapshot: snapshot,
+      fix: null,
+      selectedZoneIds: const {},
+      selectionEnabled: false,
+    );
+    final normalProps =
+        _features(normal.zonesGeoJson).first['properties'] as Map;
+    expect(normalProps['explored'], false);
+    expect(normalProps['visual'], 'unexplored');
+
+    final selection = MapRenderModel.from(
+      snapshot: snapshot,
+      fix: null,
+      selectedZoneIds: const {'z-fog'},
+      selectionEnabled: true,
+    );
+    final selectionProps =
+        _features(selection.zonesGeoJson).first['properties'] as Map;
+    expect(selectionProps['explored'], true);
+    expect(selectionProps['visual'], 'unread');
+    expect(selectionProps['selected'], true);
   });
 }

@@ -4,7 +4,8 @@
 **Status:** Phase 0 core complete except Gate 0 sign-off (0.14). Phase 1: Dev A's 1A core and
 hardening are complete. Dev B's staff auth/profile/routes, VIT map viewport, and the volunteer claim
 flow are merged; the player-to-volunteer score loop is verified end to end. The demo map now uses a
-VIT hex grid with a night basemap, and the shop radar opens the map overlay with a 30 s expiry.
+VIT hex grid with a night basemap; unexplored zones are cloudy until the team visits them, and normal
+zone taps no longer reveal riddles. The shop radar opens the map overlay with a 30 s expiry.
 2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, 2A.4, 2B.1, 2B.2, 2B.4, 2B.5, and
 2B.6 are live, as are the admin teams/staff/station/live-map/audit screens. Remaining B work: the
 two-client blackout marker check, meltdown map/site scan, the admin corrections tile, gates, AR,
@@ -104,7 +105,9 @@ when the zone block expires or the meltdown resolves/fails; an admin cancel retu
 event, then on the local database.
 
 **Notes:** PR #42 merged the VIT map viewport and basic score loop; the demo now uses the 70-zone
-hex grid from `generate_zone_grid_bbox` with the Mapbox night preset. 1B.1 is verified; 1B.2's
+hex grid from `generate_zone_grid_bbox` with the Mapbox night preset. Zone fog is implemented:
+`zone_visits`/`explored`, a cloudy overlay and no label for unexplored zones, and no riddle sheet on
+normal map taps; the zone picker still selects. 1B.1 is verified; 1B.2's
 lootbox markers and live map are implemented, but the two-client blackout check remains. 1B.4 is
 verified with typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy.
 1B.5's admin console now includes the live map, teams, staff/stations, sabotage, audit/CSV export,

@@ -12,11 +12,13 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 
 - **Map:** PR #42 merged `mapbox_maps_flutter` 3.36.1 with a camera fixed to VIT Chennai, panning
   bounded to the campus outline, and a dark mask over the area outside it. PR #44 adds the Mapbox
-  `night` preset, the 70-zone campus hex grid with `Z01…` labels, and the radar overlay. The map
-  renders self/accuracy, arrived pins, flags, lootbox markers, blackouts, radar teams, and the zone
-  picker. The public token is supplied as `MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder.
-  Realtime invalidation covers the public topic too, so blackouts and phase changes reach every client.
-  Tiles/zones/puck are checked on the emulator; the two-client blackout check remains.
+  `night` preset, the 70-zone campus hex grid with `Z01…` labels, and the radar overlay. Zones are
+  fogged until `zone_visits` marks them explored (cloudy fill, no label, no riddle hint); normal zone
+  taps are no-ops, while the zone picker still selects. The map renders self/accuracy, arrived pins,
+  flags, lootbox markers, blackouts, radar teams, and the zone picker. The public token is supplied
+  as `MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder. Realtime invalidation covers the
+  public topic too, so blackouts and phase changes reach every client. Tiles/zones/puck are checked
+  on the emulator; the two-client blackout check remains.
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
   `rpc_staff_me` profile/station loading, and the volunteer station invariant. `staff.yml` and
   `db.yml` are in `.github/workflows`.
