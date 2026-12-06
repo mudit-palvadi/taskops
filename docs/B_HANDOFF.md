@@ -1,12 +1,13 @@
 # Dev B handoff — Gate 0 and Phase 1 status
 
 Temporary working note, like `split.md`. Delete once Gate 0 is signed off. Last updated
-**2026-12-05**: PR #42 merged the VIT map viewport and score loop, PR #43 added the any-volunteer
-lost-team exit, PR #44 added the campus hex grid, night style, and radar overlay, PR #45 added the
-lootbox loop, and PR #46 added the admin console (teams, staff/stations, live map, sabotage,
-audit/export). The remote is at 36 migrations with 3 demo lootboxes; the admin Edge Functions are
-deployed. The manual tile and typed-claim checks are done; the two-client blackout and
-phone-browser camera checks remain, and the admin corrections tile is still locked.
+**2026-12-06**: the admin corrections screen, meltdown site-QR print, and the Mapbox web live map
+are in, and station creation defaults to the campus center. PR #42 merged the VIT map viewport and
+score loop, PR #43 added the any-volunteer lost-team exit, PR #44 added the campus hex grid, night
+style, and radar overlay, PR #45 added the lootbox loop, and PR #46 added the admin console (teams,
+staff/stations, live map, sabotage, audit/export). The remote is at 36 migrations with 3 demo
+lootboxes; the admin Edge Functions are deployed. The manual tile and typed-claim checks are done;
+the two-client blackout and phone-browser camera checks remain.
 
 ## Ready now
 
@@ -41,8 +42,8 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 - **Imposter/sabotage:** `rpc_use_imposter` black-outs 1–3 zones; `rpc_admin_inject_sabotage` and
   `rpc_admin_cancel_sabotage` are live. The snapshot team has `sabotage`, the map has the
   `blackouts` rows, and `rpc_redeem_claim` refuses `zone_blocked` unless the team is the imposter
-  or shielded. The P-16 UI is A's; B's map shows the block. The inject/cancel RPCs are live; their
-  admin UI is still 2B.5.
+  or shielded. The P-16 UI is A's; B's map shows the block. The inject/cancel RPCs and their admin
+  UI are live.
 - **Meltdown:** `rpc_use_imposter('reactor')`, `rpc_confirm_meltdown_fix`, and
   `rpc_resolve_meltdown` are live; the snapshot `meltdown` has the state, expiry, penalty, and the
   two site lat/lng/state rows. The tick and site/resolved/failed broadcasts go to every team topic.
@@ -51,7 +52,7 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
   penalty. P-19 has the manual fallback: tapping a site shows its distance/state and accepts the
   code printed under the site QR. Camera scanning of the printed QR is still pending. Site QRs are
   in `meltdown_sites.qr_code`; `rpc_admin_meltdown(event_id)` returns both site QR codes to an admin,
-  so the print/scan surfaces can follow.
+  and the admin sabotage screen prints them; the camera scan surface can follow.
 - **Admin map reads:** `rpc_admin_positions(event_id, updated_since)` returns the latest team
   positions (name, colour, imposter flag, lat/lng, accuracy, heading, speed, updated_at) for the
   admin live map; `rpc_admin_meltdown(event_id)` returns the latest meltdown with its two site QR
@@ -96,10 +97,21 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 - **Admin mutating calls:** payloads for `rpc_admin_set_phase`, `rpc_admin_correct_points`,
   `rpc_admin_grant_imposter`, `rpc_admin_void_award`, `rpc_admin_inject_sabotage`, and
   `rpc_admin_cancel_sabotage` are live; the core payloads are documented in `split.md` §4.8. The
-  phase and claim screens are live; teams, staff/stations, sabotage, live map, and audit are merged
-  in PR #46; corrections remains a placeholder.
+  phase and claim screens are live; teams, staff/stations, sabotage, live map, audit, and corrections
+  are merged in PR #46 plus the 2026-12-06 follow-up.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
+- **Admin corrections:** `AdminCorrectionsScreen` reads `rpc_admin_checkins` and `rpc_admin_teams`,
+  adjusts points through `rpc_admin_correct_points`, and voids an award through
+  `rpc_admin_void_award` with a required reason. The tile is live at `/admin/corrections`; voided
+  awards stay in the list with a Voided chip. The screen is tested with a fake client (5 cases).
+- **Meltdown site QR print:** the sabotage screen now parses `meltdown_sites.qr_code` from
+  `rpc_admin_meltdown`, shows both site QRs, and prints them as an A4 sheet through a generated
+  browser window. Printing is web-only; the app test covers the dialog and the fallback message.
+- **Admin live map:** `AdminMapboxSurface` mounts `mapbox_maps_flutter` 3.36.1 on web with the
+  campus bounds, night preset, coloured team dots, and name/age labels. A public
+  `MAPBOX_ACCESS_TOKEN` (`pk.`) is required; without it the old canvas and a token hint are shown.
+  The rendering path was checked in headless Chromium against the campus basemap.
 - **Demo fixture:** `docs/DEMO_EVENT.md` has a live remote event, a campus hex zone grid, 2 tasks at
   the Tennis Court and Academic Block 3, Demo Team (`TaskOpsDemo2026!`), a demo volunteer
   (`TaskOpsVol2026!`), and a per-volunteer rotating code.
@@ -110,10 +122,9 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 | --- | --- | --- |
 | Map marker checks | B | Hex/night/radar/lootbox markers are live; the two-client blackout check remains. |
 | Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
-| Meltdown surfaces | B | P-18 alert/red map and the P-19 manual site-code sheet are live; the camera QR scan and admin QR print/read UI remain. |
-| B screen designs | A + B | P-05, P-11, and P-14 are done; P-18 is implemented and P-19 has the manual fallback; P-12, the P-19 camera scan, and P-23 remain. |
+| Meltdown surfaces | B | P-18 alert/red map, the P-19 manual site-code sheet, and the admin site-QR print are live; the camera QR scan remains. |
+| B screen designs | A + B | P-05, P-11, and P-14 are done; P-18 is implemented and P-19 has the manual fallback plus the admin print; P-12, the P-19 camera scan, and P-23 remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
-| Admin corrections UI | B | The corrections tile is still locked; the mutation RPCs are live. |
 | B CI/deploy | B | The admin/volunteer web build is compiled and served locally; the Cloudflare Pages deploy remains. |
 
 ## Safe starting order
@@ -127,9 +138,10 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
    QR and the admin QR print/read UI.
 3. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
    phone-browser camera scan can be tested; typed entry is already verified.
-4. Lootboxes are done and the remote demo has 3 placeholder boxes; the gate engine and admin
-   corrections UI remain. The P-19 site scan calls `rpc_confirm_meltdown_fix`. The admin console
-   slice (teams, staff/stations, audit, live map, sabotage) is merged in PR #46.
+4. Lootboxes are done and the remote demo has 3 placeholder boxes; the gate engine remains. The P-19
+   site scan calls `rpc_confirm_meltdown_fix` and the site-QR print is live. The admin console slice
+   (teams, staff/stations, corrections, audit, Mapbox live map, sabotage) is merged in PR #46 plus
+   the 2026-12-06 follow-up.
 
 ## Coordination
 
@@ -143,6 +155,14 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 - **Teams (1B.7):** `AdminTeamsScreen` lists `rpc_admin_teams` with points, energy, and the imposter flag; create and reset call the `admin-teams` Edge Function through `AdminTeamsRepository`. The new password is shown once with a copy action; tests use a fake teams client. `admin-teams` now requires an active admin `staff` row in addition to a valid auth token, while its actions stay unchanged.
 - **Staff/stations (1B.6):** `AdminStaffScreen` has Stations and Volunteers tabs. `0034_b_admin_console` adds admin-only `rpc_admin_stations`, `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_staff`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`, `rpc_admin_zones`, and `rpc_admin_sabotages`. `admin-staff` creates/resets volunteer auth users only after an active admin staff row check; station assignment and activation stay RPC-based.
 - **Audit/export (2B.6):** `AdminAuditScreen` reads `rpc_admin_audit` and `rpc_admin_standings`, ranks the CSV locally, and supports copy plus a web download.
-- **Live map (1B.5):** `AdminMapScreen` reads events, teams, and `rpc_admin_positions`; a `CustomPaint` bbox canvas draws coloured dots and labels, and the legend shows last-seen age or `No position yet`. No package was added.
-- **Sabotage (2B.5):** `AdminSabotageScreen` grants the imposter prerequisite, selects 1-3 zones, injects/cancels with a reason, and force-resolves or fails an active meltdown.
-- **Verification:** `flutter analyze` clean, `flutter test` **85** passing, `dart format --set-exit-if-changed` clean, `deno check --node-modules-dir=auto` clean for `admin-staff` and `admin-teams`. `supabase/tests/022_admin_console.sql` (**50** assertions) passes in the combined DB suite (**458** assertions, 23 files) with the lootbox migration.
+- **Live map (1B.5):** `AdminMapScreen` reads events, teams, and `rpc_admin_positions`; the 2026-12-06 follow-up replaces the canvas with a Mapbox web surface.
+- **Sabotage (2B.5):** `AdminSabotageScreen` grants the imposter prerequisite, selects 1-3 zones, injects/cancels with a reason, and force-resolves or fails an active meltdown; the follow-up adds site-QR print.
+- **Verification:** `flutter analyze` clean (only Flutter deprecation infos), `flutter test` **92** passing, `dart format --set-exit-if-changed` clean, `deno check --node-modules-dir=auto` clean for `admin-staff` and `admin-teams`. `supabase/tests/022_admin_console.sql` (**50** assertions) passes in the combined DB suite (**458** assertions, 23 files) with the lootbox migration.
+
+## Admin console follow-up (2026-12-06)
+
+- **Corrections:** `AdminCorrectionsScreen` / `AdminCorrectionsRepository` over `rpc_admin_checkins`, `rpc_admin_teams`, `rpc_admin_correct_points`, and `rpc_admin_void_award`; `/admin/corrections` and the home tile are live. The screen validates a non-zero delta and a reason, shows the current team total, disables Void on voided check-ins, and maps `points_below_zero` / `required` / `not_found` errors to operator copy.
+- **Meltdown print (P-19 print half):** `AdminMeltdownSite.qrCode` parses `qr_code`; the sabotage meltdown card opens a site-QR dialog. `printQrSheet` renders each code with `QrPainter.toImageData`, writes a print-styled A4 page into a new tab, and calls `window.print()`; non-web builds throw an unsupported message. The P-19 site scan remains.
+- **Admin live map:** added `mapbox_maps_flutter` 3.36.1 and `web` to `app_staff`, with `AdminMapboxSurface` (source/layers created after style load, campus camera lock, imposter halo, name + last-seen labels). `AdminMapScreen.surfaceBuilder` is the test seam. Verified rendering in headless Chromium against the campus basemap.
+- **Fixes:** station creation now defaults to the campus center instead of the old Bangalore placeholder; an admin can still overwrite both coordinates.
+- **Verification:** web build with `--dart-define-from-file=../dart_defines.json` succeeds; `flutter test` 92; the remaining external step is the Cloudflare Pages deploy.

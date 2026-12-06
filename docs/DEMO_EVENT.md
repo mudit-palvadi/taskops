@@ -21,8 +21,8 @@ decide the open product values in `PRD.md` §8.
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
 > The pause sheet accepts the demo volunteer's current rotating code, not the old static `taskops`
-> code. The staff app's passcode display lands in 1B.4; until then, run both lines below together in
-> the SQL editor and type the returned code:
+> code. The volunteer and admin staff apps display the caller's rotating code; the SQL below prints
+> it for a server-side check:
 >
 > ```sql
 > select set_config('request.jwt.claims', json_build_object('sub', (select auth_uid from public.staff where display_name = 'Demo Volunteer'), 'role', 'authenticated')::text, true);
@@ -82,8 +82,8 @@ station-scoped.
   Tennis Court (12.8429386, 80.1531055); these coordinates and the 40 m proximity/90 s freshness
   values are placeholders. An active meltdown raises the player alert and opens the red map with both
   sites. The site QRs are generated in the database; the player's P-19 fallback accepts the code
-  printed under the QR, and `rpc_admin_meltdown(event_id)` returns both codes to an admin. Camera
-  scanning and the admin print view remain.
+  printed under the QR, and the sabotage screen prints both through `rpc_admin_meltdown`. Camera
+  scanning remains.
 - The imposter marker clears when the zone block expires or the meltdown resolves/fails. An admin
   cancel returns the power and keeps the marker.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.

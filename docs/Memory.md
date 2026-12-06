@@ -591,5 +591,31 @@ decide them.
 - **Teams:** `AdminTeamsScreen` / `AdminTeamsRepository` wrap `rpc_admin_teams` and the `admin-teams` Edge Function. Registration and reset show the password once; duplicate/auth/password failures map to operator-facing messages. No DB change; `admin-teams` now also requires an active admin `staff` row (not just `app_metadata`) while keeping its actions unchanged.
 - **Stations/staff:** `20261205170000_b_admin_console.sql` adds admin-only `rpc_admin_stations`, `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_staff`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`, `rpc_admin_zones`, and `rpc_admin_sabotages` (security definer, `search_path = ''`, auth revoked from public/anon). Station create/update and assignment/activation audit without passwords. Assignment and deactivation clear `staff_passcodes`; the last active admin cannot be deactivated. `admin-staff` requires an active admin `staff` row, validates event/station, compensates the auth user on insert failure, and supports create, reset, and bulk create.
 - **UI:** Stations and Volunteers tabs, create/edit station, create volunteer with one-time generated credentials, reset, assign, and activate/deactivate with confirm. The live map is a no-package `CustomPaint` bbox canvas with dots, labels, last-seen age, refresh, and empty/error states. Sabotage grants the imposter prerequisite, selects 1-3 zones, injects/cancels with a reason, and force-resolves the meltdown. Audit exports ranked CSV with RFC 4180 escaping, copy, and web download.
-- **Routes:** teams, volunteers, stations, live map, sabotage, and audit tiles are live in `admin_home_screen.dart`/`staff_app.dart`; corrections remains locked.
+- **Routes:** teams, volunteers, stations, live map, sabotage, corrections, and audit tiles are live
+  in `admin_home_screen.dart`/`staff_app.dart`.
 - **Verification:** `flutter analyze` clean; `flutter test` **85** passing; `dart format --set-exit-if-changed` clean; `deno check --node-modules-dir=auto` clean for `admin-staff` and `admin-teams`. `supabase/tests/022_admin_console.sql` (**50** assertions) passes in the combined suite: **458** assertions in 23 files with the lootbox migration. The admin UI has not been deployed to Pages or tested against the remote Edge Function yet.
+
+## Admin console follow-up (2026-12-06)
+
+- **Corrections:** `AdminCorrectionsScreen` / `AdminCorrectionsRepository` read `rpc_admin_teams`
+  and `rpc_admin_checkins`, apply `rpc_admin_correct_points`, and void an award with
+  `rpc_admin_void_award`. A correction requires a non-zero signed delta and a reason; voided rows
+  stay visible with a Voided chip and no Void action. The tile and `/admin/corrections` route are
+  live. Errors (`reason_required`, `invalid_delta`, `points_below_zero`, `*_not_found`, `not_admin`)
+  map to operator copy. Tests use a fake corrections client.
+- **Meltdown site QR print:** `AdminMeltdownSite.qrCode` parses `qr_code` from `rpc_admin_meltdown`.
+  The sabotage meltdown card shows both site QRs and a Print action; `printQrSheet` renders each
+  code with `QrPainter.toImageData`, writes an A4 print page into a new browser tab, and calls
+  `window.print()`. Non-web builds report that printing needs the web app. The P-19 site scan
+  remains.
+- **Admin live map:** `app_staff` now depends on `mapbox_maps_flutter` 3.36.1 (web) and `web`.
+  `AdminMapboxSurface` creates the source/layers after style load, locks the camera to the campus
+  bounds with the night preset, and draws coloured team dots, an imposter halo, and name/last-seen
+  labels from `rpc_admin_positions`. Without a public `MAPBOX_ACCESS_TOKEN` the screen keeps the
+  `CustomPaint` canvas and shows a token hint. `AdminMapScreen.surfaceBuilder` is the widget-test
+  seam; the real surface was checked in headless Chromium against the campus basemap.
+- **Fix:** new stations default to the campus center (12.842882, 80.154544) instead of the old
+  Bangalore placeholder; an admin can still overwrite both coordinates.
+- **Verification:** `flutter analyze` reports only Flutter deprecation infos; `flutter test` **92**
+  passing; `dart format --set-exit-if-changed` clean; `flutter build web -t lib/main_admin.dart
+  --dart-define-from-file=../dart_defines.json` succeeds. The staff web deploy remains.
