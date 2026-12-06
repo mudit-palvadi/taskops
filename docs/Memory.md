@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — `v0.0.8-alpha` tagged at `0c3dade`; the GitHub `create`/`push` webhook returned
+202. Codemagic is the release path (the local manual APK build was stopped). The tag carries the
+fog-of-war map, exact-point completion flags, and the high-contrast self marker. Expected Codemagic
+build #11 at version code **1011**, uploading to Play `alpha` on success.
 **2026-12-06** — Map markers: a completed task no longer fills its whole zone; the zone returns to
 normal and a flag glyph marks the task's exact completion point. The team's own position marker is
 now bright amber with a white halo and dark stroke so it stays visible on the night basemap.
