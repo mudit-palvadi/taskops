@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-06** — Map markers: a completed task no longer fills its whole zone; the zone returns to
+normal and a flag glyph marks the task's exact completion point. The team's own position marker is
+now bright amber with a white halo and dark stroke so it stays visible on the night basemap.
 **2026-12-06** — Fog-of-war map: `zone_visits` records the first position inside a zone from
 `rpc_report_positions` (backfilled from existing positions). The snapshot now returns `explored` per
 zone and suppresses `has_unread_riddle` until the zone is visited. Unexplored zones render with a

@@ -52,6 +52,7 @@ The product is three surfaces over one server-authoritative game state:
 - Zones start **unexplored and cloudy**. A zone becomes clear only after the team reports a position
   inside it. An unexplored zone never reveals whether it contains a riddle.
 - Tapping a zone does **not** open its riddles or a zone sheet; the map is for navigation only.
+- A completed task is marked by a flag at the task's exact point; the zone itself is not filled.
 - **No other team is ever shown on the map.** The only way to see other teams is to buy a radar.
 - A riddle screen has a floating map button at the bottom. It opens the map **over** the riddle;
   returning from the map goes back to the riddle, never to the riddle list.

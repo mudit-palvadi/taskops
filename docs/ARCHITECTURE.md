@@ -684,9 +684,9 @@ GeoJSON sources and layers on top of the basemap.
 | Basemap | Mapbox vector tiles | roads, buildings, green space |
 | Zones | GeoJSON fill + line + symbol | explored normal/revealed/unread/blacked out; unexplored cloudy overlay with no label; hex `Z…` labels |
 | Arrived tasks | symbol | exact pin only after server-confirmed arrival |
-| Flags | symbol | permanent completed-task markers |
+| Flags | symbol + circle | flag at the exact completed-task point; the zone stays normal |
 | Radar | symbol + circle | source stays mounted; data is empty outside the 30 s scan |
-| Own position | circle + accuracy ring | ring from `accuracy_m` |
+| Own position | circle + accuracy ring | high-contrast amber puck with white halo/dark stroke; ring from `accuracy_m` |
 
 Radar markers live in a separate GeoJSON source that stays mounted with empty data outside a scan.
 The shop passes the captured teams and server expiry as the `/map` route extra; the map clears the
