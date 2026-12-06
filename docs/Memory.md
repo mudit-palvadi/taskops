@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — `v0.0.12-alpha` tagged at `af7546f`; Codemagic build **#15** (version code
+**1015**) is queued. The tag carries the P-12 gate mini-games, the 4–5-zone rotating blackouts with
+red stripe rendering, the home countdown, map-only sabotage zone selection, and the 80 m grid.
+Player is **230** tests; DB rotations fixture is green.
 **2026-12-06** — P-12 gates are implemented: deterministic code-debug, wire-routing, and terminal
 mini-games, a `/gate` route, `rpc_gate_passed`/`rpc_lootbox_gate_passed` wiring, and gate entries
 from gated tasks and lootboxes. The volunteer demo remains **ungated**. Rotating blackouts are
