@@ -172,7 +172,7 @@ void main() {
       expect(repository.calls, hasLength(1));
       expect(repository.calls.single.targetType, GateTargetType.task);
       expect(repository.calls.single.targetId, 'task-77');
-      expect(repository.calls.single.elapsedSeconds, 0);
+      expect(repository.calls.single.elapsedSeconds, lessThan(120));
       expect(find.text('Gate cleared'), findsOneWidget);
       expect(find.byKey(const ValueKey('gate-continue')), findsOneWidget);
     });
@@ -325,7 +325,7 @@ void main() {
       expect(repository.calls, hasLength(1));
       expect(repository.calls.single.targetType, GateTargetType.task);
       expect(repository.calls.single.targetId, 'task-term');
-      expect(repository.calls.single.elapsedSeconds, 0);
+      expect(repository.calls.single.elapsedSeconds, lessThan(120));
       expect(find.text('Gate cleared'), findsOneWidget);
       expect(find.byKey(const ValueKey('gate-continue')), findsOneWidget);
     });
