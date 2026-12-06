@@ -7,10 +7,12 @@
 
 ## Latest change
 
-**2026-12-06** — `v0.0.13-alpha` tagged at `60d7f0c` to replace the failed v0.0.12 build. The
-Codemagic failure was a timing-sensitive test: it asserted `elapsedSeconds == 0`, but the slower CI
-machine recorded 1 s. All three gate solve tests now accept a bounded elapsed time; the full local
-suite (230 tests) passes. Codemagic build **#16** (version **1016**) is the replacement release.
+**2026-12-06** — **Released `v0.0.13-alpha`** (tag at `60d7f0c`): Codemagic build **#16** finished
+green end to end and uploaded version code **1016** to the Play **alpha** track (release status
+completed, AAB sha256 `e8a5cc2f…`). This replaces the failed v0.0.12 build, whose Codemagic failure
+was a timing-sensitive test: it asserted `elapsedSeconds == 0`, but the slower CI machine recorded
+1 s. All three gate solve tests now accept a bounded elapsed time; the full local suite (230 tests)
+passes. Device verification of the stripes, countdown, and gate UI is still pending.
 **2026-12-06** — `v0.0.12-alpha` tagged at `af7546f`; Codemagic build **#15** (version code
 **1015**) is queued. The tag carries the P-12 gate mini-games, the 4–5-zone rotating blackouts with
 red stripe rendering, the home countdown, map-only sabotage zone selection, and the 80 m grid.
