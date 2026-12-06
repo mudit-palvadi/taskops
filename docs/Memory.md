@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — `v0.0.11-alpha` tagged at `f58b25b`; Codemagic build **#14** (app index 14, version
+code **1014**) is building. The tag carries the cached-first shop, map, and leaderboard. Follow-up
+`6e7449f` ignores a corrupt persisted snapshot instead of failing the screen; the app binary is
+otherwise unchanged.
 **2026-12-06** — Snapshot cache: `CachingSnapshotRepository` now keeps the last snapshot in memory
 (`latestCached`) in addition to the persisted copy. Shop, map, and leaderboard paint the cached
 snapshot immediately and refresh in the background, so returning to those screens no longer starts
