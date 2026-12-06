@@ -7,6 +7,13 @@
 
 ## Latest change
 
+**2026-12-06** — Rotating blackouts: `20261206154840_a_zone_rotations` adds `rotation_index`, a
+one-per-slot unique index, and `tick_rotations()`. Every 20 minutes two zones are chosen
+deterministically (weighted toward task-heavy zones) and blocked for 3 minutes; the public topic gets
+`blackout.changed`. Rotation blocks have no shield/imposter exemption: a check-in trigger raises
+`zone_blocked` and new task reveals are skipped. The home shows the next/active countdown.
+The demo grid is now **80 m / 102 zones**, the demo has **102 lootboxes**, and sabotage zone
+selection is **map-only** (no numbered list). Gate mini-games are being added separately.
 **2026-12-06** — `v0.0.11-alpha` tagged at `f58b25b`; Codemagic build **#14** (app index 14, version
 code **1014**) is building. The tag carries the cached-first shop, map, and leaderboard. Follow-up
 `6e7449f` ignores a corrupt persisted snapshot instead of failing the screen; the app binary is

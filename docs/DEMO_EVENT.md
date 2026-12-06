@@ -12,12 +12,13 @@ decide the open product values in `PRD.md` §8.
 | Timezone | Asia/Kolkata |
 | Passcode | Per-volunteer rotating code; see below |
 | Center | 12.8428815, 80.1545436 (VIT Chennai; placeholder) |
-| Grid | Hex grid over the VIT Chennai campus bbox (80.1507363, 12.8385517 to 80.1621227, 12.8475158); 100 m cell edge (placeholder); labels Z01, Z02, … |
+| Grid | Hex grid over the VIT Chennai campus bbox (80.1507363, 12.8385517 to 80.1621227, 12.8475158); **80 m** cell edge (placeholder); 102 zones labelled Z01, Z02, … |
 | Content | 2 stations / 2 tasks at the Tennis Court and Academic Block 3; no gates; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
 | Shop | Shield 40, Radar 30, Hint 20 energy; task energy reward 50; shield duration 600 s (placeholders) |
 | Imposter | Unlock minute 20; zone block 600 s; 1–3 zones (placeholders) |
 | Meltdown | Two demo sites (North/South); 480 s countdown; 40 m proximity; 90 s fresh position (placeholders) |
-| Lootboxes | 70 demo spawns, one at each hex center; every fifth zone rare (14 rare, 56 common); 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
+| Rotations | Every **20 minutes**, **2** zones for **3 minutes** (placeholders); home countdown; active zones render blacked out on the map |
+| Lootboxes | 102 demo spawns, one at each hex center; every fifth zone rare (20 rare, 82 common); 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
 > The pause sheet accepts the demo volunteer's current rotating code, not the old static `taskops`
@@ -59,7 +60,7 @@ station-scoped.
 
 ## Notes
 
-- The zones are a hexagonal grid over the campus bbox, not authored POI polygons. The 100 m cell
+- The zones are a hexagonal grid over the campus bbox, not authored POI polygons. The **80 m** cell
   edge is a placeholder; the real cell size and play area are still open. The two task/station
   points keep the old Tennis Court and Academic Block 3 coordinates and snap to the nearest hex
   for `zone_id`.
@@ -86,6 +87,10 @@ station-scoped.
   scanning remains.
 - The imposter marker clears when the zone block expires or the meltdown resolves/fails. An admin
   cancel or force-resolve/fail also clears it; the power must be granted again to reuse it.
+- Rotating blackouts run every **20 minutes** for **3 minutes** over **2** deterministically chosen
+  zones (weighted toward task zones). They have no shield or imposter exemption: new reveals and
+  check-ins inside an active rotation zone are refused. The home shows the next or active countdown.
+  These are demo placeholders for the open values in `PRD.md` §8.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.
   Real teams should continue to use the `admin-teams` Edge Function.
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo

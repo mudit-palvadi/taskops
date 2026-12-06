@@ -258,6 +258,9 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
         onOpenSettings: _openSettings,
       );
     }
-    return BlocProvider.value(value: _home, child: const HomeScreen());
+    return BlocProvider.value(
+      value: _home,
+      child: HomeScreen(now: _clock.now),
+    );
   }
 }

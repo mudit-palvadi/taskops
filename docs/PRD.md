@@ -308,8 +308,8 @@ These are undecided. No value is assumed anywhere in the docs or code. The owner
 Test/demo data is clearly labelled and does not decide these values.
 
 1. **Zone grid and final coverage** — the player map now uses a hexagonal zone grid; the final cell
-   size, campus coverage, and any approach buffers are open. *The demo seed uses 70 unclipped cells
-   at a 100 m edge over the VIT bbox, labelled Z01…*
+   size, campus coverage, and any approach buffers are open. *The demo seed uses 102 unclipped cells
+   at an 80 m edge over the VIT bbox, labelled Z01…*
 2. **Riddle count changes.** The current range is 12–15; staffing is 3× and moves with it. *The
    demo seed uses 2 placeholder riddles.*
 3. **Run length and heat structure** — run length is **3–4 hours** (confirmed range); heat
@@ -330,7 +330,8 @@ Test/demo data is clearly labelled and does not decide these values.
     proximity.*
 14. **Radar duration and purchase limit.** Resolved 2026-12-04: each team may buy one radar; it is
     active for 30 seconds. There is no separate cooldown because the team has only one use.
-15. **Rotating blackout zone count and duration.**
+15. **Rotating blackout zone count and duration.** *The demo uses 2 zones for 3 minutes every 20
+    minutes; the interval is spec, the count and duration are placeholders.*
 16. **Radar identity** — team names or markers only. *The current player overlay shows colored
     markers with team names; confirm whether names stay.*
 17. **Finish QR validity** — does an unredeemed claim expire, or stay valid for the rest of the run?

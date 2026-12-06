@@ -42,6 +42,9 @@ begin
     (v_event, 'imposter_unlock_minute', '20'::jsonb),
     (v_event, 'zone_block_duration_s', '600'::jsonb),
     (v_event, 'zone_block_max_zones', '3'::jsonb),
+    (v_event, 'rotation_interval_s', '1200'::jsonb),
+    (v_event, 'rotation_duration_s', '180'::jsonb),
+    (v_event, 'rotation_zone_count', '2'::jsonb),
     (v_event, 'meltdown_duration_s', '480'::jsonb),
     (v_event, 'meltdown_site_proximity_m', '40'::jsonb),
     (v_event, 'meltdown_site_max_age_s', '90'::jsonb),
@@ -74,7 +77,7 @@ begin
     purchase_limit = excluded.purchase_limit,
     config = excluded.config;
 
-  -- Demo hex grid over the VIT Chennai campus bbox. The 100 m cell edge is a
+  -- Demo hex grid over the VIT Chennai campus bbox. The 80 m cell edge is a
   -- placeholder; labels are Z01, Z02, ... in row order. The two task/station
   -- points below keep their old POI centers and snap to the nearest hex.
   perform public.generate_zone_grid_bbox(
@@ -82,7 +85,7 @@ begin
     extensions.st_makeenvelope(
       80.1507363, 12.8385517, 80.1621227, 12.8475158, 4326
     ),
-    100
+    80
   );
 
   -- Demo lootboxes: one per hex cell across the campus, with every fifth

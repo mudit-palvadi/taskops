@@ -34,6 +34,7 @@ Future<void> _pump(
   WidgetTester tester,
   Map<String, dynamic> json, {
   bool stale = false,
+  DateTime Function()? now,
 }) async {
   final cubit = HomeCubit(_FakeRepository(json: json, stale: stale));
   await cubit.load();
@@ -41,7 +42,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       theme: buildAppTheme(),
-      home: BlocProvider.value(value: cubit, child: const HomeScreen()),
+      home: BlocProvider.value(
+        value: cubit,
+        child: HomeScreen(now: now, blackoutTickInterval: null),
+      ),
     ),
   );
 }
@@ -56,7 +60,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
-        home: BlocProvider.value(value: cubit, child: const HomeScreen()),
+        home: BlocProvider.value(
+          value: cubit,
+          child: const HomeScreen(blackoutTickInterval: null),
+        ),
       ),
     );
 
@@ -77,7 +84,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(),
-        home: BlocProvider.value(value: cubit, child: const HomeScreen()),
+        home: BlocProvider.value(
+          value: cubit,
+          child: const HomeScreen(blackoutTickInterval: null),
+        ),
       ),
     );
 
@@ -143,5 +153,37 @@ void main() {
     await _pump(tester, snapshotJson(), stale: true);
 
     expect(find.textContaining('Offline'), findsOneWidget);
+  });
+
+  testWidgets('the home shows the countdown to the next rotation', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      snapshotJson(),
+      now: () => DateTime.utc(2026, 12, 2, 9, 10),
+    );
+
+    expect(find.text('Next zone blackout'), findsOneWidget);
+    expect(find.text('10:00'), findsOneWidget);
+  });
+
+  testWidgets('the home shows an active rotation and its locked zones', (
+    tester,
+  ) async {
+    final json = snapshotJson();
+    json['blackouts'] = [
+      {
+        'zone_ids': ['z1'],
+        'ends_at': '2026-12-02T09:12:00Z',
+        'reason': 'rotation',
+      },
+    ];
+
+    await _pump(tester, json, now: () => DateTime.utc(2026, 12, 2, 9, 10));
+
+    expect(find.text('Zone blackout active'), findsOneWidget);
+    expect(find.text('A1 locked.'), findsOneWidget);
+    expect(find.text('2:00'), findsOneWidget);
   });
 }

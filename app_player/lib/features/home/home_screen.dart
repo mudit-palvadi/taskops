@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +11,17 @@ import 'home_cubit.dart';
 import 'zone_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.now,
+    this.blackoutTickInterval = const Duration(seconds: 1),
+  });
+
+  /// Server-synced clock. Tests can leave this null to use the device clock.
+  final DateTime Function()? now;
+
+  /// The blackout countdown ticker. Tests can set this to null to keep it static.
+  final Duration? blackoutTickInterval;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +97,11 @@ class HomeScreen extends StatelessWidget {
                 ),
               Expanded(
                 child: switch (state) {
-                  HomeReady(:final snapshot) => _ReadyBody(snapshot: snapshot),
+                  HomeReady(:final snapshot) => _ReadyBody(
+                    snapshot: snapshot,
+                    now: now,
+                    blackoutTickInterval: blackoutTickInterval,
+                  ),
                   HomeError(:final message) => _ErrorBody(message: message),
                   _ => const Center(child: CircularProgressIndicator()),
                 },
@@ -106,9 +122,15 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _ReadyBody extends StatelessWidget {
-  const _ReadyBody({required this.snapshot});
+  const _ReadyBody({
+    required this.snapshot,
+    required this.now,
+    required this.blackoutTickInterval,
+  });
 
   final GameSnapshot snapshot;
+  final DateTime Function()? now;
+  final Duration? blackoutTickInterval;
 
   @override
   Widget build(BuildContext context) {
@@ -125,15 +147,27 @@ class _ReadyBody extends StatelessWidget {
       );
     }
 
-    return _PlayBody(snapshot: snapshot, eventPaused: phase == 'paused');
+    return _PlayBody(
+      snapshot: snapshot,
+      eventPaused: phase == 'paused',
+      now: now,
+      blackoutTickInterval: blackoutTickInterval,
+    );
   }
 }
 
 class _PlayBody extends StatelessWidget {
-  const _PlayBody({required this.snapshot, required this.eventPaused});
+  const _PlayBody({
+    required this.snapshot,
+    required this.eventPaused,
+    required this.now,
+    required this.blackoutTickInterval,
+  });
 
   final GameSnapshot snapshot;
   final bool eventPaused;
+  final DateTime Function()? now;
+  final Duration? blackoutTickInterval;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +204,13 @@ class _PlayBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (!eventPaused)
+          _BlackoutCard(
+            snapshot: snapshot,
+            now: now ?? DateTime.now,
+            tickInterval: blackoutTickInterval,
+            onExpire: () => context.read<HomeCubit>().refresh(),
+          ),
         if (snapshot.team.isImposter) _ImposterCard(snapshot: snapshot),
         if (eventPaused)
           Card(
@@ -207,6 +248,169 @@ class _PlayBody extends StatelessWidget {
             enabled: !eventPaused,
           ),
       ],
+    );
+  }
+}
+
+class _BlackoutCard extends StatefulWidget {
+  const _BlackoutCard({
+    required this.snapshot,
+    required this.now,
+    required this.tickInterval,
+    required this.onExpire,
+  });
+
+  final GameSnapshot snapshot;
+  final DateTime Function() now;
+  final Duration? tickInterval;
+  final Future<void> Function() onExpire;
+
+  @override
+  State<_BlackoutCard> createState() => _BlackoutCardState();
+}
+
+class _BlackoutCardState extends State<_BlackoutCard> {
+  Timer? _timer;
+  bool _expirySent = false;
+
+  static const _rotationInterval = Duration(minutes: 20);
+
+  @override
+  void initState() {
+    super.initState();
+    final interval = widget.tickInterval;
+    if (interval != null) {
+      _timer = Timer.periodic(interval, (_) => _tick());
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final target = _target;
+    if (target != null && target.isAfter(widget.now())) {
+      _expirySent = false;
+    }
+    if (target != null && !_expirySent) {
+      final remaining = target.difference(widget.now()).inMilliseconds;
+      if (remaining <= 0) {
+        _expirySent = true;
+        unawaited(widget.onExpire());
+      }
+    }
+    setState(() {});
+  }
+
+  List<BlackoutView> get _active => widget.snapshot.blackouts
+      .where((blackout) => blackout.reason == 'rotation')
+      .toList();
+
+  DateTime? get _target {
+    final now = widget.now();
+    final active = _active;
+    if (active.isNotEmpty) {
+      DateTime? end;
+      for (final blackout in active) {
+        final candidate = blackout.endsAt;
+        if (candidate == null || !candidate.isAfter(now)) continue;
+        if (end == null || candidate.isAfter(end)) end = candidate;
+      }
+      if (end != null) return end;
+    }
+
+    final startsAt = widget.snapshot.event.startsAt;
+    if (startsAt == null) return null;
+    if (now.isBefore(startsAt)) {
+      return startsAt.add(_rotationInterval);
+    }
+
+    final elapsed = now.difference(startsAt);
+    final slots =
+        elapsed.inMilliseconds ~/ _rotationInterval.inMilliseconds + 1;
+    return startsAt.add(_rotationInterval * slots);
+  }
+
+  List<String> get _activeLabels {
+    final byId = {
+      for (final zone in widget.snapshot.zones) zone.id: zone.label,
+    };
+    final labels = <String>[];
+    for (final blackout in _active) {
+      for (final id in blackout.zoneIds) {
+        final label = byId[id];
+        if (label != null && !labels.contains(label)) labels.add(label);
+      }
+    }
+    return labels;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final target = _target;
+    if (target == null) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final active = _active.isNotEmpty;
+    final remaining = target.difference(widget.now()).inSeconds;
+    final labels = _activeLabels;
+    final color = active ? scheme.errorContainer : scheme.secondaryContainer;
+    final foreground = active
+        ? scheme.onErrorContainer
+        : scheme.onSecondaryContainer;
+
+    return Card(
+      color: color,
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              active ? Icons.warning_amber_rounded : Icons.timer_outlined,
+              color: foreground,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    active ? 'Zone blackout active' : 'Next zone blackout',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    active
+                        ? '${labels.isEmpty ? 'Some zones are' : labels.join(' · ')} locked.'
+                        : 'Zones lock for a short maintenance window.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: foreground.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              formatElapsed(remaining),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: foreground,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
