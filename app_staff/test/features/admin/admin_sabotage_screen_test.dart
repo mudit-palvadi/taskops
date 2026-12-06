@@ -148,6 +148,83 @@ void main() {
     );
   });
 
+  testWidgets('removes the imposter power with a reason', (tester) async {
+    final client = FakeAdminSabotageClient();
+    await pumpSabotage(tester, client);
+
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('sabotage_grant')))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const Key('sabotage_revoke')));
+    await tester.pumpAndSettle();
+    expect(find.text("Remove Blue Team's imposter power?"), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('sabotage_cancel_reason')),
+      'mis-granted',
+    );
+    await tester.tap(find.byKey(const Key('sabotage_cancel_submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.revokeCalls, 1);
+    expect(client.lastRevokeTeamId, 'team-1');
+    expect(client.lastRevokeReason, 'mis-granted');
+  });
+
+  testWidgets('grants the power to a non-imposter', (tester) async {
+    final client = FakeAdminSabotageClient(
+      teams: [
+        {
+          'id': 'team-2',
+          'name': 'Red Team',
+          'login_name': 'red team',
+          'color': '#F5A623',
+          'points': 90,
+          'energy': 2,
+          'is_imposter': false,
+        },
+      ],
+    );
+    await pumpSabotage(tester, client);
+
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('sabotage_revoke')))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const Key('sabotage_grant')));
+    await tester.pumpAndSettle();
+
+    expect(client.grantCalls, 1);
+    expect(client.lastTeamId, 'team-2');
+  });
+
+  testWidgets('shows the active-sabotage guard when removing the power', (
+    tester,
+  ) async {
+    final client = FakeAdminSabotageClient()
+      ..revokeError = const PostgrestException(message: 'sabotage_active');
+    await pumpSabotage(tester, client);
+
+    await tester.tap(find.byKey(const Key('sabotage_revoke')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('sabotage_cancel_reason')),
+      'try remove',
+    );
+    await tester.tap(find.byKey(const Key('sabotage_cancel_submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('That team has an active sabotage. Cancel it first.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the injection error from the server', (tester) async {
     final client = FakeAdminSabotageClient()
       ..injectError = const PostgrestException(message: 'not_imposter');

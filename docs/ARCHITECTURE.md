@@ -457,6 +457,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_use_item(item_code, target, idempotency_key)` | team | shield / hint / radar use; a hint returns the clue; radar inserts an active 30 s scan and returns team positions; replay-safe |
 | `rpc_admin_inject_sabotage(team_id, kind, zone_ids, reason)` | admin | injects a zone block, audited |
 | `rpc_admin_cancel_sabotage(sabotage_id, reason)` | admin | cancels an active block, audited |
+| `rpc_admin_revoke_imposter(team_id, reason)` | admin | removes a mis-granted imposter power; refuses while a sabotage is active; audited |
 | `rpc_admin_*` mutations | admin | every mutating call audited |
 | `rpc_admin_positions(event_id, updated_since)` | admin | latest team positions for the live map; pull |
 | `rpc_admin_meltdown(event_id)` | admin | latest meltdown and both site QR codes for P-19 |
@@ -508,8 +509,8 @@ every client agrees independently, weighted toward clusters with high task densi
 Blocked zones refuse new awards, stop arrival reveals, and notify every team inside.
 
 The tick resolves an active zone block at `ends_at` and clears `teams.is_imposter`; a meltdown
-resolution or failure clears the same marker in `resolve_meltdown`. An admin cancel returns the
-power, so it does not clear the flag and the imposter can start another sabotage.
+resolution or failure clears the same marker in `resolve_meltdown`. An admin cancel also clears the
+flag, so a team that wants the power again must be granted it again.
 
 ### 6.4 Reactor meltdown
 

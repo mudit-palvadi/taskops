@@ -85,7 +85,7 @@ station-scoped.
   printed under the QR, and the sabotage screen prints both through `rpc_admin_meltdown`. Camera
   scanning remains.
 - The imposter marker clears when the zone block expires or the meltdown resolves/fails. An admin
-  cancel returns the power and keeps the marker.
+  cancel or force-resolve/fail also clears it; the power must be granted again to reuse it.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.
   Real teams should continue to use the `admin-teams` Edge Function.
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo

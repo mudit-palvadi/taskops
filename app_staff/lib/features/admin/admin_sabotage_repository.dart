@@ -16,6 +16,8 @@ abstract class AdminSabotageClient {
 
   Future<void> grantImposter(String teamId);
 
+  Future<void> revokeImposter(String teamId, {String? reason});
+
   Future<void> inject({
     required String teamId,
     required String kind,
@@ -105,6 +107,14 @@ class SupabaseAdminSabotageClient implements AdminSabotageClient {
     await supabaseClient.rpc(
       'rpc_admin_grant_imposter',
       params: {'p_team_id': teamId},
+    );
+  }
+
+  @override
+  Future<void> revokeImposter(String teamId, {String? reason}) async {
+    await supabaseClient.rpc(
+      'rpc_admin_revoke_imposter',
+      params: {'p_team_id': teamId, 'p_reason': ?reason},
     );
   }
 
@@ -220,6 +230,14 @@ class AdminSabotageRepository {
     }
   }
 
+  Future<void> revokeImposter(String teamId, {String? reason}) async {
+    try {
+      await _client.revokeImposter(teamId, reason: reason);
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
   Future<void> inject({
     required String teamId,
     required String kind,
@@ -280,7 +298,7 @@ class AdminSabotageRepository {
       'team_not_found': 'That team no longer exists.',
       'not_imposter': 'Grant the imposter power before injecting.',
       'event_not_live': 'Sabotage is only available while the event is live.',
-      'sabotage_active': 'That imposter already has an active sabotage.',
+      'sabotage_active': 'That team has an active sabotage. Cancel it first.',
       'sabotage_not_found': 'That sabotage no longer exists.',
       'sabotage_not_active': 'That sabotage is no longer active.',
       'reason_required': 'Enter a reason.',

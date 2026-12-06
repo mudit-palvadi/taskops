@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(44);
+select plan(46);
 
 create temp table mt_ids (
   imposter_uid uuid,
@@ -216,6 +216,9 @@ select is((
   where sabotage_id = (select sabotage_id from mt_ids)
 ), 10, 'the meltdown starts at the 10% step');
 
+select is((select is_imposter from public.teams where id = (select imposter_team from mt_ids)), true,
+  'the imposter marker stays while the meltdown is active');
+
 update mt_ids
 set meltdown_id = (select id from public.meltdowns where sabotage_id = (select sabotage_id from mt_ids));
 
@@ -407,6 +410,12 @@ select is((select count(*)::int from public.score_ledger where reason = 'meltdow
   'an admin cancel applies no penalty');
 select is((select state from public.sabotages where id = (select sabotage_id from mt_ids)), 'cancelled',
   'the sabotage is cancelled');
+select is((select is_imposter from public.teams where id = (select second_team from mt_ids)), false,
+  'the admin cancel clears the imposter marker');
+
+select public.rpc_admin_grant_imposter(
+  (select second_team from mt_ids), 're-grant after cancel'
+);
 
 select set_config(
   'request.jwt.claims',
@@ -421,7 +430,7 @@ update mt_ids
 set sabotage_id = (select (j ->> 'sabotage_id')::uuid from restart),
     meltdown_id = (select id from public.meltdowns where sabotage_id = (select (j ->> 'sabotage_id')::uuid from restart));
 
-select isnt((select j ->> 'sabotage_id' from restart), null, 'the imposter power is reusable after a cancel');
+select isnt((select j ->> 'sabotage_id' from restart), null, 'the admin can re-grant the power after a cancel');
 
 update public.meltdowns
 set started_at = now() - interval '8 minutes',

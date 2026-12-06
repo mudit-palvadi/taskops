@@ -301,6 +301,15 @@ class FakeAdminSabotageClient implements AdminSabotageClient {
                'energy': 4,
                'is_imposter': true,
              },
+             {
+               'id': 'team-2',
+               'name': 'Red Team',
+               'login_name': 'red team',
+               'color': '#F5A623',
+               'points': 90,
+               'energy': 2,
+               'is_imposter': false,
+             },
            ],
        zoneRows =
            zones ??
@@ -340,15 +349,19 @@ class FakeAdminSabotageClient implements AdminSabotageClient {
   Object? sabotagesError;
   Object? meltdownError;
   Object? grantError;
+  Object? revokeError;
   Object? injectError;
   Object? cancelError;
   Object? resolveError;
 
   int grantCalls = 0;
+  int revokeCalls = 0;
   int injectCalls = 0;
   int cancelCalls = 0;
   int resolveCalls = 0;
   String? lastTeamId;
+  String? lastRevokeTeamId;
+  String? lastRevokeReason;
   String? lastKind;
   List<String>? lastZoneIds;
   String? lastReason;
@@ -391,6 +404,14 @@ class FakeAdminSabotageClient implements AdminSabotageClient {
     grantCalls++;
     lastTeamId = teamId;
     if (grantError != null) throw grantError!;
+  }
+
+  @override
+  Future<void> revokeImposter(String teamId, {String? reason}) async {
+    revokeCalls++;
+    lastRevokeTeamId = teamId;
+    lastRevokeReason = reason;
+    if (revokeError != null) throw revokeError!;
   }
 
   @override

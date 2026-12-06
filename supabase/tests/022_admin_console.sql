@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(50);
+select plan(58);
 
 create temp table admin_ids (
   admin_uid uuid,
@@ -710,6 +710,46 @@ select is(
   'the admin grants the imposter power'
 );
 
+create temp table revoked as
+select public.rpc_admin_revoke_imposter(
+  (select imposter_team_id from admin_ids), 'mis-granted'
+) as j;
+
+select is(
+  (select j ->> 'changed' from revoked),
+  'true',
+  'the admin removes the imposter power'
+);
+
+select is(
+  (select is_imposter from public.teams
+   where id = (select imposter_team_id from admin_ids)),
+  false,
+  'the removed team is no longer an imposter'
+);
+
+create temp table revoked_again as
+select public.rpc_admin_revoke_imposter(
+  (select imposter_team_id from admin_ids), 'already removed'
+) as j;
+
+select is(
+  (select j ->> 'changed' from revoked_again),
+  'false',
+  'removing the power twice is a no-op'
+);
+
+create temp table regranted as
+select public.rpc_admin_grant_imposter(
+  (select imposter_team_id from admin_ids), 'admin console test'
+) as j;
+
+select is(
+  (select j ->> 'is_imposter' from regranted),
+  'true',
+  'the admin can grant the power again'
+);
+
 create temp table injected as
 select public.rpc_admin_inject_sabotage(
   (select imposter_team_id from admin_ids),
@@ -766,6 +806,42 @@ select is(
   ),
   'null'::jsonb,
   'a zone block has no meltdown'
+);
+
+select throws_ok(
+  format('select public.rpc_admin_revoke_imposter(%L, %L)',
+    (select imposter_team_id from admin_ids), 'active sabotage'),
+  'P0001', 'sabotage_active',
+  'an active sabotage blocks removing the power'
+);
+
+select public.rpc_admin_cancel_sabotage(
+  (select sabotage_id from admin_ids), 'clear before revoke'
+);
+
+select is(
+  (select is_imposter from public.teams
+   where id = (select imposter_team_id from admin_ids)),
+  false,
+  'the cancel clears the imposter marker'
+);
+
+create temp table revoked_after_cancel as
+select public.rpc_admin_revoke_imposter(
+  (select imposter_team_id from admin_ids), 'after cancel'
+) as j;
+
+select is(
+  (select j ->> 'changed' from revoked_after_cancel),
+  'false',
+  'revoking after a cancel is a no-op'
+);
+
+select is(
+  (select count(*)::integer from public.audit_log
+   where action = 'admin.revoke_imposter'),
+  1,
+  'imposter removals are audited'
 );
 
 -- every new mutation audits ---------------------------------------------

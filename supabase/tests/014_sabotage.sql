@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(37);
+select plan(40);
 
 create temp table sab_ids (
   imposter_uid uuid,
@@ -277,6 +277,9 @@ select is((
   where event_id = (select event_id from sab_ids) and reason = 'sabotage'
 ), 1, 'the block is a zone_blackouts row');
 
+select is((select is_imposter from public.teams where id = (select imposter_team from sab_ids)), true,
+  'the imposter marker stays while the zone block is active');
+
 create temp table use2 as
 select public.rpc_use_imposter(
   'zone_lockout',
@@ -370,6 +373,12 @@ select is((
   select ends_at <= now() from public.zone_blackouts
   where event_id = (select event_id from sab_ids) and reason = 'sabotage'
 ), true, 'the cancel ends the blackout');
+select is((select is_imposter from public.teams where id = (select imposter_team from sab_ids)), false,
+  'the admin cancel clears the imposter marker');
+
+select public.rpc_admin_grant_imposter(
+  (select imposter_team from sab_ids), 're-grant after cancel'
+);
 
 select set_config(
   'request.jwt.claims',
@@ -413,6 +422,12 @@ select public.rpc_admin_cancel_sabotage(
 
 select is((select j ->> 'state' from cancel2), 'cancelled',
   'the admin cancels the injected block');
+select is((select is_imposter from public.teams where id = (select imposter_team from sab_ids)), false,
+  'the second admin cancel also clears the imposter marker');
+
+select public.rpc_admin_grant_imposter(
+  (select imposter_team from sab_ids), 're-grant for expiry'
+);
 
 select throws_ok(
   format('select public.rpc_admin_cancel_sabotage(%L, %L)',

@@ -137,9 +137,8 @@ Energy comes from tasks and lootboxes. Costs are **open** (§8).
 ### 3.8 Sabotage
 
 An imposter team may use its power once, choosing one of two sabotages. The imposter marker is
-shown while the power is available or its sabotage is active; it clears when the zone block expires
-or the meltdown resolves or fails. An admin cancel returns the power, so the marker stays until the
-power is used again.
+shown while the power is available or its sabotage is active; it clears when the zone block expires,
+the meltdown resolves or fails, or an admin cancels/force-resolves the sabotage.
 
 **Zone block**
 
@@ -260,7 +259,7 @@ any station, plus:
 - Create stations and bulk-create volunteer accounts (three per riddle); assign each volunteer to
   exactly one station; reset a login password; deactivate a volunteer to revoke their code.
 - Live map of all team positions.
-- Grant imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
+- Grant or remove imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
 - Correct points with a reason; void an award.
 - See their own rotating passcode and force a rotation.
 - Review the audit log and export final standings.

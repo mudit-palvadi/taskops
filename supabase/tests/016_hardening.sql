@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(14);
 
 create temp table hz_ids (
   admin_uid uuid,
@@ -171,6 +171,8 @@ select public.rpc_resolve_meltdown((select meltdown_id from hz_ids), 'resolved')
 
 select is((select state from public.meltdowns where id = (select meltdown_id from hz_ids)), 'resolved',
   'the admin force-resolves the meltdown');
+select is((select is_imposter from public.teams where id = (select imposter_team from hz_ids)), false,
+  'force-resolve clears the imposter marker');
 select is((
   select action from public.audit_log
   where payload ->> 'meltdown_id' = (select meltdown_id::text from hz_ids)

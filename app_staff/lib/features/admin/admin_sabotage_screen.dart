@@ -159,6 +159,22 @@ class _AdminSabotageScreenState extends State<AdminSabotageScreen> {
     await _run(() => _repository.grantImposter(teamId));
   }
 
+  Future<void> _revokeImposter() async {
+    final teamId = _teamId;
+    if (teamId == null) return;
+    final team = _teams.where((team) => team.id == teamId).firstOrNull;
+    if (team == null || !team.isImposter) return;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) => _ReasonDialog(
+        title: 'Remove ${team.name}\'s imposter power?',
+        action: 'Remove',
+      ),
+    );
+    if (reason == null || !mounted) return;
+    await _run(() => _repository.revokeImposter(teamId, reason: reason));
+  }
+
   Future<void> _inject() async {
     final teamId = _teamId;
     if (teamId == null) return;
@@ -252,6 +268,8 @@ class _AdminSabotageScreenState extends State<AdminSabotageScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final selectedTeam = _teams.where((team) => team.id == _teamId).firstOrNull;
+    final isImposter = selectedTeam?.isImposter ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -343,10 +361,23 @@ class _AdminSabotageScreenState extends State<AdminSabotageScreen> {
                                 child: OutlinedButton(
                                   key: const Key('sabotage_grant'),
                                   onPressed:
-                                      _busy || _teamId == null || _teams.isEmpty
+                                      _busy ||
+                                          _teamId == null ||
+                                          _teams.isEmpty ||
+                                          isImposter
                                       ? null
                                       : _grantImposter,
                                   child: const Text('Grant imposter'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton(
+                                  key: const Key('sabotage_revoke'),
+                                  onPressed: _busy || !isImposter
+                                      ? null
+                                      : _revokeImposter,
+                                  child: const Text('Remove imposter'),
                                 ),
                               ),
                             ],

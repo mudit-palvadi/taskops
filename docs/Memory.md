@@ -619,3 +619,28 @@ decide them.
 - **Verification:** `flutter analyze` reports only Flutter deprecation infos; `flutter test` **92**
   passing; `dart format --set-exit-if-changed` clean; `flutter build web -t lib/main_admin.dart
   --dart-define-from-file=../dart_defines.json` succeeds. The staff web deploy remains.
+
+## Imposter admin (2026-12-06)
+
+- **Revoke RPC:** `20261206140000_a_admin_imposter_revoke` adds
+  `rpc_admin_revoke_imposter(p_team_id, p_reason)`. It is admin-guarded, locks the team row,
+  returns `changed: false` when the team is already not an imposter, and raises `sabotage_active`
+  while that team has an active sabotage. It audits `admin.revoke_imposter` and broadcasts
+  `{kind: imposter, is_imposter: false}` on the team topic. The grant RPC is unchanged.
+- **UI:** the sabotage screen now enables Grant only when the selected team is not an imposter and
+  adds Remove imposter, which asks for a reason. The active-sabotage guard maps to “That team has an
+  active sabotage. Cancel it first.”
+- **Cancel resets the role:** `20261206141000_a_admin_cancel_clears_imposter` redefines
+  `rpc_admin_cancel_sabotage` so both the zone-lockout and reactor branches set
+  `teams.is_imposter = false`; `rpc_resolve_meltdown` already cleared it for force-resolve/fail.
+  After a cancel the admin must grant the power again. The revoke RPC's active-sabotage guard still
+  tells the admin to cancel first, which now also consumes the power.
+- **Role lifecycle (verified):** the imposter flag is not cleared by starting a sabotage. It stays
+  true while the zone block or meltdown is active, then the zone-block tick, the meltdown
+  resolve/fail path, or an admin cancel clears it. New assertions pin the “stays true after start”
+  half (`014`/`015`), the cancel reset (`014`/`015`/`022`), and the force-resolve reset (`016`).
+- **Verification:** app `flutter test` **95** passing, including the remove/grant/guard cases.
+  `014_sabotage` (40), `015_meltdown` (46), `016_hardening` (14), and `022_admin_console` (58) pass
+  locally through `psql` against the running Supabase Postgres container; `022` applied the missing
+  migrations in a rolled-back transaction because the local Supabase CLI is not installed. Apply the
+  new migrations to the remote before using the Remove button or relying on the cancel reset there.

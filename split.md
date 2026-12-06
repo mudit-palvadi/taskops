@@ -453,11 +453,14 @@ rpc_admin_correct_points(p_team_id uuid, p_delta integer, p_reason text)
 rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
 { team_id, is_imposter, changed }
 
+rpc_admin_revoke_imposter(p_team_id uuid, p_reason text default null)
+{ team_id, is_imposter, changed }
+
 rpc_admin_inject_sabotage(p_team_id uuid, p_kind public.sabotage_kind, p_zone_ids uuid[], p_reason text default null)
 { sabotage_id, team_id, kind, ends_at }
 
 rpc_admin_cancel_sabotage(p_sabotage_id uuid, p_reason text)
-{ sabotage_id, state, changed }
+{ sabotage_id, state, changed }  -- also clears the imposter flag
 
 rpc_admin_void_award(p_checkin_id uuid, p_reason text)
 { checkin_id, team_id, delta, team_total, energy_delta, energy, changed }
@@ -482,8 +485,8 @@ rpc_admin_audit(p_limit integer default 100)
 ```
 
 Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_found`,
-`checkin_not_found`, `points_below_zero`, `invalid_limit`, and `phase_changed` when the caller's
-expected current phase is stale. Phase corrections/voids are audited
+`checkin_not_found`, `points_below_zero`, `sabotage_active`, `invalid_limit`, and `phase_changed`
+when the caller's expected current phase is stale. Phase corrections/voids are audited
 and broadcast on the team topic; phase changes publish to the public and every team topic.
 
 ### 4.9 Staff passcode (additive)
