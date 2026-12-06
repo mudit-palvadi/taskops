@@ -506,6 +506,18 @@ class GameSnapshot {
     }
     return null;
   }
+
+  bool get meltdownActive => meltdown?.state == 'active';
+
+  int get meltdownSitesFixed =>
+      meltdown?.sites.where((site) => site.state == 'green').length ?? 0;
+
+  MeltdownSiteView? meltdownSiteById(String id) {
+    for (final site in meltdown?.sites ?? const <MeltdownSiteView>[]) {
+      if (site.id == id) return site;
+    }
+    return null;
+  }
 }
 
 DateTime? _date(Object? value) {

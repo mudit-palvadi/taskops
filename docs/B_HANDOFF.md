@@ -46,9 +46,12 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 - **Meltdown:** `rpc_use_imposter('reactor')`, `rpc_confirm_meltdown_fix`, and
   `rpc_resolve_meltdown` are live; the snapshot `meltdown` has the state, expiry, penalty, and the
   two site lat/lng/state rows. The tick and site/resolved/failed broadcasts go to every team topic.
-  B owns the P-18 map and P-19 site QR; the force-resolve RPC is live but its admin UI is still
-  pending. Site QRs are in `meltdown_sites.qr_code`; `rpc_admin_meltdown(event_id)` now returns the
-  latest meltdown and both site QR codes to an admin, so P-19 can print them (PI-27 server side).
+  P-18 is now in the player: an active meltdown raises a red alert over any screen, opens the map
+  in meltdown mode, detaches the normal layers, and shows the two sites with a countdown and current
+  penalty. P-19 has the manual fallback: tapping a site shows its distance/state and accepts the
+  code printed under the site QR. Camera scanning of the printed QR is still pending. Site QRs are
+  in `meltdown_sites.qr_code`; `rpc_admin_meltdown(event_id)` returns both site QR codes to an admin,
+  so the print/scan surfaces can follow.
 - **Admin map reads:** `rpc_admin_positions(event_id, updated_since)` returns the latest team
   positions (name, colour, imposter flag, lat/lng, accuracy, heading, speed, updated_at) for the
   admin live map; `rpc_admin_meltdown(event_id)` returns the latest meltdown with its two site QR
@@ -105,8 +108,8 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
 | --- | --- | --- |
 | Map marker checks | B | Hex/night/radar/lootbox markers are live; the two-client blackout check remains. |
 | Gates | B | Phase 3B; `rpc_gate_passed` and the riddle guard are live. |
-| Meltdown surfaces | B | Server and the admin QR read are live; B's P-18 map and P-19 scan/print UI remain. |
-| B screen designs | A + B | P-05, P-11, and P-14 are done; P-12, P-18, P-19, P-23 remain. |
+| Meltdown surfaces | B | P-18 alert/red map and the P-19 manual site-code sheet are live; the camera QR scan and admin QR print/read UI remain. |
+| B screen designs | A + B | P-05, P-11, and P-14 are done; P-18 is implemented and P-19 has the manual fallback; P-12, the P-19 camera scan, and P-23 remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | Admin corrections UI | B | The corrections tile is still locked; the mutation RPCs are live. |
 | B CI/deploy | B | The admin/volunteer web build is compiled and served locally; the Cloudflare Pages deploy remains. |
@@ -117,8 +120,9 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
    70-zone hex grid, night style, and radar overlay. Run the two-client blackout check and verify
    flags/lootbox markers with demo data. The zone picker is `/map?mode=zone_pick&max=3`; A's P-16
    uses it with a fallback list.
-2. Meltdown map/site scan (1B.3): the snapshot carries the meltdown object and
-   `rpc_admin_meltdown` returns the site QRs, so the P-18 map and P-19 scan are unblocked.
+2. Meltdown map/site scan (1B.3): P-18 is implemented in the player alert and red map; the P-19
+   manual code entry calls `rpc_confirm_meltdown_fix`. Remaining: camera scanning of the printed site
+   QR and the admin QR print/read UI.
 3. Staff web deploy: put the volunteer/admin builds on Cloudflare Pages over HTTPS so the
    phone-browser camera scan can be tested; typed entry is already verified.
 4. Lootboxes are done and the remote demo has 3 placeholder boxes; the gate engine and admin

@@ -125,6 +125,7 @@ class MapCubit extends Cubit<MapState> {
   StreamSubscription<void>? _arrivalSubscription;
   Timer? _blackoutTimer;
   Timer? _radarTimer;
+  Timer? _meltdownTimer;
   bool _refreshing = false;
   bool _queued = false;
   String? _eventId;
@@ -235,6 +236,7 @@ class MapCubit extends Cubit<MapState> {
       ),
     );
     _scheduleBlackout(snapshot);
+    _scheduleMeltdown(snapshot);
     _watchEvents(snapshot);
   }
 
@@ -269,6 +271,21 @@ class MapCubit extends Cubit<MapState> {
     });
   }
 
+  void _scheduleMeltdown(GameSnapshot snapshot) {
+    _meltdownTimer?.cancel();
+    _meltdownTimer = null;
+
+    final meltdown = snapshot.meltdown;
+    if (meltdown == null || meltdown.state != 'active') return;
+    final end = meltdown.expiresAt;
+    if (end == null || !end.isAfter(_clock.now())) return;
+
+    _meltdownTimer = _timerFactory(end.difference(_clock.now()), () {
+      _meltdownTimer = null;
+      unawaited(refresh());
+    });
+  }
+
   void _onFix(PositionFix fix) {
     _emit(state.copyWith(fix: fix, locationError: false));
   }
@@ -281,6 +298,7 @@ class MapCubit extends Cubit<MapState> {
   Future<void> close() async {
     _blackoutTimer?.cancel();
     _radarTimer?.cancel();
+    _meltdownTimer?.cancel();
     await _fixSubscription?.cancel();
     await _eventSubscription?.cancel();
     await _arrivalSubscription?.cancel();

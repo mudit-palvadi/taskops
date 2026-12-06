@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/clock/clock_repository.dart';
 import '../../core/clock/server_clock.dart';
@@ -10,17 +11,25 @@ import '../../core/position/location_permissions.dart';
 import '../../core/position/location_service.dart';
 import '../../core/position/location_tracker.dart';
 import '../../core/position/position_repository.dart';
-
 import '../../core/realtime/snapshot_events.dart';
+import '../../domain/game_snapshot.dart';
 import '../permissions/location_permission_screen.dart';
 import 'home_cubit.dart';
 import 'home_screen.dart';
+import 'meltdown_alert_dialog.dart';
 import 'snapshot_repository.dart';
 
 /// Owns the home cubit, the location tracker, the server clock, and the
 /// realtime subscription for the signed-in team.
 class AuthenticatedHome extends StatefulWidget {
-  const AuthenticatedHome({super.key});
+  const AuthenticatedHome({
+    super.key,
+    this.meltdownAutoOpen = const Duration(seconds: 3),
+  });
+
+  /// How long the reactor alert stays before it opens the red map. Tests pass
+  /// `null` to keep the alert on screen.
+  final Duration? meltdownAutoOpen;
 
   @override
   State<AuthenticatedHome> createState() => _AuthenticatedHomeState();
@@ -40,6 +49,8 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   StreamSubscription<void>? _eventSubscription;
   String? _eventId;
   String? _teamId;
+  String? _alertedMeltdownId;
+  bool _alertOpen = false;
   bool _refreshing = false;
   bool _refreshQueued = false;
   bool _tracking = false;
@@ -136,6 +147,8 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   void _onHomeState(HomeState state) {
     if (state is! HomeReady) return;
 
+    _maybeAlertMeltdown(state.snapshot);
+
     final eventId = state.snapshot.event.id;
     final teamId = state.snapshot.team.id;
     if (eventId == _eventId && teamId == _teamId) return;
@@ -146,6 +159,37 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
     _eventSubscription = _events
         .watch(eventId: eventId, teamId: teamId)
         .listen((_) => unawaited(_refresh()));
+  }
+
+  void _maybeAlertMeltdown(GameSnapshot snapshot) {
+    final meltdown = snapshot.meltdown;
+    if (meltdown == null || meltdown.state != 'active') {
+      _alertedMeltdownId = null;
+      return;
+    }
+    if (_alertedMeltdownId == meltdown.id || _alertOpen) return;
+    _alertedMeltdownId = meltdown.id;
+    unawaited(_showMeltdownAlert(meltdown));
+  }
+
+  Future<void> _showMeltdownAlert(MeltdownView meltdown) async {
+    _alertOpen = true;
+    final open = await showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: false,
+      builder: (_) => MeltdownAlertDialog(
+        meltdown: meltdown,
+        autoOpenAfter: widget.meltdownAutoOpen,
+      ),
+    );
+    _alertOpen = false;
+    if (!mounted || open != true) return;
+
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    if (router.routerDelegate.currentConfiguration.uri.path == '/map') return;
+    router.push('/map?mode=meltdown');
   }
 
   Future<void> _refresh() async {

@@ -28,6 +28,7 @@ GameSnapshot _snapshot({
   List<Map<String, dynamic>>? tasks,
   List<Map<String, dynamic>>? lootboxes,
   List<Map<String, dynamic>>? blackouts,
+  Map<String, dynamic>? meltdown,
 }) {
   final json = snapshotJson();
   json['zones'] = zones ?? json['zones'];
@@ -37,6 +38,7 @@ GameSnapshot _snapshot({
   json['tasks'] = tasks ?? json['tasks'];
   json['lootboxes'] = lootboxes ?? [];
   json['blackouts'] = blackouts ?? [];
+  if (meltdown != null) json['meltdown'] = meltdown;
   return GameSnapshot.fromJson(json);
 }
 
@@ -441,5 +443,88 @@ void main() {
     expect(flags, hasLength(1));
     expect((flags.first['properties'] as Map)['kind'], 'flag');
     expect((flags.first['geometry'] as Map)['coordinates'], [77.595, 12.972]);
+  });
+
+  test('a reactor meltdown clears normal layers and marks both sites', () {
+    final snapshot = _snapshot(
+      lootboxes: [
+        {
+          'id': 'l1',
+          'status': 'available',
+          'tier': 'common',
+          'in_range': true,
+          'lat': 12.9716,
+          'lng': 77.5946,
+        },
+      ],
+      meltdown: {
+        'id': 'm1',
+        'state': 'active',
+        'expires_at': '2026-12-03T10:08:00Z',
+        'penalty_pct': 15,
+        'sites': [
+          {
+            'id': 's-north',
+            'label': 'North',
+            'state': 'red',
+            'lat': 12.8429,
+            'lng': 80.1531,
+          },
+          {
+            'id': 's-south',
+            'label': 'South',
+            'state': 'green',
+            'lat': 12.8438,
+            'lng': 80.1548,
+          },
+        ],
+      },
+    );
+
+    final model = MapRenderModel.from(
+      snapshot: snapshot,
+      fix: null,
+      selectedZoneIds: const {},
+      selectionEnabled: false,
+    );
+
+    expect(model.meltdownMode, isTrue);
+    expect(_features(model.zonesGeoJson), isEmpty);
+    expect(_features(model.tasksGeoJson), isEmpty);
+    expect(_features(model.lootboxesGeoJson), isEmpty);
+    expect(_features(model.radarGeoJson), isEmpty);
+
+    final features = _features(model.meltdownGeoJson);
+    final overlay = features.singleWhere(
+      (feature) => (feature['properties'] as Map)['kind'] == 'overlay',
+    );
+    expect((overlay['geometry'] as Map)['type'], 'Polygon');
+    final sites = features
+        .where((feature) => (feature['properties'] as Map)['kind'] == 'site')
+        .toList();
+    expect(sites, hasLength(2));
+    expect(sites.map((feature) => (feature['properties'] as Map)['site_id']), [
+      's-north',
+      's-south',
+    ]);
+    expect(sites.map((feature) => (feature['properties'] as Map)['state']), [
+      'red',
+      'green',
+    ]);
+    expect(model.camera!.lat, closeTo(12.84335, 0.00001));
+    expect(model.camera!.lng, closeTo(80.15395, 0.00001));
+  });
+
+  test('a normal map has an empty meltdown layer', () {
+    final model = MapRenderModel.from(
+      snapshot: _snapshot(),
+      fix: null,
+      selectedZoneIds: const {},
+      selectionEnabled: false,
+    );
+
+    expect(model.meltdownMode, isFalse);
+    expect(_features(model.meltdownGeoJson), isEmpty);
+    expect(_features(model.tasksGeoJson), isNotEmpty);
   });
 }

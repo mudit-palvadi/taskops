@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:player/core/clock/clock_repository.dart';
 import 'package:player/core/clock/server_clock.dart';
 import 'package:player/core/position/arrival_events.dart';
@@ -25,12 +26,15 @@ class _FakeClockRepository implements ClockRepository {
 }
 
 class _FakeSnapshotRepository implements SnapshotRepository {
+  _FakeSnapshotRepository([this.snapshot]);
+
+  final GameSnapshot Function()? snapshot;
   int fetches = 0;
 
   @override
   Future<GameSnapshot> fetch() async {
     fetches += 1;
-    return buildSnapshot();
+    return snapshot?.call() ?? buildSnapshot();
   }
 }
 
@@ -350,6 +354,165 @@ void main() {
 
     expect(permissions.opens, 1);
     expect(find.text('Location is required'), findsOneWidget);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('an active meltdown alerts the team before the map', (
+    tester,
+  ) async {
+    final json = snapshotJson();
+    json['meltdown'] = {
+      'id': 'm1',
+      'state': 'active',
+      'expires_at': '2026-12-02T09:08:00Z',
+      'penalty_pct': 15,
+      'sites': [
+        {
+          'id': 's1',
+          'label': 'North',
+          'state': 'red',
+          'lat': 12.8429,
+          'lng': 80.1531,
+        },
+        {
+          'id': 's2',
+          'label': 'South',
+          'state': 'red',
+          'lat': 12.8438,
+          'lng': 80.1548,
+        },
+      ],
+    };
+    final snapshot = GameSnapshot.fromJson(json);
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: _FakeSnapshotRepository(() => snapshot),
+        source: source,
+        positions: _FakePositionRepository(),
+        events: events,
+        arrivals: ArrivalEvents(),
+        permissions: _FakePermissions(),
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const ValueKey('meltdown-alert')), findsOneWidget);
+    expect(find.text('REACTOR MELTDOWN'), findsOneWidget);
+    expect(find.text('North — red'), findsOneWidget);
+    expect(
+      find.text('0/2 sites fixed · 15% penalty if it fails'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('meltdown-open-map')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('meltdown-alert')), findsNothing);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
+  testWidgets('a meltdown alerts over a riddle and opens the map', (
+    tester,
+  ) async {
+    var current = buildSnapshot();
+    final snapshots = _FakeSnapshotRepository(() => current);
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const AuthenticatedHome(
+            meltdownAutoOpen: Duration(milliseconds: 200),
+          ),
+        ),
+        GoRoute(
+          path: '/riddle',
+          builder: (_, _) => const Scaffold(body: Text('Riddle screen')),
+        ),
+        GoRoute(
+          path: '/map',
+          builder: (_, _) => const Scaffold(body: Text('Meltdown map')),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MultiRepositoryProvider(
+        providers: [
+          RepositoryProvider<SnapshotRepository>.value(value: snapshots),
+          RepositoryProvider<LocationService>.value(
+            value: SharedLocationService(source),
+          ),
+          RepositoryProvider<PositionRepository>.value(
+            value: _FakePositionRepository(),
+          ),
+          RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
+          RepositoryProvider<LocationPermissions>.value(
+            value: _FakePermissions(),
+          ),
+          RepositoryProvider<ServerClock>.value(
+            value: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+          ),
+          RepositoryProvider<ClockRepository>.value(
+            value: _FakeClockRepository(),
+          ),
+          RepositoryProvider<SnapshotEvents>.value(value: events),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    router.push('/riddle');
+    await tester.pumpAndSettle();
+    expect(find.text('Riddle screen'), findsOneWidget);
+
+    final json = snapshotJson();
+    json['meltdown'] = {
+      'id': 'm-live',
+      'state': 'active',
+      'expires_at': '2026-12-02T09:08:00Z',
+      'penalty_pct': 10,
+      'sites': [
+        {
+          'id': 's1',
+          'label': 'North',
+          'state': 'red',
+          'lat': 12.8429,
+          'lng': 80.1531,
+        },
+        {
+          'id': 's2',
+          'label': 'South',
+          'state': 'red',
+          'lat': 12.8438,
+          'lng': 80.1548,
+        },
+      ],
+    };
+    current = GameSnapshot.fromJson(json);
+    events.controller.add(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Riddle screen'), findsOneWidget);
+    expect(find.text('REACTOR MELTDOWN'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Meltdown map'), findsOneWidget);
 
     await source.controller.close();
     await events.controller.close();

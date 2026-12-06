@@ -49,6 +49,8 @@ class MapRenderModel {
     required this.tasksGeoJson,
     required this.lootboxesGeoJson,
     required this.radarGeoJson,
+    required this.meltdownGeoJson,
+    required this.meltdownMode,
     required this.camera,
   });
 
@@ -58,6 +60,14 @@ class MapRenderModel {
   final String tasksGeoJson;
   final String lootboxesGeoJson;
   final String radarGeoJson;
+
+  /// The red campus wash and the two reactor sites while a meltdown is active.
+  final String meltdownGeoJson;
+
+  /// True when the map is in the reactor-meltdown state. Normal layers are
+  /// detached; only the basemap, own position, and reactor sites remain.
+  final bool meltdownMode;
+
   final MapCamera? camera;
 
   factory MapRenderModel.from({
@@ -67,6 +77,9 @@ class MapRenderModel {
     required bool selectionEnabled,
     List<RadarTeamPosition> radarTeams = const [],
   }) {
+    final meltdown = snapshot.meltdown;
+    final meltdownMode =
+        !selectionEnabled && meltdown != null && meltdown.state == 'active';
     final zoneFeatures = <Map<String, dynamic>>[];
 
     for (final zone in snapshot.zones) {
@@ -155,19 +168,84 @@ class MapRenderModel {
       );
     }
 
+    final meltdownFeatures = <Map<String, dynamic>>[];
+    if (meltdownMode) {
+      meltdownFeatures.add(
+        _feature(_campusPolygon(), const {'kind': 'overlay'}),
+      );
+      for (final site in meltdown.sites) {
+        if (!_validCoordinates(site.lat, site.lng)) continue;
+        meltdownFeatures.add(
+          _pointFeature(site.lng!, site.lat!, {
+            'kind': 'site',
+            'site_id': site.id,
+            'label': site.label,
+            'state': site.state,
+          }),
+        );
+      }
+    }
+
     return MapRenderModel(
-      zonesGeoJson: _collection(zoneFeatures),
+      zonesGeoJson: _collection(meltdownMode ? const [] : zoneFeatures),
       selfGeoJson: _collection(selfFeatures),
       accuracyGeoJson: _collection(accuracyFeatures),
-      tasksGeoJson: _collection(taskFeatures),
-      lootboxesGeoJson: _collection(lootboxFeatures),
-      radarGeoJson: _collection(radarFeatures),
-      camera: const MapCamera(
-        lat: campusCenterLat,
-        lng: campusCenterLng,
-        zoom: campusZoom,
-      ),
+      tasksGeoJson: _collection(meltdownMode ? const [] : taskFeatures),
+      lootboxesGeoJson: _collection(meltdownMode ? const [] : lootboxFeatures),
+      radarGeoJson: _collection(meltdownMode ? const [] : radarFeatures),
+      meltdownGeoJson: _collection(meltdownFeatures),
+      meltdownMode: meltdownMode,
+      camera: meltdownMode
+          ? _meltdownCamera(meltdown, fix)
+          : const MapCamera(
+              lat: campusCenterLat,
+              lng: campusCenterLng,
+              zoom: campusZoom,
+            ),
     );
+  }
+
+  static MapCamera _meltdownCamera(MeltdownView meltdown, PositionFix? fix) {
+    final sites = meltdown.sites
+        .where((site) => _validCoordinates(site.lat, site.lng))
+        .toList();
+    if (sites.length >= 2) {
+      final lat =
+          sites.map((site) => site.lat!).reduce((a, b) => a + b) / sites.length;
+      final lng =
+          sites.map((site) => site.lng!).reduce((a, b) => a + b) / sites.length;
+      return MapCamera(lat: lat, lng: lng, zoom: 17.0);
+    }
+    if (sites.length == 1) {
+      return MapCamera(
+        lat: sites.first.lat!,
+        lng: sites.first.lng!,
+        zoom: 17.0,
+      );
+    }
+    if (fix != null && _validCoordinates(fix.lat, fix.lng)) {
+      return MapCamera(lat: fix.lat, lng: fix.lng, zoom: 17.0);
+    }
+    return const MapCamera(
+      lat: campusCenterLat,
+      lng: campusCenterLng,
+      zoom: campusZoom,
+    );
+  }
+
+  static Map<String, dynamic> _campusPolygon() {
+    return {
+      'type': 'Polygon',
+      'coordinates': [
+        [
+          [campusWest, campusSouth],
+          [campusEast, campusSouth],
+          [campusEast, campusNorth],
+          [campusWest, campusNorth],
+          [campusWest, campusSouth],
+        ],
+      ],
+    };
   }
 
   static ZoneVisual _visualFor(

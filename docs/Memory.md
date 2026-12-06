@@ -7,6 +7,21 @@
 
 ## Latest change
 
+**2026-12-06** — Demo lootboxes now cover the full VIT Chennai grid: one box at every hex center
+(**70** total; 56 common, 14 rare, with every fifth zone rare). The remote demo has all 70 available.
+`seed.sql` now generates `lootbox_spawns` from the zone centers after the hex grid is created, so a
+reset reproduces the spread; the 40 m claim radius and drop weights remain demo placeholders in
+`PRD.md` §8.
+**2026-12-06** — Reactor meltdown P-18/P-19 (player): when the snapshot gains an active meltdown,
+the app raises a full-screen red alert from any screen (including an open riddle), then opens the
+map in meltdown mode after 3 seconds. The map detaches zones, riddles, flags, lootboxes, and radar;
+paints the campus red; shows only the team puck and the two reactor sites with live red/green state;
+and displays the site count, countdown, and current penalty. Tapping a site opens the P-19 fallback
+sheet: distance, state, and a field for the code printed under the site QR. `rpc_confirm_meltdown_fix`
+is wrapped in `MeltdownRepository`; the map refreshes after a fix and leaves meltdown mode when the
+server resolves or fails it. The client also refreshes at `expires_at` in case a broadcast is missed.
+The demo `meltdown_sites` config now points at the Tennis Court and Academic Block 3 instead of the
+Bangalore placeholder points. Player is **196** tests.
 **2026-12-06** — Reset the Demo Team play state for a clean demo: 0 points, 100 energy, both tasks
 incomplete and revealed, no active/paused sessions, no claims/check-ins or score/energy history,
 no shop items/purchases, radar scans, lootbox claims, positions, or zone visits; imposter/shield/

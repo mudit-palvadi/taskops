@@ -16,6 +16,7 @@ import 'package:player/features/lootbox/lootbox_repository.dart';
 import 'package:player/features/map/map_render_model.dart';
 import 'package:player/features/map/map_screen.dart';
 import 'package:player/features/map/map_surface.dart';
+import 'package:player/features/meltdown/meltdown_repository.dart';
 import 'package:player/features/radar/radar_overlay.dart';
 
 import '../../support/fake_map_surface.dart';
@@ -85,6 +86,20 @@ class _Lootboxes implements LootboxRepository {
   }
 }
 
+class _Meltdowns implements MeltdownRepository {
+  final codes = <String>[];
+
+  @override
+  Future<MeltdownFixResult> confirmFix(String siteCode) async {
+    codes.add(siteCode);
+    return const MeltdownFixResult(
+      siteId: 's-red',
+      state: 'green',
+      meltdownState: 'resolved',
+    );
+  }
+}
+
 Map<String, dynamic> _polygon(double lng, double lat) {
   return {
     'type': 'Polygon',
@@ -100,7 +115,11 @@ Map<String, dynamic> _polygon(double lng, double lat) {
   };
 }
 
-GameSnapshot _mapSnapshot({bool stale = false, bool withLootbox = false}) {
+GameSnapshot _mapSnapshot({
+  bool stale = false,
+  bool withLootbox = false,
+  bool meltdown = false,
+}) {
   final json = snapshotJson();
   json['zones'] = [
     {
@@ -148,6 +167,30 @@ GameSnapshot _mapSnapshot({bool stale = false, bool withLootbox = false}) {
     },
   ];
   json['lootboxes'] = withLootbox ? [lootboxJson()] : <dynamic>[];
+  if (meltdown) {
+    json['meltdown'] = {
+      'id': 'm1',
+      'state': 'active',
+      'expires_at': '2026-12-03T10:08:00Z',
+      'penalty_pct': 15,
+      'sites': [
+        {
+          'id': 's-red',
+          'label': 'North',
+          'state': 'red',
+          'lat': 12.8429,
+          'lng': 80.1531,
+        },
+        {
+          'id': 's-green',
+          'label': 'South',
+          'state': 'green',
+          'lat': 12.8438,
+          'lng': 80.1548,
+        },
+      ],
+    };
+  }
   final snapshot = GameSnapshot.fromJson(json);
   return stale ? snapshot.copyWith(stale: true) : snapshot;
 }
@@ -393,6 +436,7 @@ void main() {
       required MapRecenterController controller,
       required ValueChanged<String> onZoneTap,
       required ValueChanged<String> onLootboxTap,
+      required ValueChanged<String> onMeltdownSiteTap,
       required ValueChanged<Object> onError,
       required VoidCallback onReady,
     }) {
@@ -428,5 +472,52 @@ void main() {
     expect(features, hasLength(1));
     final properties = (features.first as Map)['properties'] as Map;
     expect(properties['team_id'], 'team-1');
+  });
+
+  testWidgets('a reactor meltdown opens a red map with both sites', (
+    tester,
+  ) async {
+    final snapshots = _Snapshots((_) async => _mapSnapshot(meltdown: true));
+    final meltdowns = _Meltdowns();
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: MapScreen(
+          surfaceBuilder: fakeMapSurfaceBuilder,
+          meltdownRepository: meltdowns,
+          meltdownTickInterval: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reactor meltdown'), findsOneWidget);
+    expect(find.text('REACTOR MELTDOWN'), findsOneWidget);
+    expect(find.text('1/2 sites fixed · 8:00 left'), findsOneWidget);
+
+    final surface = tester.widget<FakeMapSurface>(find.byType(FakeMapSurface));
+    expect(surface.model.meltdownMode, isTrue);
+    expect(
+      (jsonDecode(surface.model.meltdownGeoJson) as Map)['features'],
+      hasLength(3),
+    );
+
+    surface.onMeltdownSiteTap('s-red');
+    await tester.pumpAndSettle();
+    expect(find.text('Reactor site North'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('meltdown-site-code')),
+      'TO5M|TEST',
+    );
+    await tester.tap(find.byKey(const ValueKey('meltdown-site-fix')));
+    await tester.pumpAndSettle();
+
+    expect(meltdowns.codes, ['TO5M|TEST']);
+    expect(
+      find.text('Meltdown resolved — both reactor sites are green.'),
+      findsOneWidget,
+    );
+    expect(snapshots.calls, 2);
   });
 }

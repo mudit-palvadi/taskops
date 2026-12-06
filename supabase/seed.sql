@@ -48,14 +48,12 @@ begin
     (v_event, 'meltdown_payout_split', '"each"'::jsonb),
     (v_event, 'meltdown_penalty_scope', '"points"'::jsonb),
     (v_event, 'meltdown_sites',
-      '[{"label":"North","lat":12.9716,"lng":77.5946},{"label":"South","lat":12.9726,"lng":77.5956}]'::jsonb),
-    -- DEMO PLACEHOLDERS — PRD §8 open. The claim radius, spawn points, and
-    -- drop weights are test values, not the final event design.
+      '[{"label":"North","lat":12.8438682,"lng":80.1548591},
+        {"label":"South","lat":12.8429386,"lng":80.1531055}]'::jsonb),
+    -- DEMO PLACEHOLDERS — PRD §8 open. The claim radius and drop weights are
+    -- test values, not the final event design. Spawn points are generated from
+    -- the hex grid below: one box per zone, every fifth zone rare.
     (v_event, 'lootbox_claim_radius_m', '40'::jsonb),
-    (v_event, 'lootbox_spawns',
-      '[{"lat":12.8429386,"lng":80.1531055,"tier":"common"},
-        {"lat":12.8438682,"lng":80.1548591,"tier":"common"},
-        {"lat":12.8423,"lng":80.1555,"tier":"rare"}]'::jsonb),
     (v_event, 'lootbox_drop_tables',
       '{"common":[{"kind":"energy","amount":25,"weight":75},
                   {"kind":"points","amount":10,"weight":20},
@@ -87,7 +85,29 @@ begin
     100
   );
 
-  -- Demo lootboxes at the Tennis Court, Academic Block 3, and one rare point.
+  -- Demo lootboxes: one per hex cell across the campus, with every fifth
+  -- zone rare. The 40 m radius and drop weights remain placeholders.
+  update public.game_config g
+  set value = (
+    select jsonb_agg(
+      jsonb_build_object(
+        'lat', c.lat,
+        'lng', c.lng,
+        'tier', case when c.rn % 5 = 0 then 'rare' else 'common' end
+      )
+      order by c.label
+    )
+    from (
+      select z.label,
+        round(extensions.st_y(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lat,
+        round(extensions.st_x(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lng,
+        row_number() over (order by z.label) as rn
+      from public.zones z
+      where z.event_id = v_event
+    ) c
+  )
+  where g.event_id = v_event and g.key = 'lootbox_spawns';
+
   -- The function skips an existing lootbox within 1 m, so a repeated seed does
   -- not duplicate or reset a claim.
   perform public.spawn_lootboxes(v_event);

@@ -23,6 +23,7 @@ import 'features/home/snapshot_repository.dart';
 import 'features/leaderboard/leaderboard_screen.dart';
 import 'features/lootbox/lootbox_repository.dart';
 import 'features/map/map_screen.dart';
+import 'features/meltdown/meltdown_repository.dart';
 import 'features/riddle/riddle_repository.dart';
 import 'features/riddle/riddle_screen.dart';
 import 'features/radar/radar_overlay.dart';
@@ -53,6 +54,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
     this.shopRepository,
     this.sabotageRepository,
     this.lootboxRepository,
+    this.meltdownRepository,
     this.locationPermissions,
     this.snapshotCache,
   });
@@ -69,6 +71,7 @@ class TaskOpsPlayerApp extends StatefulWidget {
   final ShopRepository? shopRepository;
   final SabotageRepository? sabotageRepository;
   final LootboxRepository? lootboxRepository;
+  final MeltdownRepository? meltdownRepository;
   final LocationPermissions? locationPermissions;
   final SnapshotCache? snapshotCache;
 
@@ -150,6 +153,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         widget.shopRepository != null ||
         widget.sabotageRepository != null ||
         widget.lootboxRepository != null ||
+        widget.meltdownRepository != null ||
         widget.locationPermissions != null;
 
     if (!hasInjectedRepository && !isSupabaseConfigured) {
@@ -169,6 +173,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     final shop = widget.shopRepository ?? SupabaseShopRepository();
     final sabotage = widget.sabotageRepository ?? SupabaseSabotageRepository();
     final lootboxes = widget.lootboxRepository ?? SupabaseLootboxRepository();
+    final meltdowns = widget.meltdownRepository ?? SupabaseMeltdownRepository();
     final permissions = widget.locationPermissions ?? GeolocatorPermissions();
 
     return MultiRepositoryProvider(
@@ -186,6 +191,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
         RepositoryProvider<ShopRepository>.value(value: shop),
         RepositoryProvider<SabotageRepository>.value(value: sabotage),
         RepositoryProvider<LootboxRepository>.value(value: lootboxes),
+        RepositoryProvider<MeltdownRepository>.value(value: meltdowns),
         RepositoryProvider<LocationPermissions>.value(value: permissions),
       ],
       child: BlocProvider(

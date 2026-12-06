@@ -20,6 +20,7 @@ const _tasksSource = 'to5-tasks';
 const _lootboxesSource = 'to5-lootboxes';
 const _outsideMaskSource = 'to5-outside-mask';
 const _radarSource = 'to5-radar';
+const _meltdownSource = 'to5-meltdown';
 
 const _zonesFillLayer = 'to5-zones-fill';
 const _zonesLineLayer = 'to5-zones-line';
@@ -36,6 +37,10 @@ const _lootboxAvailableLayer = 'to5-lootboxes-available';
 const _lootboxLootedLayer = 'to5-lootboxes-looted';
 const _radarCircleLayer = 'to5-radar-circle';
 const _radarLabelLayer = 'to5-radar-label';
+const _meltdownOverlayLayer = 'to5-meltdown-overlay';
+const _meltdownHaloLayer = 'to5-meltdown-halo';
+const _meltdownSiteLayer = 'to5-meltdown-site';
+const _meltdownLabelLayer = 'to5-meltdown-label';
 const _selfHaloLayer = 'to5-self-halo';
 const _selfLayer = 'to5-self';
 const _outsideMaskLayer = 'to5-outside-mask';
@@ -95,6 +100,7 @@ class MapboxMapSurface extends StatefulWidget {
     required this.controller,
     required this.onZoneTap,
     required this.onLootboxTap,
+    required this.onMeltdownSiteTap,
     required this.onError,
     required this.onReady,
     required this.accessToken,
@@ -104,6 +110,7 @@ class MapboxMapSurface extends StatefulWidget {
   final MapRecenterController controller;
   final ValueChanged<String> onZoneTap;
   final ValueChanged<String> onLootboxTap;
+  final ValueChanged<String> onMeltdownSiteTap;
   final ValueChanged<Object> onError;
   final VoidCallback onReady;
   final String accessToken;
@@ -133,6 +140,9 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
   @override
   void didUpdateWidget(covariant MapboxMapSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.model.meltdownMode != oldWidget.model.meltdownMode) {
+      _cameraSet = false;
+    }
     if (widget.model != oldWidget.model) {
       unawaited(_applyModel(widget.model));
     }
@@ -229,6 +239,21 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     if (map == null) return;
 
     try {
+      final meltdownHits = await map.queryRenderedFeatures(
+        RenderedQueryGeometry.fromScreenCoordinate(context.touchPosition),
+        RenderedQueryOptions(layerIds: const [_meltdownSiteLayer]),
+      );
+      for (final hit in meltdownHits) {
+        final properties = hit?.queriedFeature.feature['properties'];
+        if (properties is Map) {
+          final id = properties['site_id'];
+          if (id is String) {
+            widget.onMeltdownSiteTap(id);
+            return;
+          }
+        }
+      }
+
       final lootboxHits = await map.queryRenderedFeatures(
         RenderedQueryGeometry.fromScreenCoordinate(context.touchPosition),
         RenderedQueryOptions(
@@ -321,6 +346,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
       await _ensureSource(map, _tasksSource);
       await _ensureSource(map, _lootboxesSource);
       await _ensureSource(map, _radarSource);
+      await _ensureSource(map, _meltdownSource);
       _sourcesReady = true;
     }
 
@@ -340,6 +366,11 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
       model.lootboxesGeoJson,
     );
     await map.setStyleSourceProperty(_radarSource, 'data', model.radarGeoJson);
+    await map.setStyleSourceProperty(
+      _meltdownSource,
+      'data',
+      model.meltdownGeoJson,
+    );
 
     if (!_layersReady) {
       await _addLayers(map);
@@ -396,6 +427,17 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         )
         ..fillColor = 0xFF05070A
         ..fillOpacity = 0.65,
+    );
+    await _addLayerIfMissing(
+      map,
+      FillLayer(id: _meltdownOverlayLayer, sourceId: _meltdownSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'overlay',
+        ]
+        ..fillColor = 0xFF7F1D1D
+        ..fillOpacity = 0.42,
     );
     await _addLayerIfMissing(
       map,
@@ -582,6 +624,62 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ..textHaloColor = 0xFF111827
         ..textHaloWidth = 1.4
         ..textOffset = const [0, 1.4]
+        ..textAllowOverlap = true
+        ..textIgnorePlacement = true,
+    );
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _meltdownHaloLayer, sourceId: _meltdownSource)
+        ..filter = const [
+          'all',
+          [
+            '==',
+            ['get', 'kind'],
+            'site',
+          ],
+          [
+            '==',
+            ['get', 'state'],
+            'red',
+          ],
+        ]
+        ..circleColor = 0xFFEF4444
+        ..circleRadius = 28
+        ..circleOpacity = 0.22,
+    );
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _meltdownSiteLayer, sourceId: _meltdownSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'site',
+        ]
+        ..circleColorExpression = const [
+          'match',
+          ['get', 'state'],
+          'green',
+          '#16A34A',
+          '#DC2626',
+        ]
+        ..circleRadius = 13
+        ..circleStrokeColor = 0xFFFFFFFF
+        ..circleStrokeWidth = 3,
+    );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _meltdownLabelLayer, sourceId: _meltdownSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'site',
+        ]
+        ..textFieldExpression = const ['get', 'label']
+        ..textSize = 12
+        ..textColor = 0xFFFFFFFF
+        ..textHaloColor = 0xFF450A0A
+        ..textHaloWidth = 1.4
+        ..textOffset = const [0, 1.8]
         ..textAllowOverlap = true
         ..textIgnorePlacement = true,
     );

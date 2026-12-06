@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,9 +10,12 @@ import '../../core/position/arrival_events.dart';
 import '../../core/position/location_service.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
+import '../../domain/position_fix.dart';
 import '../home/snapshot_repository.dart';
 import '../lootbox/lootbox_repository.dart';
 import '../lootbox/lootbox_sheet.dart';
+import '../meltdown/meltdown_repository.dart';
+import '../meltdown/meltdown_site_sheet.dart';
 import '../radar/radar_overlay.dart';
 import 'map_cubit.dart';
 import 'map_render_model.dart';
@@ -25,6 +29,8 @@ class MapScreen extends StatefulWidget {
     this.maxZones,
     this.surfaceBuilder,
     this.radar,
+    this.meltdownRepository,
+    this.meltdownTickInterval = const Duration(seconds: 1),
   });
 
   final String? mode;
@@ -32,6 +38,12 @@ class MapScreen extends StatefulWidget {
 
   /// Radar positions captured by a shop use, shown until their server expiry.
   final RadarOverlay? radar;
+
+  /// Injected by tests; production reads the app provider.
+  final MeltdownRepository? meltdownRepository;
+
+  /// The reactor countdown ticker. Tests pass `null` to keep the screen static.
+  final Duration? meltdownTickInterval;
 
   /// Injected by tests; production uses the Mapbox surface.
   final MapSurfaceBuilder? surfaceBuilder;
@@ -110,6 +122,9 @@ class _MapScreenState extends State<MapScreen> {
       return const _MapLoading();
     }
 
+    final meltdown = snapshot.meltdownActive ? snapshot.meltdown : null;
+    final meltdownMode = meltdown != null && !_selectionEnabled;
+
     final model = MapRenderModel.from(
       snapshot: snapshot,
       fix: state.fix,
@@ -122,12 +137,24 @@ class _MapScreenState extends State<MapScreen> {
       controller: _controller,
       onZoneTap: _onZoneTap,
       onLootboxTap: _onLootboxTap,
+      onMeltdownSiteTap: _onMeltdownSiteTap,
       onError: cubit.reportBasemapError,
       onReady: cubit.reportBasemapReady,
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(_selectionEnabled ? 'Select zones' : 'Map')),
+      backgroundColor: meltdownMode ? const Color(0xFF1A0505) : null,
+      appBar: AppBar(
+        title: Text(
+          meltdownMode
+              ? 'Reactor meltdown'
+              : _selectionEnabled
+              ? 'Select zones'
+              : 'Map',
+        ),
+        backgroundColor: meltdownMode ? const Color(0xFF7F1D1D) : null,
+        foregroundColor: meltdownMode ? Colors.white : null,
+      ),
       body: Stack(
         children: [
           Positioned.fill(
@@ -140,15 +167,22 @@ class _MapScreenState extends State<MapScreen> {
             child: SafeArea(
               child: Column(
                 children: [
-                  if (state.radar != null)
+                  if (meltdownMode)
+                    _MeltdownBanner(
+                      meltdown: meltdown,
+                      clock: context.read<ServerClock>(),
+                      tickInterval: widget.meltdownTickInterval,
+                    )
+                  else if (state.radar != null)
                     _MapBanner(
                       icon: Icons.radar,
                       text: 'Radar: ${state.radar!.teams.length} teams',
                     ),
-                  if (snapshot.lootboxes.any(
-                    (lootbox) =>
-                        lootbox.status == 'available' && lootbox.inRange,
-                  ))
+                  if (!meltdownMode &&
+                      snapshot.lootboxes.any(
+                        (lootbox) =>
+                            lootbox.status == 'available' && lootbox.inRange,
+                      ))
                     const _MapBanner(
                       icon: Icons.inventory_2_outlined,
                       text: 'Lootbox in range — tap the gold marker.',
@@ -184,7 +218,7 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
           ),
-          if (_selectionEnabled)
+          if (_selectionEnabled && !meltdownMode)
             Positioned(
               left: 12,
               right: 12,
@@ -221,6 +255,7 @@ class _MapScreenState extends State<MapScreen> {
     required MapRecenterController controller,
     required ValueChanged<String> onZoneTap,
     required ValueChanged<String> onLootboxTap,
+    required ValueChanged<String> onMeltdownSiteTap,
     required ValueChanged<Object> onError,
     required VoidCallback onReady,
   }) {
@@ -229,6 +264,7 @@ class _MapScreenState extends State<MapScreen> {
       controller: controller,
       onZoneTap: onZoneTap,
       onLootboxTap: onLootboxTap,
+      onMeltdownSiteTap: onMeltdownSiteTap,
       onError: onError,
       onReady: onReady,
       accessToken: mapboxAccessToken,
@@ -260,6 +296,57 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
     await _cubit?.refresh();
   }
+
+  void _onMeltdownSiteTap(String siteId) {
+    final snapshot = _cubit?.state.snapshot;
+    if (snapshot == null || _selectionEnabled) return;
+    final site = snapshot.meltdownSiteById(siteId);
+    if (site == null) return;
+    unawaited(_openMeltdownSite(site));
+  }
+
+  Future<void> _openMeltdownSite(MeltdownSiteView site) async {
+    final repository =
+        widget.meltdownRepository ?? context.read<MeltdownRepository>();
+    final distance = _distanceM(_cubit?.state.fix, site);
+    final result = await showModalBottomSheet<MeltdownFixResult>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => MeltdownSiteSheet(
+        site: site,
+        repository: repository,
+        distanceM: distance,
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _cubit?.refresh();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            result.resolved
+                ? 'Meltdown resolved — both reactor sites are green.'
+                : 'Site cleared. One reactor site is still red.',
+          ),
+        ),
+      );
+  }
+}
+
+double? _distanceM(PositionFix? fix, MeltdownSiteView site) {
+  if (fix == null || site.lat == null || site.lng == null) return null;
+  const earthRadius = 6371000.0;
+  final lat1 = fix.lat * math.pi / 180;
+  final lat2 = site.lat! * math.pi / 180;
+  final dLat = (site.lat! - fix.lat) * math.pi / 180;
+  final dLng = (site.lng! - fix.lng) * math.pi / 180;
+  final a =
+      math.sin(dLat / 2) * math.sin(dLat / 2) +
+      math.cos(lat1) * math.cos(lat2) * math.sin(dLng / 2) * math.sin(dLng / 2);
+  return 2 * earthRadius * math.atan2(math.sqrt(a), math.sqrt(1 - a));
 }
 
 class _MapPlaceholder extends StatelessWidget {
@@ -357,6 +444,108 @@ class _SelectionBar extends StatelessWidget {
             Expanded(child: Text('$selected/$max zones selected')),
             TextButton(onPressed: onCancel, child: const Text('Cancel')),
             FilledButton(onPressed: onConfirm, child: const Text('Confirm')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MeltdownBanner extends StatefulWidget {
+  const _MeltdownBanner({
+    required this.meltdown,
+    required this.clock,
+    required this.tickInterval,
+  });
+
+  final MeltdownView meltdown;
+  final ServerClock clock;
+  final Duration? tickInterval;
+
+  @override
+  State<_MeltdownBanner> createState() => _MeltdownBannerState();
+}
+
+class _MeltdownBannerState extends State<_MeltdownBanner> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    final interval = widget.tickInterval;
+    if (interval != null) {
+      _timer = Timer.periodic(interval, (_) => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _remainingLabel() {
+    final expiresAt = widget.meltdown.expiresAt;
+    if (expiresAt == null) return 'active';
+    final remaining = expiresAt.difference(widget.clock.now());
+    if (remaining.isNegative) return '0:00';
+    final minutes = remaining.inMinutes;
+    final seconds = remaining.inSeconds.remainder(60);
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final fixed = widget.meltdown.sites
+        .where((site) => site.state == 'green')
+        .length;
+    final total = widget.meltdown.sites.length;
+    final penalty = widget.meltdown.penaltyPct;
+
+    return Material(
+      key: const ValueKey('meltdown-banner'),
+      color: const Color(0xFF7F1D1D),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'REACTOR MELTDOWN',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$fixed/$total sites fixed · ${_remainingLabel()} left',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.92),
+                    ),
+                  ),
+                  if (penalty != null && penalty > 0)
+                    Text(
+                      'Penalty if it fails: $penalty% of points',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.82),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
