@@ -398,4 +398,48 @@ void main() {
     expect(selectionProps['visual'], 'unread');
     expect(selectionProps['selected'], true);
   });
+
+  test('a completed task flags its point without filling the zone', () {
+    final snapshot = _snapshot(
+      zones: [
+        {
+          'id': 'z-done',
+          'q': 0,
+          'r': 0,
+          'label': 'Done',
+          'state': 'normal',
+          'has_unread_riddle': false,
+          'explored': true,
+          'geom': _polygon(77.59, 12.97),
+        },
+      ],
+      tasks: [
+        {
+          'id': 't-done',
+          'zone_id': 'z-done',
+          'state': 'completed',
+          'riddle_md': 'Done',
+          'base_points': 100,
+          'lat': 12.972,
+          'lng': 77.595,
+          'gate_required': false,
+          'gate_passed': false,
+        },
+      ],
+    );
+
+    final model = MapRenderModel.from(
+      snapshot: snapshot,
+      fix: null,
+      selectedZoneIds: const {},
+      selectionEnabled: false,
+    );
+
+    final zoneProps = _features(model.zonesGeoJson).first['properties'] as Map;
+    expect(zoneProps['visual'], 'normal');
+    final flags = _features(model.tasksGeoJson);
+    expect(flags, hasLength(1));
+    expect((flags.first['properties'] as Map)['kind'], 'flag');
+    expect((flags.first['geometry'] as Map)['coordinates'], [77.595, 12.972]);
+  });
 }

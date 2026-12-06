@@ -31,10 +31,12 @@ const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
 const _arrivedLayer = 'to5-arrived';
 const _flagsLayer = 'to5-flags';
+const _flagsLabelLayer = 'to5-flags-label';
 const _lootboxAvailableLayer = 'to5-lootboxes-available';
 const _lootboxLootedLayer = 'to5-lootboxes-looted';
 const _radarCircleLayer = 'to5-radar-circle';
 const _radarLabelLayer = 'to5-radar-label';
+const _selfHaloLayer = 'to5-self-halo';
 const _selfLayer = 'to5-self';
 const _outsideMaskLayer = 'to5-outside-mask';
 
@@ -514,9 +516,25 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           'flag',
         ]
         ..circleColor = 0xFF10B981
-        ..circleRadius = 7
+        ..circleRadius = 8
         ..circleStrokeColor = 0xFFFFFFFF
         ..circleStrokeWidth = 2,
+    );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _flagsLabelLayer, sourceId: _tasksSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'flag',
+        ]
+        ..textFieldExpression = const ['literal', '⚑']
+        ..textSize = 13
+        ..textColor = 0xFFFFFFFF
+        ..textHaloColor = 0xFF047857
+        ..textHaloWidth = 1.2
+        ..textAllowOverlap = true
+        ..textIgnorePlacement = true,
     );
     await _addLayerIfMissing(
       map,
@@ -569,10 +587,17 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     );
     await _addLayerIfMissing(
       map,
+      CircleLayer(id: _selfHaloLayer, sourceId: _selfSource)
+        ..circleColor = 0x55FFFFFF
+        ..circleRadius = 14
+        ..circleOpacity = 0.9,
+    );
+    await _addLayerIfMissing(
+      map,
       CircleLayer(id: _selfLayer, sourceId: _selfSource)
-        ..circleColor = 0xFF2563EB
-        ..circleRadius = 7
-        ..circleStrokeColor = 0xFFFFFFFF
+        ..circleColor = 0xFFFFD400
+        ..circleRadius = 8
+        ..circleStrokeColor = 0xFF111827
         ..circleStrokeWidth = 2.5,
     );
   }

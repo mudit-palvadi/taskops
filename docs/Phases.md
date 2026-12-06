@@ -107,7 +107,8 @@ event, then on the local database.
 **Notes:** PR #42 merged the VIT map viewport and basic score loop; the demo now uses the 70-zone
 hex grid from `generate_zone_grid_bbox` with the Mapbox night preset. Zone fog is implemented:
 `zone_visits`/`explored`, a cloudy overlay and no label for unexplored zones, and no riddle sheet on
-normal map taps; the zone picker still selects. 1B.1 is verified; 1B.2's
+normal map taps; the zone picker still selects. Completed tasks keep their zone normal and show a
+flag at the exact point; the own-position marker is high-contrast. 1B.1 is verified; 1B.2's
 lootbox markers and live map are implemented, but the two-client blackout check remains. 1B.4 is
 verified with typed claim entry; the phone-browser camera scan waits on the staff web HTTPS deploy.
 1B.5's admin console now includes the live map, teams, staff/stations, sabotage, audit/CSV export,

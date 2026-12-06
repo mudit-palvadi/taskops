@@ -178,7 +178,8 @@ class MapRenderModel {
     if (!forceExplored && !zone.explored) return ZoneVisual.unexplored;
     if (zone.blackedOut) return ZoneVisual.blackedOut;
     if (zone.hasUnreadRiddle) return ZoneVisual.unread;
-    if (snapshot.tasksForZone(zone.id).isNotEmpty) {
+    final tasks = snapshot.tasksForZone(zone.id);
+    if (tasks.any((task) => task.state != TaskState.completed)) {
       return ZoneVisual.revealed;
     }
     return ZoneVisual.normal;

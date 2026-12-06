@@ -14,9 +14,11 @@ phone-browser camera checks remain, and the admin corrections tile is still lock
   bounded to the campus outline, and a dark mask over the area outside it. PR #44 adds the Mapbox
   `night` preset, the 70-zone campus hex grid with `Z01…` labels, and the radar overlay. Zones are
   fogged until `zone_visits` marks them explored (cloudy fill, no label, no riddle hint); normal zone
-  taps are no-ops, while the zone picker still selects. The map renders self/accuracy, arrived pins,
-  flags, lootbox markers, blackouts, radar teams, and the zone picker. The public token is supplied
-  as `MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder. Realtime invalidation covers the
+  taps are no-ops, while the zone picker still selects. A completed task does not fill its zone; it
+  places a flag at the exact completion point. The own-position marker is bright amber with a white
+  halo and dark stroke for night visibility. The map renders self/accuracy, arrived pins, flags,
+  lootbox markers, blackouts, radar teams, and the zone picker. The public token is supplied as
+  `MAPBOX_ACCESS_TOKEN`; an empty token shows the placeholder. Realtime invalidation covers the
   public topic too, so blackouts and phase changes reach every client. Tiles/zones/puck are checked
   on the emulator; the two-client blackout check remains.
 - **Staff auth:** email/password sign-in, `/volunteer` and `/admin` routes with role guards,
