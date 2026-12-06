@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-06** — `v0.0.10-alpha` tagged at `137ec98`; Codemagic build **#13** (app index 13, version
+code **1013**) is building. The tag carries the 2-second position flush, all-zone batch fog visits,
+and the immediate map refresh. The follow-up `4357a78` fixes the fresh-seed `lootbox_spawns` insert;
+the app binary is unchanged.
 **2026-12-06** — Fresh-seed fix: `lootbox_spawns` is now inserted with `on conflict` after the hex
 grid is generated. The earlier `update` assumed the row already existed, so `supabase start` failed
 with `lootbox_spawns_not_configured`; the CI DB job caught it. The remote demo was unaffected because
