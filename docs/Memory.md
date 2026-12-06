@@ -642,5 +642,10 @@ decide them.
 - **Verification:** app `flutter test` **95** passing, including the remove/grant/guard cases.
   `014_sabotage` (40), `015_meltdown` (46), `016_hardening` (14), and `022_admin_console` (58) pass
   locally through `psql` against the running Supabase Postgres container; `022` applied the missing
-  migrations in a rolled-back transaction because the local Supabase CLI is not installed. Apply the
-  new migrations to the remote before using the Remove button or relying on the cancel reset there.
+  migrations in a rolled-back transaction because the local Supabase CLI is not installed. Both new
+  migrations are applied to the remote (2026-12-06).
+- **Remote history (2026-12-06):** the remote had branch-applied timestamps for the same migrations
+  (`a_hex_zones`, `a_exit_riddle`, `b_lootboxes`, `b_admin_console`, `a_zone_fog`,
+  `a_zone_visit_backfill`); the history was repaired to the local versions without re-running SQL.
+  A transient `20261206150326_a_imposter_clear_cancel` was superseded by `20261206141000` because it
+  dropped the PI-33 exact-window blackout delete; do not re-push it.
