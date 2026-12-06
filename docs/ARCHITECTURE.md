@@ -462,6 +462,7 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_admin_inject_sabotage(team_id, kind, zone_ids, reason)` | admin | injects a zone block, audited |
 | `rpc_admin_cancel_sabotage(sabotage_id, reason)` | admin | cancels an active block, audited |
 | `rpc_admin_revoke_imposter(team_id, reason)` | admin | removes a mis-granted imposter power; refuses while a sabotage is active; audited |
+| `rpc_admin_correct_energy(team_id, delta, reason)` | admin | ledgered energy correction; audited and broadcast |
 | `rpc_admin_*` mutations | admin | every mutating call audited |
 | `rpc_admin_positions(event_id, updated_since)` | admin | latest team positions for the live map; pull |
 | `rpc_admin_meltdown(event_id)` | admin | latest meltdown and both site QR codes for P-19 |

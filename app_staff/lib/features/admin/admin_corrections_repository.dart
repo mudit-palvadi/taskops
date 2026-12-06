@@ -16,6 +16,12 @@ abstract class AdminCorrectionsClient {
     required String reason,
   });
 
+  Future<Map<String, dynamic>> correctEnergy({
+    required String teamId,
+    required int delta,
+    required String reason,
+  });
+
   Future<Map<String, dynamic>> voidAward({
     required String checkinId,
     required String reason,
@@ -72,6 +78,24 @@ class SupabaseAdminCorrectionsClient implements AdminCorrectionsClient {
   }) async {
     final data = await supabaseClient.rpc(
       'rpc_admin_correct_points',
+      params: {'p_team_id': teamId, 'p_delta': delta, 'p_reason': reason},
+    );
+    if (data is! Map) {
+      throw const AdminConsoleFailure(
+        'The server returned an unexpected correction result.',
+      );
+    }
+    return data.cast<String, dynamic>();
+  }
+
+  @override
+  Future<Map<String, dynamic>> correctEnergy({
+    required String teamId,
+    required int delta,
+    required String reason,
+  }) async {
+    final data = await supabaseClient.rpc(
+      'rpc_admin_correct_energy',
       params: {'p_team_id': teamId, 'p_delta': delta, 'p_reason': reason},
     );
     if (data is! Map) {
@@ -159,6 +183,23 @@ class AdminCorrectionsRepository {
     }
   }
 
+  Future<AdminEnergyCorrectionResult> correctEnergy({
+    required String teamId,
+    required int delta,
+    required String reason,
+  }) async {
+    try {
+      final data = await _client.correctEnergy(
+        teamId: teamId,
+        delta: delta,
+        reason: reason,
+      );
+      return AdminEnergyCorrectionResult.fromJson(data);
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
   Future<AdminCorrectionResult> voidAward({
     required String checkinId,
     required String reason,
@@ -194,8 +235,9 @@ class AdminCorrectionsRepository {
       'team_not_found': 'That team no longer exists.',
       'checkin_not_found': 'That check-in no longer exists.',
       'reason_required': 'Enter a reason.',
-      'invalid_delta': 'Enter a non-zero point change.',
+      'invalid_delta': 'Enter a non-zero change.',
       'points_below_zero': 'That change would put the team below zero points.',
+      'energy_below_zero': 'That change would put the team below zero energy.',
     };
 
     for (final entry in messages.entries) {

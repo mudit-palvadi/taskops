@@ -416,6 +416,23 @@ class AdminCorrectionResult {
   final bool changed;
 }
 
+class AdminEnergyCorrectionResult {
+  const AdminEnergyCorrectionResult({
+    required this.delta,
+    required this.teamEnergy,
+  });
+
+  factory AdminEnergyCorrectionResult.fromJson(Map<String, dynamic> json) {
+    return AdminEnergyCorrectionResult(
+      delta: _integer(json['delta']),
+      teamEnergy: _integer(json['team_energy']),
+    );
+  }
+
+  final int delta;
+  final int teamEnergy;
+}
+
 class AdminPosition {
   const AdminPosition({
     required this.teamId,

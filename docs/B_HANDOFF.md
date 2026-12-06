@@ -105,9 +105,10 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 - **Admin reads:** `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`,
   `rpc_admin_standings`, and `rpc_admin_audit` are live; use them for the console lists.
 - **Admin corrections:** `AdminCorrectionsScreen` reads `rpc_admin_checkins` and `rpc_admin_teams`,
-  adjusts points through `rpc_admin_correct_points`, and voids an award through
-  `rpc_admin_void_award` with a required reason. The tile is live at `/admin/corrections`; voided
-  awards stay in the list with a Voided chip. The screen is tested with a fake client (5 cases).
+  adjusts points through `rpc_admin_correct_points`, adjusts energy through
+  `rpc_admin_correct_energy`, and voids an award through `rpc_admin_void_award` with a required
+  reason. The tile is live at `/admin/corrections`; voided awards stay in the list with a Voided
+  chip. The screen is tested with a fake client (8 cases).
 - **Meltdown site QR print:** the sabotage screen now parses `meltdown_sites.qr_code` from
   `rpc_admin_meltdown`, shows both site QRs, and prints them as an A4 sheet through a generated
   browser window. Printing is web-only; the app test covers the dialog and the fallback message.
@@ -168,16 +169,16 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 - **Audit/export (2B.6):** `AdminAuditScreen` reads `rpc_admin_audit` and `rpc_admin_standings`, ranks the CSV locally, and supports copy plus a web download.
 - **Live map (1B.5):** `AdminMapScreen` reads events, teams, and `rpc_admin_positions`; the 2026-12-06 follow-up replaces the canvas with a Mapbox web surface.
 - **Sabotage (2B.5):** `AdminSabotageScreen` grants the imposter prerequisite, selects 1-3 zones, injects/cancels with a reason, and force-resolves or fails an active meltdown; the follow-up adds site-QR print.
-- **Verification:** `flutter analyze` clean (only Flutter deprecation infos), `flutter test` **95** passing, `dart format --set-exit-if-changed` clean, `deno check --node-modules-dir=auto` clean for `admin-staff` and `admin-teams`. `022_admin_console.sql` (**58** assertions), `014_sabotage` (40), `015_meltdown` (46), and `016_hardening` (14) pass locally through `psql`; the full `supabase test db` suite runs in CI.
+- **Verification:** `flutter analyze` clean (only Flutter deprecation infos), `flutter test` **103** passing, `dart format --set-exit-if-changed` clean, `deno check --node-modules-dir=auto` clean for `admin-staff` and `admin-teams`. `022_admin_console.sql` (**66** assertions), `014_sabotage` (40), `015_meltdown` (46), and `016_hardening` (14) pass locally through `psql`; the full `supabase test db` suite runs in CI.
 
 ## Admin console follow-up (2026-12-06)
 
-- **Corrections:** `AdminCorrectionsScreen` / `AdminCorrectionsRepository` over `rpc_admin_checkins`, `rpc_admin_teams`, `rpc_admin_correct_points`, and `rpc_admin_void_award`; `/admin/corrections` and the home tile are live. The screen validates a non-zero delta and a reason, shows the current team total, disables Void on voided check-ins, and maps `points_below_zero` / `required` / `not_found` errors to operator copy.
+- **Corrections:** `AdminCorrectionsScreen` / `AdminCorrectionsRepository` over `rpc_admin_checkins`, `rpc_admin_teams`, `rpc_admin_correct_points`, `rpc_admin_correct_energy`, and `rpc_admin_void_award`; `/admin/corrections` and the home tile are live. The screen validates a non-zero delta and a reason for both points and energy, shows the current totals, disables Void on voided check-ins, and maps `points_below_zero` / `energy_below_zero` / `required` / `not_found` errors to operator copy.
 - **Imposter revoke:** `20261206140000_a_admin_imposter_revoke` adds `rpc_admin_revoke_imposter(team_id, reason)`; it is idempotent, audited as `admin.revoke_imposter`, broadcasts on the team topic, and returns `sabotage_active` while an active sabotage exists. `20261206141000_a_admin_cancel_clears_imposter` makes `rpc_admin_cancel_sabotage` clear the flag for both zone lockouts and reactors; `rpc_resolve_meltdown` already cleared it. The sabotage screen's Grant button is disabled for an imposter and a Remove button asks for a reason. `022_admin_console` covers revoke/regrant/guard/audit and the cancel reset; `014`/`015` assert the marker survives the start of a sabotage and clears on cancel; `016` covers force-resolve.
 - **Meltdown print (P-19 print half):** `AdminMeltdownSite.qrCode` parses `qr_code`; the sabotage meltdown card opens a site-QR dialog. `printQrSheet` renders each code with `QrPainter.toImageData`, writes a print-styled A4 page into a new tab, and calls `window.print()`; non-web builds throw an unsupported message. The P-19 site scan remains.
 - **Admin live map:** added `mapbox_maps_flutter` 3.36.1 and `web` to `app_staff`, with `AdminMapboxSurface` (source/layers created after style load, campus camera lock, imposter halo, name + last-seen labels). `AdminMapScreen.surfaceBuilder` is the test seam. Verified rendering in headless Chromium against the campus basemap.
 - **Fixes:** station creation now defaults to the campus center instead of the old Bangalore placeholder; an admin can still overwrite both coordinates.
-- **Verification:** web build with `--dart-define-from-file=../dart_defines.json` succeeds; `flutter test` 95; the DB files above pass locally. The remaining external steps are applying the new migration to the remote and the Cloudflare Pages deploy.
+- **Verification:** web build with `--dart-define-from-file=../dart_defines.json` succeeds; `flutter test` 103; the DB files above pass locally. The remaining external steps are applying the energy migration to the remote and the Cloudflare Pages deploy.
 
 ## Player map, imposter picker, and shield scope (2026-12-06)
 
@@ -224,3 +225,4 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 - **Verification:** DB suite **576** assertions (`027` 26, `028` 7); staff **100** tests, analyze and
   format clean. Migrations applied to the remote demo; `admin-staff` deployed (v2); Pages redeployed.
   The remote demo now has **34** boxes (6 rare) across 34 zones; a slot reset re-rolls the set.
+

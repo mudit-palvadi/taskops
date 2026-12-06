@@ -18,6 +18,8 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
       widget.repository ?? AdminCorrectionsRepository();
   final _delta = TextEditingController();
   final _reason = TextEditingController();
+  final _energyDelta = TextEditingController();
+  final _energyReason = TextEditingController();
 
   List<AdminEventSummary> _events = const [];
   List<AdminTeamSummary> _teams = const [];
@@ -39,6 +41,8 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
   void dispose() {
     _delta.dispose();
     _reason.dispose();
+    _energyDelta.dispose();
+    _energyReason.dispose();
     super.dispose();
   }
 
@@ -176,6 +180,61 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
       setState(() {
         _busy = false;
         _actionError = 'Could not apply the correction. Try again.';
+      });
+    }
+  }
+
+  Future<void> _applyEnergyCorrection() async {
+    final teamId = _teamId;
+    if (teamId == null || _busy) return;
+    final delta = int.tryParse(_energyDelta.text.trim());
+    if (delta == null || delta == 0) {
+      setState(() => _actionError = 'Enter a non-zero energy change.');
+      return;
+    }
+    if (_energyReason.text.trim().isEmpty) {
+      setState(() => _actionError = 'Enter a reason.');
+      return;
+    }
+
+    final teamName = _teams
+        .where((team) => team.id == teamId)
+        .map((team) => team.name)
+        .firstOrNull;
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      final result = await _repository.correctEnergy(
+        teamId: teamId,
+        delta: delta,
+        reason: _energyReason.text.trim(),
+      );
+      if (!mounted) return;
+      _energyDelta.clear();
+      _energyReason.clear();
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${teamName ?? 'Team'} ${_signed(result.delta)} → '
+            '${result.teamEnergy} energy.',
+          ),
+        ),
+      );
+      await _loadEvent(_eventId!, showSpinner: false);
+    } on AdminConsoleFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _actionError = failure.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _actionError = 'Could not apply the energy correction. Try again.';
       });
     }
   }
@@ -359,6 +418,65 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
                                 ? null
                                 : _applyCorrection,
                             child: const Text('Apply correction'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Adjust team energy',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            team == null
+                                ? 'Select a team above.'
+                                : '${team.name} · ${team.energy} energy',
+                            key: const Key('corrections_energy_team_total'),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            key: const Key('corrections_energy_delta'),
+                            controller: _energyDelta,
+                            enabled: !_busy,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              signed: true,
+                            ),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(
+                                RegExp(r'^-?\d*$'),
+                              ),
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'Energy change',
+                              helperText:
+                                  'Use a negative number to subtract energy.',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            key: const Key('corrections_energy_reason'),
+                            controller: _energyReason,
+                            enabled: !_busy,
+                            decoration: const InputDecoration(
+                              labelText: 'Reason',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            key: const Key('corrections_energy_apply'),
+                            onPressed: _busy || _teamId == null
+                                ? null
+                                : _applyEnergyCorrection,
+                            child: const Text('Apply energy correction'),
                           ),
                         ],
                       ),
