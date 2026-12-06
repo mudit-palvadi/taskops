@@ -9,8 +9,8 @@ zone taps no longer reveal riddles. The shop radar opens the map overlay with a 
 2A.1 (shop use), 2A.2 (radar, one per team, 30 s), 2A.3, 2A.4, 2B.1, 2B.2, 2B.4, 2B.5, and
 2B.6 are live, as are the admin teams/staff/station/live-map/audit/corrections screens. Rotating
 blackouts, the 80 m demo grid, map-only sabotage zone picking, and the firewall/meltdown site fix
-are in. Remaining B work: the two-client blackout check, P-12 gates (paused for the volunteer
-demo), P-19 camera scan, P-23 AR, and the staff web HTTPS deploy.
+are in. Remaining B work: the two-client blackout check, P-19 camera scan, P-23 AR, and the staff
+web HTTPS deploy. P-12 gates are implemented; the demo stays ungated.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -165,15 +165,16 @@ exactly once per purchase.
 
 | # | Deliverable | Depends on |
 | --- | --- | --- |
-| 3B.1 | Gate engine: seed, route, result contract | 0.14 |
-| 3B.2 | Code-debugging mini-game | 3B.1 |
-| 3B.3 | Wire-routing mini-game | 3B.1 |
-| 3B.4 | Terminal-commands mini-game | 3B.1 |
-| 3B.5 | Gate integration in the riddle flow | 3B.2, 3A.1 |
-| 3B.6 | Gate integration in the lootbox flow | 3B.2, 2B.2 |
+| [x] 3B.1 | Gate engine: seed, route, result contract | 0.14 |
+| [x] 3B.2 | Code-debugging mini-game | 3B.1 |
+| [x] 3B.3 | Wire-routing mini-game | 3B.1 |
+| [x] 3B.4 | Terminal-commands mini-game | 3B.1 |
+| [x] 3B.5 | Gate integration in the riddle flow | 3B.2, 3A.1 |
+| [x] 3B.6 | Gate integration in the lootbox flow | 3B.2, 2B.2 |
 
 **Exit:** a gated riddle cannot be opened until its gate passes; a gated lootbox cannot be claimed
-until its gate passes; seeds match across a team's device.
+until its gate passes; seeds match across a team's device. The demo seed stays ungated so the
+volunteer demo opens every riddle; set a task/lootbox `gate_id` to exercise the gate flow.
 
 ## Phase 4 — AR
 

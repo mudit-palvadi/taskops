@@ -86,6 +86,22 @@ select event_id, 2, 0, 'R3',
     4326
   ),
   extensions.st_point(77.6012, 12.9716)::extensions.geography
+from rot_ids
+union all
+select event_id, 3, 0, 'R4',
+  extensions.st_geomfromtext(
+    'POLYGON((77.6029 12.9705,77.6061 12.9705,77.6061 12.9727,77.6029 12.9727,77.6029 12.9705))',
+    4326
+  ),
+  extensions.st_point(77.6045, 12.9716)::extensions.geography
+from rot_ids
+union all
+select event_id, 4, 0, 'R5',
+  extensions.st_geomfromtext(
+    'POLYGON((77.6062 12.9705,77.6094 12.9705,77.6094 12.9727,77.6062 12.9727,77.6062 12.9705))',
+    4326
+  ),
+  extensions.st_point(77.6078, 12.9716)::extensions.geography
 from rot_ids;
 
 update rot_ids
@@ -120,9 +136,9 @@ select public.tick_rotations() as changed;
 select is((select changed from rot_tick), 1, 'the rotation creates one block');
 
 select is((
-  select cardinality(zone_ids) from public.zone_blackouts
+  select cardinality(zone_ids) between 4 and 5 from public.zone_blackouts
   where reason = 'rotation'
-), 2, 'the rotation blocks two zones');
+), true, 'the rotation blocks four or five zones');
 
 update public.zone_blackouts
 set zone_ids = array[(select zone1 from rot_ids)]

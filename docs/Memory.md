@@ -7,6 +7,11 @@
 
 ## Latest change
 
+**2026-12-06** — P-12 gates are implemented: deterministic code-debug, wire-routing, and terminal
+mini-games, a `/gate` route, `rpc_gate_passed`/`rpc_lootbox_gate_passed` wiring, and gate entries
+from gated tasks and lootboxes. The volunteer demo remains **ungated**. Rotating blackouts are
+re-enabled and now block **4–5 random zones** per 20-minute slot for 3 minutes; blocked zones render
+with red diagonal stripes on the map and the home shows the countdown.
 **2026-12-06** — Rotating blackouts are **paused for the volunteer demo** as well: the remote
 `rotation_zone_count` is `0`, all demo rotation rows were cleared, and `seed.sql` writes `0` with a
 comment to restore `2` later. The rotation code/tick, home timer, and map blackout rendering stay

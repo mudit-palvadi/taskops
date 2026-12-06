@@ -330,8 +330,8 @@ Test/demo data is clearly labelled and does not decide these values.
     proximity.*
 14. **Radar duration and purchase limit.** Resolved 2026-12-04: each team may buy one radar; it is
     active for 30 seconds. There is no separate cooldown because the team has only one use.
-15. **Rotating blackout zone count and duration.** *The demo uses 2 zones for 3 minutes every 20
-    minutes; the interval is spec, the count and duration are placeholders.*
+15. **Rotating blackout zone count and duration.** *The demo uses 4–5 random zones for 3 minutes
+    every 20 minutes; the interval is spec, the count and duration are placeholders.*
 16. **Radar identity** — team names or markers only. *The current player overlay shows colored
     markers with team names; confirm whether names stay.*
 17. **Finish QR validity** — does an unredeemed claim expire, or stay valid for the rest of the run?

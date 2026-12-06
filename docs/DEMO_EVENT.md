@@ -17,7 +17,7 @@ decide the open product values in `PRD.md` §8.
 | Shop | Shield 40, Radar 30, Hint 20 energy; task energy reward 50; shield duration 600 s (placeholders) |
 | Imposter | Unlock minute 20; zone block 600 s; 1–3 zones (placeholders) |
 | Meltdown | Two demo sites (North/South); 480 s countdown; 40 m proximity; 90 s fresh position (placeholders) |
-| Rotations | Implemented; **paused for the current demo** (`rotation_zone_count = 0`). Set it to 2 to enable the 20-minute, 3-minute, two-zone demo rotation. |
+| Rotations | Every **20 minutes**, **4–5 random zones** for **3 minutes** (placeholders); home countdown; blocked zones render with red diagonal stripes on the map |
 | Lootboxes | 102 demo spawns, one at each hex center; every fifth zone rare (20 rare, 82 common); 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
@@ -87,12 +87,14 @@ station-scoped.
   scanning remains.
 - The imposter marker clears when the zone block expires or the meltdown resolves/fails. An admin
   cancel or force-resolve/fail also clears it; the power must be granted again to reuse it.
-- Rotating blackouts are implemented but **paused for the current demo**: `rotation_zone_count` is
-  `0`, so no new blocks are generated and existing demo rotation rows were cleared. Setting it back
-  to `2` re-enables the 20-minute, 3-minute, two-zone demo rotation. When enabled, rotation has no
-  shield/imposter exemption: new reveals and check-ins inside an active rotation zone are refused.
-  The home shows the next or active countdown. These are demo placeholders for the open values in
-  `PRD.md` §8.
+- Rotating blackouts run every **20 minutes** for **3 minutes** over **4–5 randomly chosen zones**
+  (`rotation_zone_count = 5` means 4 or 5). The blocked zones are independent of fog and render with
+  red diagonal stripes. Rotation has no shield/imposter exemption: new reveals and check-ins inside
+  an active rotation zone are refused. The home shows the next or active countdown. These are demo
+  placeholders for the open values in `PRD.md` §8.
+- The gate mini-game system is implemented, but the demo tasks and lootboxes are **ungated** so
+  volunteers can open every riddle. Set a task/lootbox `gate_id` to exercise the code-debug,
+  wire-routing, or terminal gate; the puzzle is derived deterministically from the target id.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.
   Real teams should continue to use the `admin-teams` Edge Function.
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo

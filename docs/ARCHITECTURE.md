@@ -501,7 +501,7 @@ every client agrees independently, weighted toward clusters with high task densi
 | Property | Rotation | Imposter lockout |
 | --- | --- | --- |
 | Trigger | cron (`tick_rotations`) | imposter choice |
-| Zones | 2 demo zones (open) | 1–3 |
+| Zones | 4–5 random demo zones | 1–3 |
 | Duration | 3 demo minutes (open) | 5–10 min |
 | Shield exemption | no | **yes** |
 | Imposter exemption | no | **yes** |

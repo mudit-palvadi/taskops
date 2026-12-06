@@ -6,9 +6,9 @@ are in, and station creation defaults to the campus center. PR #42 merged the VI
 score loop, PR #43 added the any-volunteer lost-team exit, PR #44 added the campus hex grid, night
 style, and radar overlay, PR #45 added the lootbox loop, and PR #46 added the admin console (teams,
 staff/stations, live map, sabotage, audit/export). The demo grid is **102 zones at 80 m**, with
-**102 lootboxes**; sabotage zone picking is map-only and rotating blackouts are live. Gate mini-games
-are paused for the volunteer demo (demo tasks are ungated). The manual tile and typed-claim checks
-are done; the two-client blackout and phone-browser camera checks remain.
+**102 lootboxes**; sabotage zone picking is map-only and rotating blackouts are live. The P-12 gate
+mini-games are implemented; the volunteer demo remains ungated. The manual tile and typed-claim
+checks are done; the two-client blackout and phone-browser camera checks remain.
 
 ## Ready now
 
@@ -128,9 +128,9 @@ are done; the two-client blackout and phone-browser camera checks remain.
 | Blocker | Owner | Notes |
 | --- | --- | --- |
 | Map marker checks | B | Hex/night/radar/lootbox markers are live; the two-client blackout check remains. |
-| Gates | B | `rpc_gate_passed` and the riddle guard are live; P-12 mini-games are paused for the volunteer demo and the demo tasks are ungated. |
+| Gates | B | P-12 code-debug, wire-routing, and terminal mini-games are implemented, with deterministic puzzles and gate-pass RPCs; the demo remains ungated. |
 | Meltdown surfaces | B | P-18 alert/red map, the P-19 manual site-code sheet, and the admin site-QR print are live; the camera QR scan remains. |
-| B screen designs | A + B | P-05, P-11, P-14, and P-18 are done; P-12 is paused for the volunteer demo; P-19 has the manual fallback plus admin print; the P-19 camera scan and P-23 AR remain. |
+| B screen designs | A + B | P-05, P-11, P-12, P-14, and P-18 are done; P-19 has the manual fallback plus admin print; the P-19 camera scan and P-23 AR remain. |
 | Product values | A + B | Lootbox weights/radius, radar identity, zone-block duration, meltdown split/scope/sites, item costs, and staff passcode format/grace/attempt limit. See `PRD.md` §8. |
 | B CI/deploy | B | The admin/volunteer web build is compiled and served locally; the Cloudflare Pages deploy remains. |
 
