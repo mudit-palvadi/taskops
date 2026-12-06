@@ -196,4 +196,5 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
   shield-used alert.
 - **Verification:** player **231** tests, analyze/format clean; DB suite **503** assertions with
   `015_meltdown` at **54**. The migration is applied to the remote demo project and a live
-  `rpc_event_snapshot` call succeeds.
+  `rpc_event_snapshot` call succeeds. Player **v0.0.14-alpha** (version code **1017**) is uploaded to
+  the Play alpha track.
