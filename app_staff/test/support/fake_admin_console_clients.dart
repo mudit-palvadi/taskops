@@ -215,13 +215,18 @@ class FakeAdminCorrectionsClient implements AdminCorrectionsClient {
   Object? teamsError;
   Object? checkinsError;
   Object? correctError;
+  Object? correctEnergyError;
   Object? voidError;
 
   int correctCalls = 0;
+  int energyCalls = 0;
   int voidCalls = 0;
   String? lastTeamId;
   int? lastDelta;
   String? lastReason;
+  String? lastEnergyTeamId;
+  int? lastEnergyDelta;
+  String? lastEnergyReason;
   String? lastCheckinId;
 
   @override
@@ -254,6 +259,20 @@ class FakeAdminCorrectionsClient implements AdminCorrectionsClient {
     lastReason = reason;
     if (correctError != null) throw correctError!;
     return {'team_id': teamId, 'delta': delta, 'team_total': 120 + delta};
+  }
+
+  @override
+  Future<Map<String, dynamic>> correctEnergy({
+    required String teamId,
+    required int delta,
+    required String reason,
+  }) async {
+    energyCalls++;
+    lastEnergyTeamId = teamId;
+    lastEnergyDelta = delta;
+    lastEnergyReason = reason;
+    if (correctEnergyError != null) throw correctEnergyError!;
+    return {'team_id': teamId, 'delta': delta, 'team_energy': 4 + delta};
   }
 
   @override

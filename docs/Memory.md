@@ -675,11 +675,17 @@ decide them.
 ## Admin console follow-up (2026-12-06)
 
 - **Corrections:** `AdminCorrectionsScreen` / `AdminCorrectionsRepository` read `rpc_admin_teams`
-  and `rpc_admin_checkins`, apply `rpc_admin_correct_points`, and void an award with
-  `rpc_admin_void_award`. A correction requires a non-zero signed delta and a reason; voided rows
-  stay visible with a Voided chip and no Void action. The tile and `/admin/corrections` route are
-  live. Errors (`reason_required`, `invalid_delta`, `points_below_zero`, `*_not_found`, `not_admin`)
-  map to operator copy. Tests use a fake corrections client.
+  and `rpc_admin_checkins`, apply `rpc_admin_correct_points` and `rpc_admin_correct_energy`, and
+  void an award with `rpc_admin_void_award`. A correction requires a non-zero signed delta and a
+  reason for both points and energy; voided rows stay visible with a Voided chip and no Void action.
+  The tile and `/admin/corrections` route are live. Errors (`reason_required`, `invalid_delta`,
+  `points_below_zero`, `energy_below_zero`, `*_not_found`, `not_admin`) map to operator copy. Tests
+  use a fake corrections client.
+- **Energy correction:** `20261207090000_a_admin_energy_correction` adds
+  `rpc_admin_correct_energy`; it writes `energy_ledger` with reason `admin_correction`, audits
+  `admin.correct_energy`, broadcasts `energy.changed`, and rejects zero, reasonless, and below-zero
+  corrections. The corrections screen adds a second card with its own delta/reason and shares the
+  selected team.
 - **Meltdown site QR print:** `AdminMeltdownSite.qrCode` parses `qr_code` from `rpc_admin_meltdown`.
   The sabotage meltdown card shows both site QRs and a Print action; `printQrSheet` renders each
   code with `QrPainter.toImageData`, writes an A4 print page into a new browser tab, and calls
@@ -716,11 +722,11 @@ decide them.
   true while the zone block or meltdown is active, then the zone-block tick, the meltdown
   resolve/fail path, or an admin cancel clears it. New assertions pin the “stays true after start”
   half (`014`/`015`), the cancel reset (`014`/`015`/`022`), and the force-resolve reset (`016`).
-- **Verification:** app `flutter test` **95** passing, including the remove/grant/guard cases.
-  `014_sabotage` (40), `015_meltdown` (46), `016_hardening` (14), and `022_admin_console` (58) pass
-  locally through `psql` against the running Supabase Postgres container; `022` applied the missing
-  migrations in a rolled-back transaction because the local Supabase CLI is not installed. Both new
-  migrations are applied to the remote (2026-12-06).
+- **Verification:** app `flutter test` **103** passing, including the remove/grant/guard and
+  energy-correction cases. `014_sabotage` (40), `015_meltdown` (46), `016_hardening` (14), and
+  `022_admin_console` (66) pass locally through `psql` against the running Supabase Postgres
+  container; `022` applied the missing migrations in a rolled-back transaction because the local
+  Supabase CLI is not installed. The admin migrations are applied to the remote (2026-12-06).
 - **Remote history (2026-12-06):** the remote had branch-applied timestamps for the same migrations
   (`a_hex_zones`, `a_exit_riddle`, `b_lootboxes`, `b_admin_console`, `a_zone_fog`,
   `a_zone_visit_backfill`); the history was repaired to the local versions without re-running SQL.

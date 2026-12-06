@@ -267,7 +267,7 @@ any station, plus:
   keeping its login and name.
 - Live map of all team positions.
 - Grant or remove imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
-- Correct points with a reason; void an award.
+- Correct points and energy with a reason; void an award.
 - See their own rotating passcode and force a rotation.
 - Review the audit log with the staff actor name, including the volunteer who entered an exit code,
   and export final standings.

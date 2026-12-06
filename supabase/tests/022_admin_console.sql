@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(58);
+select plan(66);
 
 create temp table admin_ids (
   admin_uid uuid,
@@ -842,6 +842,69 @@ select is(
    where action = 'admin.revoke_imposter'),
   1,
   'imposter removals are audited'
+);
+
+-- admin energy correction -------------------------------------------------
+create temp table energy1 as
+select public.rpc_admin_correct_energy(
+  (select team_id from admin_ids), 10, 'energy test'
+) as j;
+
+select is(
+  (select j ->> 'team_energy' from energy1),
+  '10',
+  'the admin adds energy'
+);
+
+select is(
+  (select energy_cached from public.teams
+   where id = (select team_id from admin_ids)),
+  10,
+  'the cached energy is updated'
+);
+
+select is(
+  (select count(*)::integer from public.energy_ledger
+   where team_id = (select team_id from admin_ids)
+     and reason = 'admin_correction'),
+  1,
+  'the energy correction is ledgered'
+);
+
+create temp table energy2 as
+select public.rpc_admin_correct_energy(
+  (select team_id from admin_ids), -4, 'energy spend test'
+) as j;
+
+select is(
+  (select j ->> 'team_energy' from energy2),
+  '6',
+  'the admin subtracts energy'
+);
+
+select throws_ok(
+  format('select public.rpc_admin_correct_energy(%L, %L, %L)',
+    (select team_id from admin_ids), 0, 'zero'),
+  'P0001', 'invalid_delta', 'a zero energy delta is refused'
+);
+
+select throws_ok(
+  format('select public.rpc_admin_correct_energy(%L, %L, %L)',
+    (select team_id from admin_ids), 5, ''),
+  'P0001', 'reason_required', 'an energy correction needs a reason'
+);
+
+select throws_ok(
+  format('select public.rpc_admin_correct_energy(%L, %L, %L)',
+    (select team_id from admin_ids), -100, 'too much'),
+  'P0001', 'energy_below_zero', 'energy cannot go below zero'
+);
+
+select is(
+  (select count(*)::integer from public.audit_log
+   where action = 'admin.correct_energy'),
+  2,
+  'energy corrections are audited'
 );
 
 -- every new mutation audits ---------------------------------------------

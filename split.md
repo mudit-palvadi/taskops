@@ -75,7 +75,7 @@ Both developers may read and write the database. To keep that from becoming a me
 
 | Owner | RPCs |
 | --- | --- |
-| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_exit_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit`, `rpc_admin_positions`, `rpc_admin_meltdown` |
+| Dev A | `rpc_server_time`, `rpc_team_login_name`, `rpc_team_me`, `rpc_event_snapshot`, `rpc_report_positions`, `rpc_zone_riddles`, `rpc_open_riddle`, `rpc_unlock_riddle`, `rpc_exit_riddle`, `rpc_staff_passcode`, `rpc_complete_task`, `rpc_cancel_claim`, `rpc_redeem_claim`, `rpc_claim_lookup`, `rpc_gate_passed`, `rpc_void_award`, `rpc_use_imposter`, `rpc_confirm_meltdown_fix`, `rpc_resolve_meltdown`, `rpc_purchase`, `rpc_use_item`, `rpc_leaderboard`, `rpc_admin_grant_imposter`, `rpc_admin_set_phase`, `rpc_admin_inject_sabotage`, `rpc_admin_cancel_sabotage`, `rpc_admin_correct_points`, `rpc_admin_correct_energy`, `rpc_admin_revoke_imposter`, `rpc_admin_void_award`, `rpc_admin_rotate_passcode`, `rpc_admin_events`, `rpc_admin_teams`, `rpc_admin_checkins`, `rpc_admin_standings`, `rpc_admin_audit`, `rpc_admin_positions`, `rpc_admin_meltdown` |
 | Dev B | `rpc_open_lootbox`, `rpc_staff_me`, `rpc_admin_staff`, `rpc_admin_assign_station`, `rpc_admin_set_staff_active`, `rpc_admin_stations`, `rpc_admin_create_station`, `rpc_admin_update_station`, `rpc_admin_zones`, `rpc_admin_sabotages` |
 
 ## 3. What each side builds
@@ -450,6 +450,9 @@ rpc_admin_set_phase(p_event_id uuid, p_phase event_phase, p_reason text default 
 rpc_admin_correct_points(p_team_id uuid, p_delta integer, p_reason text)
 { team_id, delta, team_total }
 
+rpc_admin_correct_energy(p_team_id uuid, p_delta integer, p_reason text)
+{ team_id, delta, team_energy }
+
 rpc_admin_grant_imposter(p_team_id uuid, p_reason text default null)
 { team_id, is_imposter, changed }
 
@@ -485,9 +488,9 @@ rpc_admin_audit(p_limit integer default 100)
 ```
 
 Errors include `not_admin`, `reason_required`, `event_not_found`, `team_not_found`,
-`checkin_not_found`, `points_below_zero`, `sabotage_active`, `invalid_limit`, and `phase_changed`
-when the caller's expected current phase is stale. Phase corrections/voids are audited
-and broadcast on the team topic; phase changes publish to the public and every team topic.
+`checkin_not_found`, `points_below_zero`, `energy_below_zero`, `sabotage_active`, `invalid_limit`,
+and `phase_changed` when the caller's expected current phase is stale. Phase corrections/voids are
+audited and broadcast on the team topic; phase changes publish to the public and every team topic.
 
 ### 4.9 Staff passcode (additive)
 

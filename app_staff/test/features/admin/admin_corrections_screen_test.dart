@@ -11,6 +11,10 @@ Future<void> pumpCorrections(
   WidgetTester tester,
   FakeAdminCorrectionsClient client,
 ) async {
+  tester.view.physicalSize = const Size(1000, 1600);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     MaterialApp(
       theme: buildStaffTheme(),
@@ -64,6 +68,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.correctCalls, 0);
     expect(find.text('Enter a reason.'), findsOneWidget);
+  });
+
+  testWidgets('adds energy to the selected team', (tester) async {
+    final client = FakeAdminCorrectionsClient();
+    await pumpCorrections(tester, client);
+
+    expect(find.text('Blue Team · 4 energy'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('corrections_energy_delta')),
+      '10',
+    );
+    await tester.enterText(
+      find.byKey(const Key('corrections_energy_reason')),
+      'bonus energy',
+    );
+    await tester.tap(find.byKey(const Key('corrections_energy_apply')));
+    await tester.pumpAndSettle();
+
+    expect(client.energyCalls, 1);
+    expect(client.lastEnergyTeamId, 'team-1');
+    expect(client.lastEnergyDelta, 10);
+    expect(client.lastEnergyReason, 'bonus energy');
+    expect(find.text('Blue Team +10 → 14 energy.'), findsOneWidget);
+  });
+
+  testWidgets('an energy correction requires a reason and a non-zero delta', (
+    tester,
+  ) async {
+    final client = FakeAdminCorrectionsClient();
+    await pumpCorrections(tester, client);
+
+    await tester.tap(find.byKey(const Key('corrections_energy_apply')));
+    await tester.pumpAndSettle();
+    expect(client.energyCalls, 0);
+    expect(find.text('Enter a non-zero energy change.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('corrections_energy_delta')),
+      '5',
+    );
+    await tester.tap(find.byKey(const Key('corrections_energy_apply')));
+    await tester.pumpAndSettle();
+    expect(client.energyCalls, 0);
+    expect(find.text('Enter a reason.'), findsOneWidget);
+  });
+
+  testWidgets('maps a below-zero energy correction to operator copy', (
+    tester,
+  ) async {
+    final client = FakeAdminCorrectionsClient()
+      ..correctEnergyError = const PostgrestException(
+        message: 'energy_below_zero',
+      );
+    await pumpCorrections(tester, client);
+
+    await tester.enterText(
+      find.byKey(const Key('corrections_energy_delta')),
+      '-999',
+    );
+    await tester.enterText(
+      find.byKey(const Key('corrections_energy_reason')),
+      'too much',
+    );
+    await tester.tap(find.byKey(const Key('corrections_energy_apply')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('That change would put the team below zero energy.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('voids an award with a reason', (tester) async {
