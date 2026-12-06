@@ -7,6 +7,10 @@
 
 ## Latest change
 
+**2026-12-07** — `v0.0.14-alpha` is tagged at `ed231b7`; Codemagic build **#17** (version **1017**)
+is running, still in the bundle step. The migration `20261206173000_a_reactor_shield_scope` is
+applied to the remote demo and a live `rpc_event_snapshot` call from the Demo Team returns 200 with
+the new wrapper.
 **2026-12-06** — Team surfaces no longer show zone numbers: the player map label layer is gone, the
 area sheet and riddle header drop the `Z##` title/chip, the blackout card shows a count, and the
 imposter reviews zones by count instead of numbered chips. Zone selection stays map-only; selected
