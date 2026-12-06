@@ -43,9 +43,13 @@ class CachingSnapshotRepository
         // Fall through to the original failure.
       }
       if (raw != null) {
-        final cached = GameSnapshot.fromJson(raw);
-        _latest = cached;
-        return cached.copyWith(stale: true);
+        try {
+          final cached = GameSnapshot.fromJson(raw);
+          _latest = cached;
+          return cached.copyWith(stale: true);
+        } catch (_) {
+          rethrow;
+        }
       }
       rethrow;
     }
@@ -61,9 +65,13 @@ class CachingSnapshotRepository
       return null;
     }
     if (raw == null) return null;
-    final cached = GameSnapshot.fromJson(raw);
-    _latest = cached;
-    return cached;
+    try {
+      final cached = GameSnapshot.fromJson(raw);
+      _latest = cached;
+      return cached;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
