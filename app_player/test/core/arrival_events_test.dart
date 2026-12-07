@@ -45,18 +45,10 @@ void main() {
 
   test('late reports after a reset are kept', () async {
     final events = ArrivalEvents();
-    events.addReport(
-      zoneId: 'z1',
-      arrived: const ['t1'],
-      unlocked: const [],
-    );
+    events.addReport(zoneId: 'z1', arrived: const ['t1'], unlocked: const []);
 
     events.reset();
-    events.addReport(
-      zoneId: 'z2',
-      arrived: const ['t2'],
-      unlocked: const [],
-    );
+    events.addReport(zoneId: 'z2', arrived: const ['t2'], unlocked: const []);
 
     expect(events.hasArrived('t1'), isFalse);
     expect(events.hasArrived('t2'), isTrue);

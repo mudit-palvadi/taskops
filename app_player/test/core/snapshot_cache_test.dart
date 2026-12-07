@@ -12,10 +12,7 @@ void main() {
     expect(await cache.read('team-a'), isNull);
 
     await cache.write('team-a', {'team': 'Blue Falcons', 'points': 430});
-    expect(await cache.read('team-a'), {
-      'team': 'Blue Falcons',
-      'points': 430,
-    });
+    expect(await cache.read('team-a'), {'team': 'Blue Falcons', 'points': 430});
 
     await cache.clear('team-a');
     expect(await cache.read('team-a'), isNull);

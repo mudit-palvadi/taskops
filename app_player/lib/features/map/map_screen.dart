@@ -141,8 +141,7 @@ class _MapScreenState extends State<MapScreen> {
 
     final meltdown = snapshot.meltdownActive ? snapshot.meltdown : null;
     final meltdownMode = meltdown != null && !_selectionEnabled;
-    final normalMode =
-        widget.mode == null && !widget.locked && !meltdownMode;
+    final normalMode = widget.mode == null && !widget.locked && !meltdownMode;
     final clock = normalMode ? context.read<ServerClock>() : null;
 
     final model = MapRenderModel.from(
