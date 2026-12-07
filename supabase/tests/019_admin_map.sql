@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(19);
 
 create temp table am_ids (
   admin_uid uuid,
@@ -207,9 +207,6 @@ create temp table melt_empty as
 select public.rpc_admin_meltdown((select other_event from am_ids)) as j;
 
 select ok((select j from melt_empty) is null,
-  'an event without a meltdown returns null');
-
-select is((select j ->> 'name' from melt_empty), null,
   'an event without a meltdown returns null');
 
 -- full map overlays -------------------------------------------------------
