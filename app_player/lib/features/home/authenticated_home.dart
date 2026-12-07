@@ -50,6 +50,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   StreamSubscription<void>? _eventSubscription;
   String? _eventId;
   String? _teamId;
+  DateTime? _slotStartsAt;
   String? _alertedMeltdownId;
   bool _alertOpen = false;
   String? _alertedShieldSabotageId;
@@ -156,6 +157,18 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
 
     final eventId = state.snapshot.event.id;
     final teamId = state.snapshot.team.id;
+    final slotStartsAt = state.snapshot.event.startsAt;
+
+    // A slot reset clears the server's arrivals and moves the event start, so
+    // the app-scoped arrival state must not survive into the next round.
+    if (_eventId != null &&
+        (_eventId != eventId ||
+            _teamId != teamId ||
+            _slotStartsAt != slotStartsAt)) {
+      _arrivals.reset();
+    }
+    _slotStartsAt = slotStartsAt;
+
     if (eventId == _eventId && teamId == _teamId) return;
 
     _eventId = eventId;
@@ -278,6 +291,7 @@ class _AuthenticatedHomeState extends State<AuthenticatedHome>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tracking = false;
+    _arrivals.reset();
     unawaited(_homeSubscription?.cancel());
     unawaited(_eventSubscription?.cancel());
     unawaited(_events.pause());

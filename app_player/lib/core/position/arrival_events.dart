@@ -6,6 +6,10 @@ import 'dart:async';
 /// the "you're here" state appears without reopening the riddle. Open screens
 /// also listen to [updates], which fires when the current zone, the current
 /// arrived set, or the revealed tasks change.
+///
+/// This state belongs to one team and one slot. [reset] is called on sign-out,
+/// when the team or event changes, and when a new slot starts so a fresh round
+/// never inherits last round's arrivals.
 class ArrivalEvents {
   final _arrivals = StreamController<String>.broadcast();
   final _updates = StreamController<void>.broadcast();
@@ -50,6 +54,14 @@ class ArrivalEvents {
 
   void addAll(Iterable<String> taskIds) {
     addReport(zoneId: _zoneId, arrived: taskIds, unlocked: const []);
+  }
+
+  /// Clears every arrival known for the previous team, event, or slot.
+  void reset() {
+    _everArrived.clear();
+    _currentArrived = const {};
+    _zoneId = null;
+    if (!_updates.isClosed) _updates.add(null);
   }
 
   bool _sameSet(Set<String> a, Set<String> b) =>

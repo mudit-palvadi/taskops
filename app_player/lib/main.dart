@@ -103,6 +103,7 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
           final extra = state.extra;
           return MapScreen(
             mode: state.uri.queryParameters['mode'],
+            locked: state.uri.queryParameters['locked'] == '1',
             radar: extra is RadarOverlay ? extra : null,
           );
         },
@@ -179,7 +180,11 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
     final cache = widget.snapshotCache ?? PreferencesSnapshotCache();
     final snapshot =
         widget.snapshotRepository ??
-        CachingSnapshotRepository(SupabaseSnapshotRepository(), cache);
+        CachingSnapshotRepository(
+          SupabaseSnapshotRepository(),
+          cache,
+          scope: () => supabaseClient.auth.currentUser?.id ?? 'signed-out',
+        );
     final positions = widget.positionRepository ?? SupabasePositionRepository();
     final clock = widget.serverClock ?? ServerClock();
     final clockRepo = widget.clockRepository ?? SupabaseClockRepository();

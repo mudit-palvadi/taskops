@@ -7,35 +7,38 @@ import 'package:player/features/home/snapshot_repository.dart';
 import '../../support/fixtures.dart';
 
 class _Remote implements SnapshotRepository {
-  _Remote({this.failure});
+  _Remote({this.failure, this.offline = false});
 
   final String? failure;
+  final bool offline;
 
   @override
   Future<GameSnapshot> fetch() async {
-    if (failure != null) throw SnapshotFailure(failure!);
+    if (failure != null) {
+      throw SnapshotFailure(failure!, offline: offline);
+    }
     return GameSnapshot.fromJson(snapshotJson());
   }
 }
 
 class _Cache implements SnapshotCache {
-  Map<String, dynamic>? data;
+  final data = <String, Map<String, dynamic>>{};
   bool failWrite = false;
   int writes = 0;
 
   @override
-  Future<Map<String, dynamic>?> read() async => data;
+  Future<Map<String, dynamic>?> read(String scope) async => data[scope];
 
   @override
-  Future<void> write(Map<String, dynamic> value) async {
+  Future<void> write(String scope, Map<String, dynamic> value) async {
     writes += 1;
     if (failWrite) throw StateError('cache unavailable');
-    data = value;
+    data[scope] = value;
   }
 
   @override
-  Future<void> clear() async {
-    data = null;
+  Future<void> clear(String scope) async {
+    data.remove(scope);
   }
 }
 
@@ -47,13 +50,13 @@ void main() {
     final snapshot = await repository.fetch();
 
     expect(snapshot.stale, isFalse);
-    expect(cache.data, isNotNull);
+    expect(cache.data['default'], isNotNull);
     expect(cache.writes, 1);
     expect(repository.latest, same(snapshot));
   });
 
   test('readCached loads the persisted snapshot once', () async {
-    final cache = _Cache()..data = snapshotJson();
+    final cache = _Cache()..data['default'] = snapshotJson();
     final repository = CachingSnapshotRepository(_Remote(), cache);
 
     final first = await repository.readCached();
@@ -68,9 +71,9 @@ void main() {
   test(
     'an offline fetch after a cached read uses the latest memory copy',
     () async {
-      final cache = _Cache()..data = snapshotJson();
+      final cache = _Cache()..data['default'] = snapshotJson();
       final repository = CachingSnapshotRepository(
-        _Remote(failure: 'offline'),
+        _Remote(failure: 'offline', offline: true),
         cache,
       );
 
@@ -91,13 +94,13 @@ void main() {
     await repository.clearCached();
 
     expect(repository.latest, isNull);
-    expect(cache.data, isNull);
+    expect(cache.data, isEmpty);
   });
 
   test('an offline fetch returns the cached snapshot as stale', () async {
-    final cache = _Cache()..data = snapshotJson();
+    final cache = _Cache()..data['default'] = snapshotJson();
     final repository = CachingSnapshotRepository(
-      _Remote(failure: 'offline'),
+      _Remote(failure: 'offline', offline: true),
       cache,
     );
 
@@ -109,11 +112,50 @@ void main() {
 
   test('an offline fetch without a cache rethrows', () async {
     final repository = CachingSnapshotRepository(
-      _Remote(failure: 'offline'),
+      _Remote(failure: 'offline', offline: true),
       _Cache(),
     );
 
     expect(repository.fetch, throwsA(isA<SnapshotFailure>()));
+  });
+
+  test('a server rejection never falls back to the cache', () async {
+    final cache = _Cache()..data['default'] = snapshotJson();
+    final repository = CachingSnapshotRepository(
+      _Remote(failure: 'This account is not linked to a team.'),
+      cache,
+    );
+
+    await expectLater(
+      repository.fetch(),
+      throwsA(
+        isA<SnapshotFailure>().having(
+          (failure) => failure.offline,
+          'offline',
+          isFalse,
+        ),
+      ),
+    );
+  });
+
+  test('the cache is scoped to the signed-in team', () async {
+    final cache = _Cache();
+    var scope = 'team-a';
+    final repository = CachingSnapshotRepository(
+      _Remote(),
+      cache,
+      scope: () => scope,
+    );
+    await repository.fetch();
+
+    scope = 'team-b';
+
+    expect(repository.latest, isNull);
+    expect(await repository.readCached(), isNull);
+    expect(cache.data.keys, ['team-a']);
+
+    scope = 'team-a';
+    expect(await repository.readCached(), isNotNull);
   });
 
   test('a cache write failure does not hide the fresh snapshot', () async {
