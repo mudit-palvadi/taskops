@@ -195,9 +195,10 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
           hasTasks
               ? '"${station.name}" and its linked riddles will be deleted. '
                     'Team progress, claims, and session history for those '
-                    'riddles are removed. This cannot be undone.'
-              : '"${station.name}" will be removed. Any assigned volunteer '
-                    'becomes unassigned.',
+                    'riddles are removed. Assigned volunteers are deactivated '
+                    'and unassigned. This cannot be undone.'
+              : '"${station.name}" will be removed. Any assigned volunteer is '
+                    'deactivated and unassigned.',
         ),
         actions: [
           TextButton(

@@ -269,7 +269,8 @@ any station, plus:
   row (admin accounts are protected from deletion).
 - Create and edit a station by picking its point on the campus map; the fallback canvas still allows
   picking when no Mapbox token is configured. Delete a station; if it has linked riddles, the delete
-  explicitly removes those riddles and their team progress after confirmation.
+  explicitly removes those riddles and their team progress after confirmation. Assigned volunteers
+  are deactivated and unassigned so they can be moved to another station before reactivation.
 - Reset one team's play state (points, energy, progress, claims, inventory, reveals, position) while
   keeping its login and name.
 - Live map of every team position, every lootbox with its state, exact riddle and station points, and

@@ -15,10 +15,12 @@ and staff row are removed, admin accounts are refused, and the action is audited
 **three admin logins** — `admin@taskops.com`, `admin2@taskops.com`, `admin3@taskops.com` — all with
 `TaskOpsAdmin2026!`, seeded by `20261208121000_a_three_admins.sql`. This is a shared test credential;
 rotate or remove it before a public event (PI-26). Migration
-`20261208120000_a_admin_delete_station.sql`; Edge Function `admin-staff` v3; Pages deploy
-`96cc8cb6`; staff tests **108** passing. Verified remote: all three admin logins succeed, a
+`20261208120000_a_admin_delete_station.sql`; `20261208122000_a_station_delete_unassign_volunteers.sql`;
+Edge Function `admin-staff` v3; Pages deploy `8ff4f8d4`; staff tests **108** passing. Verified remote: all three admin logins succeed, a
 throwaway volunteer was created and deleted, and a station with one linked riddle returned
-`station_has_tasks` without cascade then deleted both rows with cascade.
+`station_has_tasks` without cascade then deleted both rows with cascade. A station with an assigned
+volunteer retires that volunteer (inactive, unassigned, passcode cleared) before deleting the
+station; the guard prevents activating an unassigned volunteer until they are reassigned.
 
 **2026-12-07** — DB tests opt the session, staff-passcode, and exit-riddle fixtures out of the new
 random gate default: their tasks now set `gate_id = null` explicitly, so `rpc_open_riddle` no longer
