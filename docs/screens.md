@@ -119,7 +119,7 @@ does or contains.
 | Teams | Event selector, team list with points/energy/imposter; create team (name/password/colour); reset password; reset team state. |
 | Stations | Station list; create/edit station name and coordinates. |
 | Volunteers | Volunteer list; create with name/email/password/station; assign station; reset password; activate/deactivate. |
-| Live map | Campus map or fallback canvas; team markers, names, last-seen; refresh. |
+| Live map | Campus map or fallback canvas; team markers with names/last-seen; every lootbox with available/rare/looted state and holder; exact riddle and station points; zone boundaries and blackouts; layer toggles; legend; refresh. |
 | Sabotage / meltdown | Grant/remove imposter; inject zone block or reactor; cancel with reason; force resolve/fail; print site QR sheet. |
 | Corrections | Check-in search; adjust team points with reason; void award. |
 | Audit & export | Audit feed with staff actor names; standings CSV preview, copy, download. |
