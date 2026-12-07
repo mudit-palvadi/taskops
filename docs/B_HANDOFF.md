@@ -213,4 +213,5 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 - **Lootboxes:** fixed spawn points from `lootbox_spawns` (one per zone, every fifth rare); the reset
   restores the same boxes and clears claims. Rewards remain a random roll at claim time.
 - **Verification:** DB suite **543** assertions (`026_slot_reset` 40); staff **98** tests, analyze and
-  format clean. Remote migration pending.
+  format clean. The migration is applied to the remote demo project; the demo is still slot 1 with no
+  slot archives until the first reset.

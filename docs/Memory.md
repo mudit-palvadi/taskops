@@ -13,6 +13,7 @@ team to 0 points and the chosen starting energy, sets the next `starts_at`, and 
 lobby. Slot archives are listed and downloadable as JSON. Migration
 `20261206190000_a_slot_reset.sql` adds `events.current_slot`, `event_slot_archives`,
 `rpc_admin_reset_slot`, and the archive-read RPCs. DB suite **543** assertions; staff **98** tests.
+The migration is applied to the remote demo (still slot 1, no archives yet).
 **2026-12-07** — **Released `v0.0.14-alpha`** (tag at `ed231b7`): Codemagic build **#17** finished
 green and uploaded version code **1017** to the Play **alpha** track (release status completed). The
 migration `20261206173000_a_reactor_shield_scope` is applied to the remote demo, and a live
