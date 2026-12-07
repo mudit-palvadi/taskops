@@ -16,6 +16,7 @@ bool get isMapboxConfigured => mapboxAccessToken.startsWith('pk.');
 const _zoneSource = 'admin-map-zones';
 const _zoneFillLayer = 'admin-map-zone-fill';
 const _zoneLineLayer = 'admin-map-zone-line';
+const _zoneLabelLayer = 'admin-map-zone-label';
 const _lootboxSource = 'admin-map-lootboxes';
 const _lootboxHaloLayer = 'admin-map-lootbox-halo';
 const _lootboxDotLayer = 'admin-map-lootbox-dot';
@@ -245,6 +246,17 @@ class _AdminMapboxSurfaceState extends State<AdminMapboxSurface> {
         ]
         ..lineOpacity = 0.45
         ..lineWidth = 1.2,
+    );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _zoneLabelLayer, sourceId: _zoneSource)
+        ..textFieldExpression = const ['get', 'label']
+        ..textSize = 9
+        ..textColor = 0xFFCBD5E1
+        ..textHaloColor = 0xFF0F172A
+        ..textHaloWidth = 1.4
+        ..textAllowOverlap = true
+        ..textIgnorePlacement = true,
     );
 
     await _addLayerIfMissing(
