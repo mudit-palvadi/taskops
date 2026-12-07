@@ -8,9 +8,9 @@
 ## Latest change
 
 **2026-12-07** — Admin live map now draws **everything**: zone boundaries and blackouts,
-**every lootbox** (available / rare / looted, with the claiming team), exact riddle points with their
-zone and gate state, volunteer stations, and team positions. Layer chips toggle each set; the
-Mapbox token is now baked into the Pages build. Migration
+**every lootbox** (available / rare / looted), exact riddle points with their zone, volunteer
+stations, and team positions. Layer chips toggle each set; the Mapbox token is now baked into the
+Pages build. Migration
 `20261207120000_a_admin_map_overlays_and_gates.sql` adds `rpc_admin_map_features` and the gate
 defaults: **every lootbox** is gated, and **every riddle has a 70% chance** at creation. The 34
 existing demo boxes were backfilled gated; the demo fixture explicitly gates riddle 2 (the revealed
