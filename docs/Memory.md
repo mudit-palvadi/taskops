@@ -26,7 +26,9 @@ overlay build.
 **2026-12-07** — Radar purchase limit removed: `items.purchase_limit` is null for radar, so the buy
 sheet no longer shows an owned-of-limit row or returns `purchase_limit_reached`. Migration
 `20261207130000_a_radar_no_purchase_limit.sql` also restores one radar to teams that used theirs
-before the no-consume migration. pgTAP `013_shop.sql` asserts a repeat purchase.
+before the no-consume migration. pgTAP `013_shop.sql` asserts a repeat purchase. Both radar
+migrations are applied to the remote TaskOps project with `supabase db query --remote`; `supabase db
+push` stays blocked because the remote migration history has versions missing from this repo.
 **2026-12-07** — Added `docs/screens.md`: a pure inventory of the player and staff screens,
 sub-states, sheets, dialogs, and popups with what each does; no routes, design tokens, or code map.
 **2026-12-07** — Radar rework: the map HUD ticks its remaining seconds, sits in the bottom-left
@@ -34,7 +36,7 @@ corner, and a bought radar is no longer consumed — every scan is active for 30
 scan is refused while the current one is live. The shop shows **Unlimited uses** instead of a used
 state. Migration `20261207120000_a_radar_unlimited_uses.sql` keeps the radar qty at one; pgTAP
 `013_shop.sql` covers the repeat use. Player **251** tests, analyze (infos only) and format clean;
-DB suite **587** assertions. Migration not yet applied to the remote demo.
+DB suite **587** assertions.
 **2026-12-07** — Player UI flow restructure: shared bottom nav (HOME / MAP / SHOP / RANKS),
 value-only status chips, home shell, riddle timer header + lime arrived/CTA, claim team/riddle rows,
 map legend + radar purchase/use sheet, shop/rankings chrome + RUSH FEVER, imposter/lootbox/meltdown
