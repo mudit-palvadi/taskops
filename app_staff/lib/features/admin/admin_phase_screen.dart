@@ -199,11 +199,18 @@ class _Ready extends StatelessWidget {
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   key: const Key('phase_reset_slot'),
-                  onPressed: state.busy
+                  onPressed: state.busy || event.phase == 'lobby'
                       ? null
                       : () => _resetSlot(context, event),
                   child: const Text('Reset for next slot'),
                 ),
+                if (event.phase == 'lobby') ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Start the current slot before resetting.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 8),
                 OutlinedButton(
                   key: const Key('phase_slot_archives'),
