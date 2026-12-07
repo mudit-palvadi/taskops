@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-07** — DB tests opt the session, staff-passcode, and exit-riddle fixtures out of the new
+random gate default: their tasks now set `gate_id = null` explicitly, so `rpc_open_riddle` no longer
+fails with `gate_required`. Suite **596** assertions, three consecutive green runs.
 **2026-12-07** — Station creation and editing now uses a **map picker** instead of manual latitude
 and longitude fields. The dialog shows the selected point and opens a full-screen campus map; tapping
 the map moves the green station pin (clamped to the campus bounds), and `Use location` returns it to

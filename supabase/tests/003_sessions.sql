@@ -85,19 +85,21 @@ from ses_ids;
 update ses_ids set zone_id = (select id from public.zones where label = 'A1');
 
 insert into public.tasks (
-  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m
+  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m,
+  gate_id
 )
 select event_id, zone_id, station_id, 'Task one', 100,
-       extensions.st_point(77.5946, 12.9716)::extensions.geography, 50
+       extensions.st_point(77.5946, 12.9716)::extensions.geography, 50, null
 from ses_ids;
 
 update ses_ids set task1 = (select id from public.tasks where riddle_md = 'Task one');
 
 insert into public.tasks (
-  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m
+  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m,
+  gate_id
 )
 select event_id, zone_id, station_id, 'Task two', 100,
-       extensions.st_point(77.5946, 12.9716)::extensions.geography, 50
+       extensions.st_point(77.5946, 12.9716)::extensions.geography, 50, null
 from ses_ids;
 
 update ses_ids set task2 = (select id from public.tasks where riddle_md = 'Task two');
