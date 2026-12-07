@@ -31,6 +31,14 @@ abstract class AdminTeamsClient {
     required int startingEnergy,
     required String confirm,
   });
+
+  Future<Map<String, dynamic>> updateTeam({
+    required String teamId,
+    required String name,
+    required String color,
+  });
+
+  Future<void> deleteTeam({required String teamId, required String confirm});
 }
 
 class SupabaseAdminTeamsClient implements AdminTeamsClient {
@@ -117,6 +125,36 @@ class SupabaseAdminTeamsClient implements AdminTeamsClient {
       );
     }
     return data.cast<String, dynamic>();
+  }
+
+  @override
+  Future<Map<String, dynamic>> updateTeam({
+    required String teamId,
+    required String name,
+    required String color,
+  }) async {
+    final response = await supabaseClient.functions.invoke(
+      'admin-teams',
+      body: {
+        'action': 'update_team',
+        'team_id': teamId,
+        'name': name,
+        'color': color,
+      },
+    );
+    return _unwrap(response.data);
+  }
+
+  @override
+  Future<void> deleteTeam({
+    required String teamId,
+    required String confirm,
+  }) async {
+    final response = await supabaseClient.functions.invoke(
+      'admin-teams',
+      body: {'action': 'delete_team', 'team_id': teamId, 'confirm': confirm},
+    );
+    _unwrap(response.data);
   }
 
   Map<String, dynamic> _unwrap(dynamic data) {
@@ -212,6 +250,34 @@ class AdminTeamsRepository {
     }
   }
 
+  Future<AdminTeamSummary> updateTeam({
+    required String teamId,
+    required String name,
+    required String color,
+  }) async {
+    try {
+      final row = await _client.updateTeam(
+        teamId: teamId,
+        name: name,
+        color: color,
+      );
+      return AdminTeamSummary.fromJson(row);
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
+  Future<void> deleteTeam({
+    required String teamId,
+    required String confirm,
+  }) async {
+    try {
+      await _client.deleteTeam(teamId: teamId, confirm: confirm);
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
   AdminConsoleFailure _failure(Object error) {
     if (error is AdminConsoleFailure) {
       return _friendly(error.code ?? error.message);
@@ -239,6 +305,8 @@ class AdminTeamsRepository {
           'colour.',
       'auth_user_failed': 'Could not create the team login. Try again.',
       'team_insert_failed': 'Could not save the team. Try again.',
+      'team_update_failed': 'Could not update the team. Try again.',
+      'team_delete_failed': 'Could not delete the team. Try again.',
       'password_update_failed': 'Could not reset the password. Try again.',
       'sabotage_active':
           'Cancel that team\'s active sabotage before resetting it.',

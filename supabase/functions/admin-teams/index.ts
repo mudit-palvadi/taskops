@@ -152,5 +152,114 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  if (action === "update_team") {
+    const teamId = String(body.team_id ?? "");
+    const name = String(body.name ?? "").trim();
+    const color = String(body.color ?? "");
+    if (!teamId || !name || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+      return json({ error: "invalid_input" }, 400);
+    }
+
+    const { data: team, error: findError } = await admin
+      .from("teams")
+      .select("id, name")
+      .eq("id", teamId)
+      .single();
+
+    if (findError || !team) {
+      return json({ error: "team_not_found" }, 404);
+    }
+
+    const { data: updated, error: updateError } = await admin
+      .from("teams")
+      .update({
+        name,
+        login_name: normalizeHandle(name),
+        color,
+      })
+      .eq("id", teamId)
+      .select("id, event_id, name, login_name, login_email, color")
+      .single();
+
+    if (updateError) {
+      const code = updateError.code === "23505"
+        ? "team_exists"
+        : "team_update_failed";
+      return json({ error: code, detail: updateError.message }, 400);
+    }
+
+    await admin.from("audit_log").insert({
+      actor_uid: user.id,
+      action: "admin.update_team",
+      payload: {
+        team_id: teamId,
+        previous_name: team.name,
+        name,
+        color,
+      },
+    });
+
+    return json({ team: updated });
+  }
+
+  if (action === "delete_team") {
+    const teamId = String(body.team_id ?? "");
+    const confirm = String(body.confirm ?? "").trim();
+    if (!teamId || !confirm) {
+      return json({ error: "invalid_input" }, 400);
+    }
+
+    const { data: team, error: findError } = await admin
+      .from("teams")
+      .select("id, name, auth_uid")
+      .eq("id", teamId)
+      .single();
+
+    if (findError || !team) {
+      return json({ error: "team_not_found" }, 404);
+    }
+
+    if (confirm !== team.name) {
+      return json({ error: "confirm_mismatch" }, 400);
+    }
+
+    // End any live sabotage first so its blackout rows are removed by the
+    // normal cancel path before the team cascade runs.
+    const { data: active } = await admin
+      .from("sabotages")
+      .select("id")
+      .eq("imposter_team_id", teamId)
+      .eq("state", "active");
+
+    for (const sabotage of active ?? []) {
+      await caller.rpc("rpc_admin_cancel_sabotage", {
+        p_sabotage_id: sabotage.id,
+        p_reason: "Team deleted",
+      });
+    }
+
+    const { error: deleteError } = await admin.auth.admin.deleteUser(
+      team.auth_uid,
+    );
+    if (deleteError) {
+      return json(
+        { error: "team_delete_failed", detail: deleteError.message },
+        400,
+      );
+    }
+
+    // The auth-user cascade removes the team and its child rows; this delete
+    // is a no-op safeguard if the row was already gone.
+    await admin.from("teams").delete().eq("id", teamId);
+
+    await admin.from("audit_log").insert({
+      actor_uid: user.id,
+      action: "admin.delete_team",
+      payload: { team_id: teamId, name: team.name },
+    });
+
+    return json({ ok: true });
+  }
+
   return json({ error: "unknown_action" }, 400);
 });

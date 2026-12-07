@@ -147,4 +147,55 @@ class FakeAdminTeamsClient implements AdminTeamsClient {
       'lootboxes_released': 1,
     };
   }
+
+  int updateCalls = 0;
+  int deleteCalls = 0;
+  Object? updateError;
+  Object? deleteError;
+  String? lastDeleteConfirm;
+
+  @override
+  Future<Map<String, dynamic>> updateTeam({
+    required String teamId,
+    required String name,
+    required String color,
+  }) async {
+    updateCalls++;
+    lastTeamId = teamId;
+    lastName = name;
+    lastColor = color;
+    if (updateError != null) throw updateError!;
+
+    final login = name.trim().toLowerCase();
+    for (final entry in teamsByEvent.entries) {
+      for (var i = 0; i < entry.value.length; i++) {
+        final team = entry.value[i];
+        if (team['id'] == teamId) {
+          entry.value[i] = {
+            ...team,
+            'name': name,
+            'login_name': login,
+            'color': color,
+          };
+          return entry.value[i];
+        }
+      }
+    }
+    return {'id': teamId, 'name': name, 'login_name': login, 'color': color};
+  }
+
+  @override
+  Future<void> deleteTeam({
+    required String teamId,
+    required String confirm,
+  }) async {
+    deleteCalls++;
+    lastTeamId = teamId;
+    lastDeleteConfirm = confirm;
+    if (deleteError != null) throw deleteError!;
+
+    for (final entry in teamsByEvent.entries) {
+      entry.value.removeWhere((team) => team['id'] == teamId);
+    }
+  }
 }
