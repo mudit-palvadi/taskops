@@ -90,7 +90,10 @@ class SupabaseStaffAuthRepository implements StaffAuthRepository {
 
     try {
       return await _profileFor(user);
-    } on StaffAuthFailure {
+    } on StaffAuthFailure catch (error) {
+      // A transient profile failure must keep the stored session so a retry or
+      // app restart can recover without asking for the password again.
+      if (error.code == 'profile_unavailable') rethrow;
       return null;
     }
   }
@@ -135,13 +138,13 @@ class SupabaseStaffAuthRepository implements StaffAuthRepository {
           code: 'not_staff',
         );
       }
-      await _clearSession();
+      // The account may still be staff; a server or network hiccup must not
+      // destroy the saved session.
       throw const StaffAuthFailure(
         'Could not load your staff profile. Try again.',
         code: 'profile_unavailable',
       );
     } catch (_) {
-      await _clearSession();
       throw const StaffAuthFailure(
         'Could not load your staff profile. Try again.',
         code: 'profile_unavailable',

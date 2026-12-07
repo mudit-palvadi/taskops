@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:staff/features/admin/admin_audit_repository.dart';
 import 'package:staff/features/admin/admin_corrections_repository.dart';
 import 'package:staff/features/admin/admin_map_repository.dart';
@@ -137,6 +139,12 @@ class FakeAdminMapClient implements AdminMapClient {
   Object? positionsError;
   Object? overlayError;
   int positionCalls = 0;
+  Completer<void>? gate;
+
+  Future<void> _waitForGate() async {
+    final pending = gate;
+    if (pending != null) await pending.future;
+  }
 
   @override
   Future<List<dynamic>> events() async {
@@ -146,6 +154,7 @@ class FakeAdminMapClient implements AdminMapClient {
 
   @override
   Future<List<dynamic>> teams(String eventId) async {
+    await _waitForGate();
     if (teamsError != null) throw teamsError!;
     return teamRows;
   }
@@ -153,12 +162,14 @@ class FakeAdminMapClient implements AdminMapClient {
   @override
   Future<List<dynamic>> positions(String eventId) async {
     positionCalls++;
+    await _waitForGate();
     if (positionsError != null) throw positionsError!;
     return positionRows;
   }
 
   @override
   Future<Map<String, dynamic>> mapFeatures(String eventId) async {
+    await _waitForGate();
     if (overlayError != null) throw overlayError!;
     return overlayData;
   }
@@ -233,6 +244,12 @@ class FakeAdminCorrectionsClient implements AdminCorrectionsClient {
   int correctCalls = 0;
   int energyCalls = 0;
   int voidCalls = 0;
+  Completer<void>? gate;
+
+  Future<void> _waitForGate() async {
+    final pending = gate;
+    if (pending != null) await pending.future;
+  }
   String? lastTeamId;
   int? lastDelta;
   String? lastReason;
@@ -249,12 +266,14 @@ class FakeAdminCorrectionsClient implements AdminCorrectionsClient {
 
   @override
   Future<List<dynamic>> teams(String eventId) async {
+    await _waitForGate();
     if (teamsError != null) throw teamsError!;
     return teamRows;
   }
 
   @override
   Future<List<dynamic>> checkins(String eventId) async {
+    await _waitForGate();
     if (checkinsError != null) throw checkinsError!;
     return checkinRows;
   }

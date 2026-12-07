@@ -102,10 +102,9 @@ class StaffAuthCubit extends Cubit<StaffAuthState> {
       _emit(StaffSignedIn(identity));
     } on StaffAuthFailure catch (error) {
       if (isClosed) return;
-      // An intentional cleanup (inactive/non-staff or an unavailable profile)
-      // signs out and bumps the generation, but the user still needs the reason.
-      final cleanup =
-          error.code == 'not_staff' || error.code == 'profile_unavailable';
+      // Only an inactive/non-staff account intentionally signs out and bumps
+      // the generation; an unavailable profile keeps the session for a retry.
+      final cleanup = error.code == 'not_staff';
       if (cleanup || generation == _generation) {
         _emit(StaffAuthError(error.message));
       }

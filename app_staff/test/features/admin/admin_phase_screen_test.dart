@@ -129,6 +129,65 @@ void main() {
     expect(find.text('Live'), findsOneWidget);
   });
 
+  testWidgets('a lost reset response is confirmed from the next slot', (
+    tester,
+  ) async {
+    final repository = FakeAdminRepository()
+      ..resetSlotError = const AdminFailure(
+        'Start the current slot before resetting.',
+        code: 'slot_not_started',
+      )
+      ..advanceSlotOnResetError = true;
+    await pumpPhase(tester, repository);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('phase_reset_slot')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('phase_reset_slot')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('slot_confirm_name')),
+      'Demo Event',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('slot_reset_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('phase_error')), findsNothing);
+    expect(find.byKey(const Key('phase_notice')), findsOneWidget);
+    expect(find.textContaining('was already archived'), findsOneWidget);
+    expect(find.text('Slot 2'), findsOneWidget);
+    expect(find.text('Lobby'), findsOneWidget);
+  });
+
+  testWidgets('a committed reset survives an event-list reload failure', (
+    tester,
+  ) async {
+    final repository = FakeAdminRepository();
+    await pumpPhase(tester, repository);
+    repository.failEventsAfterReset = true;
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('phase_reset_slot')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('phase_reset_slot')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('slot_confirm_name')),
+      'Demo Event',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('slot_reset_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('phase_error')), findsNothing);
+    expect(find.byKey(const Key('phase_notice')), findsOneWidget);
+    expect(find.textContaining('Slot 1 archived'), findsOneWidget);
+    expect(find.textContaining('Refresh the event list'), findsOneWidget);
+  });
+
   testWidgets('slot archives are listed', (tester) async {
     final repository = FakeAdminRepository();
     await pumpPhase(tester, repository);

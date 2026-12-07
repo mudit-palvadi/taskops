@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:staff/features/admin/admin_corrections_repository.dart';
@@ -189,6 +191,34 @@ void main() {
 
     expect(find.text('Voided'), findsOneWidget);
     expect(find.byKey(const Key('checkin_void_check-2')), findsNothing);
+  });
+
+  testWidgets('switching events clears the previous event data', (
+    tester,
+  ) async {
+    final client = FakeAdminCorrectionsClient(
+      events: [
+        {'id': 'event-1', 'name': 'Event One', 'phase': 'live'},
+        {'id': 'event-2', 'name': 'Event Two', 'phase': 'live'},
+      ],
+    );
+    await pumpCorrections(tester, client);
+    expect(find.text('Blue Team · Tennis Court'), findsOneWidget);
+
+    client.gate = Completer<void>();
+    await tester.tap(find.byKey(const Key('corrections_event')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Event Two').last);
+    await tester.pump();
+
+    expect(find.text('Blue Team · Tennis Court'), findsNothing);
+    expect(find.text('Current total: 120 pts · 4 energy'), findsNothing);
+
+    client.gate!.complete();
+    client.gate = null;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blue Team · Tennis Court'), findsOneWidget);
   });
 
   testWidgets('maps a below-zero correction to operator copy', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:staff/features/admin/admin_console_models.dart';
@@ -12,6 +14,9 @@ Future<void> pumpMap(
   WidgetTester tester,
   FakeAdminMapClient client, {
   DateTime? now,
+  DateTime Function()? clock,
+  Duration? tickInterval,
+  Duration? refreshInterval,
   Widget Function(BuildContext, AdminMapScene, DateTime)? surfaceBuilder,
 }) async {
   await tester.pumpWidget(
@@ -19,7 +24,9 @@ Future<void> pumpMap(
       theme: buildStaffTheme(),
       home: AdminMapScreen(
         repository: AdminMapRepository(client: client),
-        clock: now == null ? null : () => now,
+        clock: clock ?? (now == null ? null : () => now),
+        tickInterval: tickInterval,
+        refreshInterval: refreshInterval,
         surfaceBuilder: surfaceBuilder,
       ),
     ),
@@ -206,5 +213,78 @@ void main() {
     await tester.tap(find.byKey(const Key('map_retry')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('admin_map_canvas')), findsOneWidget);
+  });
+
+  testWidgets('the clock ticker refreshes position ages', (tester) async {
+    var now = DateTime.parse('2026-12-05T10:00:06Z');
+    DateTime? surfacedNow;
+    final client = FakeAdminMapClient();
+    await pumpMap(
+      tester,
+      client,
+      clock: () => now,
+      tickInterval: const Duration(seconds: 1),
+      surfaceBuilder: (context, scene, at) {
+        surfacedNow = at;
+        return const ColoredBox(
+          key: Key('fake_map_surface'),
+          color: Colors.black,
+        );
+      },
+    );
+
+    expect(surfacedNow, now);
+
+    now = DateTime.parse('2026-12-05T10:00:09Z');
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(surfacedNow, now);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the live map reloads positions on its refresh interval', (
+    tester,
+  ) async {
+    final client = FakeAdminMapClient();
+    await pumpMap(
+      tester,
+      client,
+      refreshInterval: const Duration(seconds: 1),
+    );
+
+    expect(client.positionCalls, 1);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(client.positionCalls, 2);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('switching events clears the previous event pins', (
+    tester,
+  ) async {
+    final client = FakeAdminMapClient(
+      events: [
+        {'id': 'event-1', 'name': 'Event One', 'phase': 'live'},
+        {'id': 'event-2', 'name': 'Event Two', 'phase': 'live'},
+      ],
+    );
+    await pumpMap(tester, client);
+    expect(find.text('1 of 2 team(s) reporting'), findsOneWidget);
+
+    client.gate = Completer<void>();
+    await tester.tap(find.byKey(const Key('map_event')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Event Two').last);
+    await tester.pump();
+
+    expect(find.text('0 of 0 team(s) reporting'), findsOneWidget);
+
+    client.gate!.complete();
+    client.gate = null;
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 of 2 team(s) reporting'), findsOneWidget);
   });
 }
