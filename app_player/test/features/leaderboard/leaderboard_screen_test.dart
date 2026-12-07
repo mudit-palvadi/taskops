@@ -90,6 +90,7 @@ void main() {
     await _pump(tester, json);
 
     expect(find.text('Hidden until the finish.'), findsOneWidget);
+    expect(find.text('RUSH FEVER'), findsOneWidget);
     expect(find.text('Hidden'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
   });

@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../domain/game_snapshot.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets/astronaut_avatar.dart';
+import '../../ui/widgets/console_nav_bar.dart';
 import '../../ui/widgets/console_panel.dart';
 import '../../ui/widgets/status_pill.dart';
 import '../home/snapshot_repository.dart';
@@ -54,6 +56,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       value: _cubit,
       child: Scaffold(
         appBar: AppBar(title: const Text('Leaderboard')),
+        bottomNavigationBar: ConsoleNavBar(
+          onHome: () => context.go('/'),
+          onMap: () => context.push('/map'),
+          onShop: () => context.push('/shop'),
+          onRanks: () {},
+        ),
         body: BlocBuilder<LeaderboardCubit, LeaderboardState>(
           builder: (context, state) {
             return switch (state) {
@@ -119,6 +127,18 @@ class _Board extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (snapshot.event.phase == 'rush')
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: StatusPill(
+                  label: 'RUSH FEVER',
+                  variant: StatusPillVariant.shield,
+                  icon: Icons.bolt,
+                ),
+              ),
+            ),
           if (masked) ...[
             const ConsolePanel(
               backgroundColor: OpsColors.yellowDim,
@@ -175,6 +195,8 @@ class _RankRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badgeTint = _rankBadgeTint(rank);
+
     return Card(
       color: isSelf ? OpsColors.cyanDim : OpsColors.panel,
       margin: const EdgeInsets.only(bottom: 8),
@@ -185,13 +207,16 @@ class _RankRow extends StatelessWidget {
         leading: AstronautAvatar(size: 32, teamColor: teamColor),
         title: Row(
           children: [
-            Text(
-              '$rank',
-              style: OpsType.labelLarge.copyWith(
-                letterSpacing: 0,
-                color: OpsColors.text,
+            if (badgeTint != null)
+              _RankBadge(rank: rank, color: badgeTint)
+            else
+              Text(
+                '$rank',
+                style: OpsType.labelLarge.copyWith(
+                  letterSpacing: 0,
+                  color: OpsColors.text,
+                ),
               ),
-            ),
             const SizedBox(width: 8),
             Expanded(child: Text(name)),
           ],
@@ -216,6 +241,44 @@ class _RankRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RankBadge extends StatelessWidget {
+  const _RankBadge({required this.rank, required this.color});
+
+  final int rank;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 18,
+      height: 18,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.22),
+        shape: BoxShape.circle,
+        border: Border.all(color: color.withValues(alpha: 0.8), width: 1.2),
+      ),
+      child: Text(
+        '$rank',
+        style: OpsType.labelLarge.copyWith(
+          fontSize: 9,
+          letterSpacing: 0,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+Color? _rankBadgeTint(int rank) {
+  return switch (rank) {
+    1 => OpsColors.gold,
+    2 => OpsColors.muted,
+    3 => OpsColors.orange,
+    _ => null,
+  };
 }
 
 Color _rankColor(int rank) {

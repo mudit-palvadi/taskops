@@ -278,7 +278,11 @@ class _RiddleScreenState extends State<RiddleScreen> {
               state is RiddleFinished ||
               state is RiddleError;
 
-          final showMap = state is RiddleActive || state is RiddleUnlockFailed;
+          final activeSession = switch (state) {
+            RiddleActive(:final session) => session,
+            RiddleUnlockFailed(:final session) => session,
+            _ => null,
+          };
 
           return PopScope(
             canPop: canPop,
@@ -293,57 +297,58 @@ class _RiddleScreenState extends State<RiddleScreen> {
               }
             },
             child: Scaffold(
-              appBar: AppBar(title: const Text('Riddle')),
-              floatingActionButton: showMap
-                  ? FloatingActionButton.small(
-                      tooltip: 'Map',
-                      onPressed: () => context.push('/map'),
-                      child: const Icon(Icons.map_outlined),
-                    )
-                  : null,
+              appBar: AppBar(
+                title: const Text('Riddle'),
+                actions: activeSession == null
+                    ? null
+                    : [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: Center(
+                            child: _ElapsedDisplay(
+                              clock: RiddleClock(
+                                baseElapsed: activeSession.elapsedSeconds,
+                                baseTime: _base,
+                              ),
+                              now: _serverClock.now,
+                              interval: widget.tickInterval,
+                            ),
+                          ),
+                        ),
+                      ],
+              ),
               body: switch (state) {
-                RiddleActive(:final session) => _ActiveBody(
+                RiddleActive() => _ActiveBody(
                   riddleMd: widget.riddleMd,
                   arrived: _arrived,
                   lat: _lat,
                   lng: _lng,
                   blockedMessage: _blockedMessage,
-                  clock: RiddleClock(
-                    baseElapsed: session.elapsedSeconds,
-                    baseTime: _base,
-                  ),
-                  now: _serverClock.now,
-                  tickInterval: widget.tickInterval,
                   hint: _hint,
                   hintBusy: _hintBusy,
                   onHint: _showHintSheet,
                   onComplete: _cubit.complete,
                   onPause: _showPasscodeSheet,
                 ),
-                RiddleUnlockFailed(:final session, :final message) =>
-                  _ActiveBody(
-                    riddleMd: widget.riddleMd,
-                    arrived: _arrived,
-                    lat: _lat,
-                    lng: _lng,
-                    blockedMessage: _blockedMessage,
-                    clock: RiddleClock(
-                      baseElapsed: session.elapsedSeconds,
-                      baseTime: _base,
-                    ),
-                    now: _serverClock.now,
-                    tickInterval: widget.tickInterval,
-                    error: message,
-                    hint: _hint,
-                    hintBusy: _hintBusy,
-                    onHint: _showHintSheet,
-                    onComplete: _cubit.complete,
-                    onPause: _showPasscodeSheet,
-                  ),
+                RiddleUnlockFailed(:final message) => _ActiveBody(
+                  riddleMd: widget.riddleMd,
+                  arrived: _arrived,
+                  lat: _lat,
+                  lng: _lng,
+                  blockedMessage: _blockedMessage,
+                  error: message,
+                  hint: _hint,
+                  hintBusy: _hintBusy,
+                  onHint: _showHintSheet,
+                  onComplete: _cubit.complete,
+                  onPause: _showPasscodeSheet,
+                ),
                 RiddleClaimReady(:final claim) => _ClaimBody(
                   code: claim.code,
                   qrPayload: claim.qrPayload,
                   elapsedSeconds: claim.elapsedSeconds,
+                  teamName: _snapshots.latestCached?.team.name,
+                  riddleMd: widget.riddleMd,
                   onCancel: _cancelClaim,
                 ),
                 RiddleUnlocked() => _UnlockedBody(
@@ -373,9 +378,6 @@ class _ActiveBody extends StatelessWidget {
     required this.lat,
     required this.lng,
     required this.blockedMessage,
-    required this.clock,
-    required this.now,
-    required this.tickInterval,
     required this.hint,
     required this.hintBusy,
     required this.onHint,
@@ -389,9 +391,6 @@ class _ActiveBody extends StatelessWidget {
   final double? lat;
   final double? lng;
   final String? blockedMessage;
-  final RiddleClock clock;
-  final DateTime Function() now;
-  final Duration? tickInterval;
   final HintResult? hint;
   final bool hintBusy;
   final VoidCallback onHint;
@@ -408,6 +407,10 @@ class _ActiveBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final coordinates = _coordinates;
+    final arrivedSurface = Color.alphaBlend(
+      OpsColors.lime.withValues(alpha: 0.14),
+      OpsColors.panel,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
@@ -451,12 +454,12 @@ class _ActiveBody extends StatelessWidget {
         if (arrived) ...[
           const SizedBox(height: 12),
           ConsolePanel(
-            backgroundColor: OpsColors.yellowDim,
-            accent: OpsColors.gold,
+            backgroundColor: arrivedSurface,
+            accent: OpsColors.lime,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.place, color: OpsColors.gold),
+                const Icon(Icons.place, color: OpsColors.lime),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -501,17 +504,6 @@ class _ActiveBody extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        ConsolePanel(
-          child: Row(
-            children: [
-              const Icon(Icons.timer_outlined, color: OpsColors.cyan),
-              const SizedBox(width: 12),
-              Text('Elapsed', style: theme.textTheme.titleMedium),
-              const Spacer(),
-              _ElapsedDisplay(clock: clock, now: now, interval: tickInterval),
-            ],
-          ),
-        ),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -523,16 +515,50 @@ class _ActiveBody extends StatelessWidget {
         ],
         const SizedBox(height: 20),
         Text(
-          'The clock runs until a volunteer stops it with their passcode.',
+          'Timer keeps running. Ask staff to pause.',
           style: theme.textTheme.bodySmall?.copyWith(color: OpsColors.muted),
         ),
         const SizedBox(height: 20),
-        ArcadeButton(
-          child: FilledButton.icon(
-            onPressed: blockedMessage == null ? onComplete : null,
-            icon: const Icon(Icons.qr_code_2),
-            label: const Text('Complete task'),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: ArcadeButton(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: OpsColors.lime,
+                    foregroundColor: OpsColors.outline,
+                    disabledBackgroundColor: OpsColors.disabled,
+                    disabledForegroundColor: OpsColors.disabledText,
+                    side: const BorderSide(
+                      color: OpsColors.outline,
+                      width: OpsRadii.outlineWidth,
+                    ),
+                  ),
+                  onPressed: blockedMessage == null ? onComplete : null,
+                  icon: const Icon(Icons.qr_code_2),
+                  label: const Text('Complete task'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox.square(
+              dimension: 52,
+              child: Tooltip(
+                message: 'Map',
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size.square(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(OpsRadii.button),
+                    ),
+                  ),
+                  onPressed: () => context.push('/map'),
+                  child: const Icon(Icons.map_outlined),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -582,7 +608,7 @@ class _ElapsedDisplayState extends State<_ElapsedDisplay> {
   Widget build(BuildContext context) {
     return Text(
       formatElapsed(widget.clock.elapsedAt(widget.now())),
-      style: OpsType.timer.copyWith(fontSize: 32),
+      style: OpsType.timer.copyWith(fontSize: 22, letterSpacing: 0.5),
     );
   }
 }
@@ -592,12 +618,16 @@ class _ClaimBody extends StatelessWidget {
     required this.code,
     required this.qrPayload,
     required this.elapsedSeconds,
+    required this.teamName,
+    required this.riddleMd,
     required this.onCancel,
   });
 
   final String code;
   final String qrPayload;
   final int elapsedSeconds;
+  final String? teamName;
+  final String riddleMd;
   final Future<void> Function() onCancel;
 
   @override
@@ -614,6 +644,32 @@ class _ClaimBody extends StatelessWidget {
             'They scan it and enter your task points.',
             style: theme.textTheme.bodyMedium,
             textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          ConsolePanel(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (teamName != null && teamName!.isNotEmpty)
+                  Text(
+                    'Team $teamName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                if (teamName != null && teamName!.isNotEmpty)
+                  const SizedBox(height: 4),
+                Text(
+                  riddleMd,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: OpsColors.muted,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           Container(

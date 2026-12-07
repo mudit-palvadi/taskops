@@ -7,8 +7,10 @@ import '../../domain/game_snapshot.dart';
 import '../../ui/tokens.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_nav_bar.dart';
 import '../../ui/widgets/console_panel.dart';
 import '../../ui/widgets/sprite_asset.dart';
+import '../../ui/widgets/stat_chip.dart';
 import '../home/snapshot_repository.dart';
 import '../radar/radar_overlay.dart';
 import 'shop_repository.dart';
@@ -180,8 +182,29 @@ class _ShopScreenState extends State<ShopScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final snapshot = _snapshot;
     return Scaffold(
-      appBar: AppBar(title: const Text('Shop')),
+      appBar: AppBar(
+        title: const Text('Shop'),
+        actions: snapshot == null
+            ? null
+            : [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: StatChip(
+                    icon: Icons.bolt_outlined,
+                    value: '${snapshot.team.energy}',
+                    color: OpsColors.cyan,
+                  ),
+                ),
+              ],
+      ),
+      bottomNavigationBar: ConsoleNavBar(
+        onHome: () => context.go('/'),
+        onMap: () => context.push('/map'),
+        onShop: () {},
+        onRanks: () => context.push('/leaderboard'),
+      ),
       body: _body(),
     );
   }

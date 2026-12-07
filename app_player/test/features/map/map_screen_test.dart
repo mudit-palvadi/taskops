@@ -557,4 +557,34 @@ void main() {
     );
     expect(snapshots.calls, 2);
   });
+
+  testWidgets('the reactor meltdown chrome fits a 360 phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final snapshots = _Snapshots((_) async => _mapSnapshot(meltdown: true));
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: MapScreen(
+          surfaceBuilder: fakeMapSurfaceBuilder,
+          meltdownTickInterval: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('REACTOR MELTDOWN'), findsOneWidget);
+    expect(find.text('1/2 sites fixed · 8:00 left'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('meltdown-site-pill-s-red')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('meltdown-site-pill-s-green')),
+      findsOneWidget,
+    );
+  });
 }

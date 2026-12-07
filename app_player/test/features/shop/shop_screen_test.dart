@@ -173,6 +173,10 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+
     expect(find.text('Hint'), findsOneWidget);
     expect(find.text('Not priced'), findsOneWidget);
     expect(

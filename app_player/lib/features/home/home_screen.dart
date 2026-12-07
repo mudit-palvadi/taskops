@@ -7,12 +7,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/format.dart';
 import '../../domain/game_snapshot.dart';
 import '../../ui/tokens.dart';
-import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_nav_bar.dart';
 import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/podium.dart';
 import '../../ui/widgets/section_header.dart';
 import '../../ui/widgets/stat_chip.dart';
 import '../../ui/widgets/status_pill.dart';
 import '../../ui/widgets/team_header.dart';
+import '../../ui/widgets/top_stat_chips.dart';
 import '../gate/gate_models.dart';
 import '../riddle/riddle_screen.dart';
 import 'home_cubit.dart';
@@ -45,19 +47,9 @@ class HomeScreen extends StatelessWidget {
             actions: snapshot == null
                 ? null
                 : [
-                    IconButton(
-                      tooltip: 'Shop',
-                      icon: const Icon(Icons.storefront_outlined),
-                      onPressed: () async {
-                        await context.push('/shop');
-                        if (!context.mounted) return;
-                        await context.read<HomeCubit>().refresh();
-                      },
-                    ),
-                    IconButton(
-                      tooltip: 'Leaderboard',
-                      icon: const Icon(Icons.leaderboard_outlined),
-                      onPressed: () => context.push('/leaderboard'),
+                    TopStatChips(
+                      points: snapshot.team.points,
+                      energy: snapshot.team.energy,
                     ),
                     IconButton(
                       tooltip: 'Settings',
@@ -115,13 +107,16 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          floatingActionButton: showMap
-              ? ArcadeButton(
-                  child: FloatingActionButton.small(
-                    tooltip: 'Map',
-                    onPressed: () => context.push('/map'),
-                    child: const Icon(Icons.map_outlined),
-                  ),
+          bottomNavigationBar: showMap
+              ? ConsoleNavBar(
+                  onHome: () => context.go('/'),
+                  onMap: () => context.push('/map'),
+                  onShop: () async {
+                    await context.push('/shop');
+                    if (!context.mounted) return;
+                    await context.read<HomeCubit>().refresh();
+                  },
+                  onRanks: () => context.push('/leaderboard'),
                 )
               : null,
         );
@@ -744,6 +739,14 @@ class _EndedBody extends StatelessWidget {
               textAlign: TextAlign.center,
               style: OpsType.titleMedium,
             ),
+          ),
+        ],
+        if (board.top.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Podium(
+            entries: board.top,
+            selfRank: board.selfRank,
+            teamColor: _parseTeamColor(snapshot.team.color),
           ),
         ],
         const SizedBox(height: 20),

@@ -1,3 +1,5 @@
+import 'dart:math' show cos, sin;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -88,13 +90,15 @@ class _LootboxSheetState extends State<LootboxSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Lootbox', style: theme.textTheme.titleLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        _subtitle(lootbox),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: OpsColors.muted,
+                      if (_result == null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          _subtitle(lootbox),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: OpsColors.muted,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -102,7 +106,12 @@ class _LootboxSheetState extends State<LootboxSheet> {
             ),
             const SizedBox(height: 20),
             if (_result != null)
-              _Reveal(result: _result!, onDone: _closeWithResult)
+              _Reveal(
+                result: _result!,
+                tier: lootbox.tier,
+                tierLabel: _subtitle(lootbox),
+                onDone: _closeWithResult,
+              )
             else
               _body(theme, lootbox),
           ],
@@ -331,15 +340,23 @@ class _StateCard extends StatelessWidget {
 }
 
 class _Reveal extends StatelessWidget {
-  const _Reveal({required this.result, required this.onDone});
+  const _Reveal({
+    required this.result,
+    required this.tier,
+    required this.tierLabel,
+    required this.onDone,
+  });
 
   final LootboxOpenResult result;
+  final String? tier;
+  final String tierLabel;
   final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final imposter = result.isImposterReward;
+    final chest = tier == 'rare' ? 'marker_supply' : 'marker_crate';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,19 +366,61 @@ class _Reveal extends StatelessWidget {
           accent: imposter ? OpsColors.red : OpsColors.lime,
           child: Column(
             children: [
-              Icon(
-                imposter ? Icons.bolt : Icons.celebration_outlined,
-                size: 40,
-                color: imposter ? OpsColors.redText : OpsColors.gold,
+              SizedBox(
+                width: 156,
+                height: 132,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _RevealBurstPainter(
+                            color: imposter
+                                ? OpsColors.redText
+                                : OpsColors.gold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SpriteAsset(
+                      'assets/sprites/$chest.png',
+                      size: 96,
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                        imposter ? Icons.bolt : Icons.inventory_2_outlined,
+                        size: 72,
+                        color: imposter ? OpsColors.redText : OpsColors.gold,
+                      ),
+                    ),
+                    if (imposter)
+                      const Positioned(
+                        right: 18,
+                        top: 12,
+                        child: Icon(
+                          Icons.bolt,
+                          size: 30,
+                          color: OpsColors.redText,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 _rewardTitle(result),
                 key: const ValueKey('lootbox-reward'),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(
+                style: OpsType.timer.copyWith(
+                  fontSize: 28,
                   color: imposter ? OpsColors.text : OpsColors.gold,
-                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tierLabel,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: OpsColors.muted,
                 ),
               ),
               const SizedBox(height: 6),
@@ -395,5 +454,53 @@ class _Reveal extends StatelessWidget {
       'imposter' => 'Imposter power',
       _ => 'Lootbox opened',
     };
+  }
+}
+
+class _RevealBurstPainter extends CustomPainter {
+  const _RevealBurstPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final ray = Paint()
+      ..color = color.withValues(alpha: 0.28)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    const rays = 16;
+    for (var i = 0; i < rays; i++) {
+      final angle = i * 2 * 3.141592653589793 / rays;
+      final inner = Offset(
+        center.dx + 54 * cos(angle),
+        center.dy + 54 * sin(angle),
+      );
+      final outer = Offset(
+        center.dx + 76 * cos(angle),
+        center.dy + 76 * sin(angle),
+      );
+      canvas.drawLine(inner, outer, ray);
+    }
+
+    final confetti = Paint()..color = color.withValues(alpha: 0.6);
+    const dots = 10;
+    for (var i = 0; i < dots; i++) {
+      final angle = i * 2 * 3.141592653589793 / dots + 0.25;
+      final radius = 58.0 + (i % 3) * 8;
+      canvas.drawCircle(
+        Offset(
+          center.dx + radius * cos(angle),
+          center.dy + radius * sin(angle),
+        ),
+        2.1,
+        confetti,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RevealBurstPainter oldDelegate) {
+    return oldDelegate.color != color;
   }
 }

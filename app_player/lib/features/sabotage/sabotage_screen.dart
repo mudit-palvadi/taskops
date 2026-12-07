@@ -167,8 +167,27 @@ class _SabotageScreenState extends State<SabotageScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final snapshot = _snapshot;
+    final showUse =
+        snapshot != null &&
+        snapshot.team.isImposter &&
+        snapshot.team.sabotage == null;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Sabotage')),
+      appBar: AppBar(
+        title: const Text('Sabotage'),
+        actions: showUse
+            ? const [
+                Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: StatusPill(
+                    label: '1 USE',
+                    variant: StatusPillVariant.gate,
+                  ),
+                ),
+              ]
+            : null,
+      ),
       body: _body(),
     );
   }
