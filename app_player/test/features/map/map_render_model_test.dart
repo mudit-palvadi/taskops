@@ -127,7 +127,7 @@ void main() {
     );
     expect(
       features.map((feature) => (feature['properties'] as Map)['visual']),
-      // Open or finished riddles never recolour a zone; flags mark completion.
+      // Open or finished riddles never recolour a zone.
       ['blacked_out', 'unread', 'normal', 'normal'],
     );
     expect((features[1]['properties'] as Map)['selected'], isTrue);
@@ -142,89 +142,6 @@ void main() {
     expect(geometry['type'], 'Polygon');
     final ring = (geometry['coordinates'] as List).first as List;
     expect(ring.first, [77.59, 12.97]);
-  });
-
-  test('only arrived and completed tasks with coordinates are rendered', () {
-    final snapshot = _snapshot(
-      zones: [
-        {
-          'id': 'z1',
-          'q': 0,
-          'r': 0,
-          'label': 'A1',
-          'state': 'normal',
-          'has_unread_riddle': false,
-          'geom': _polygon(77.59, 12.97),
-        },
-      ],
-      tasks: [
-        {
-          'id': 't-arrived',
-          'zone_id': 'z1',
-          'state': 'arrived',
-          'riddle_md': 'Arrived',
-          'base_points': 100,
-          'lat': 12.9716,
-          'lng': 77.5946,
-          'gate_required': false,
-          'gate_passed': false,
-        },
-        {
-          'id': 't-done',
-          'zone_id': 'z1',
-          'state': 'completed',
-          'riddle_md': 'Done',
-          'base_points': 100,
-          'lat': 12.972,
-          'lng': 77.595,
-          'gate_required': false,
-          'gate_passed': false,
-        },
-        {
-          'id': 't-unlocked',
-          'zone_id': 'z1',
-          'state': 'unlocked',
-          'riddle_md': 'Secret',
-          'base_points': 100,
-          'lat': 12.9999,
-          'lng': 77.9999,
-          'gate_required': false,
-          'gate_passed': false,
-        },
-        {
-          'id': 't-no-fix',
-          'zone_id': 'z1',
-          'state': 'arrived',
-          'riddle_md': 'No fix',
-          'base_points': 100,
-          'lat': null,
-          'lng': null,
-          'gate_required': false,
-          'gate_passed': false,
-        },
-      ],
-    );
-
-    final model = MapRenderModel.from(
-      snapshot: snapshot,
-      fix: null,
-      selectedZoneIds: const {},
-      selectionEnabled: false,
-    );
-
-    final features = _features(model.tasksGeoJson);
-    expect(features, hasLength(2));
-    expect(features.map((feature) => (feature['properties'] as Map)['kind']), [
-      'arrived',
-      'flag',
-    ]);
-    expect(
-      features.map((feature) => (feature['geometry'] as Map)['coordinates']),
-      [
-        [77.5946, 12.9716],
-        [77.595, 12.972],
-      ],
-    );
   });
 
   test('lootboxes expose available and looted markers only', () {
@@ -403,7 +320,7 @@ void main() {
     expect(selectionProps['selected'], true);
   });
 
-  test('a completed task flags its point without filling the zone', () {
+  test('a completed task still leaves its zone unmarked', () {
     final snapshot = _snapshot(
       zones: [
         {
@@ -441,10 +358,6 @@ void main() {
 
     final zoneProps = _features(model.zonesGeoJson).first['properties'] as Map;
     expect(zoneProps['visual'], 'normal');
-    final flags = _features(model.tasksGeoJson);
-    expect(flags, hasLength(1));
-    expect((flags.first['properties'] as Map)['kind'], 'flag');
-    expect((flags.first['geometry'] as Map)['coordinates'], [77.595, 12.972]);
   });
 
   test('a reactor meltdown clears normal layers and marks both sites', () {
@@ -492,7 +405,6 @@ void main() {
 
     expect(model.meltdownMode, isTrue);
     expect(_features(model.zonesGeoJson), isEmpty);
-    expect(_features(model.tasksGeoJson), isEmpty);
     expect(_features(model.lootboxesGeoJson), isEmpty);
     expect(_features(model.radarGeoJson), isEmpty);
 
@@ -527,6 +439,5 @@ void main() {
 
     expect(model.meltdownMode, isFalse);
     expect(_features(model.meltdownGeoJson), isEmpty);
-    expect(_features(model.tasksGeoJson), isNotEmpty);
   });
 }

@@ -43,14 +43,13 @@ class MapCamera {
 
 /// Pure snapshot/fix to Mapbox-ready GeoJSON and camera data.
 ///
-/// Coordinates are always `[lng, lat]`. Task coordinates are only emitted for
-/// arrived or completed tasks, so an unlocked task can never leak its point.
+/// Coordinates are always `[lng, lat]`. Riddle locations are never emitted, so
+/// the map cannot leak where a task sits.
 class MapRenderModel {
   const MapRenderModel({
     required this.zonesGeoJson,
     required this.selfGeoJson,
     required this.accuracyGeoJson,
-    required this.tasksGeoJson,
     required this.lootboxesGeoJson,
     required this.radarGeoJson,
     required this.meltdownGeoJson,
@@ -61,7 +60,6 @@ class MapRenderModel {
   final String zonesGeoJson;
   final String selfGeoJson;
   final String accuracyGeoJson;
-  final String tasksGeoJson;
   final String lootboxesGeoJson;
   final String radarGeoJson;
 
@@ -105,24 +103,6 @@ class MapRenderModel {
           'blacked_out': zone.blackedOut,
           'selected': selected,
           'selectable': true,
-        }),
-      );
-    }
-
-    final taskFeatures = <Map<String, dynamic>>[];
-    for (final task in snapshot.tasks) {
-      if (!_validCoordinates(task.lat, task.lng)) continue;
-      final kind = switch (task.state) {
-        TaskState.arrived => 'arrived',
-        TaskState.completed => 'flag',
-        TaskState.unlocked => null,
-      };
-      if (kind == null) continue;
-      taskFeatures.add(
-        _pointFeature(task.lng!, task.lat!, {
-          'task_id': task.id,
-          'zone_id': task.zoneId,
-          'kind': kind,
         }),
       );
     }
@@ -195,7 +175,6 @@ class MapRenderModel {
       zonesGeoJson: _collection(meltdownMode ? const [] : zoneFeatures),
       selfGeoJson: _collection(selfFeatures),
       accuracyGeoJson: _collection(accuracyFeatures),
-      tasksGeoJson: _collection(meltdownMode ? const [] : taskFeatures),
       lootboxesGeoJson: _collection(meltdownMode ? const [] : lootboxFeatures),
       radarGeoJson: _collection(meltdownMode ? const [] : radarFeatures),
       meltdownGeoJson: _collection(meltdownFeatures),
