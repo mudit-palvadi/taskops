@@ -265,9 +265,11 @@ any station, plus:
 - Start, pause, and end the event; force the rush phase.
 - Register a team from its name and password; reset a team's password.
 - Create a volunteer with an email, password, and station; a blank password generates one; reset a
-  login password; deactivate a volunteer to revoke their code.
+  login password; deactivate a volunteer to revoke their code; delete a volunteer login and staff
+  row (admin accounts are protected from deletion).
 - Create and edit a station by picking its point on the campus map; the fallback canvas still allows
-  picking when no Mapbox token is configured.
+  picking when no Mapbox token is configured. Delete a station; if it has linked riddles, the delete
+  explicitly removes those riddles and their team progress after confirmation.
 - Reset one team's play state (points, energy, progress, claims, inventory, reveals, position) while
   keeping its login and name.
 - Live map of every team position, every lootbox with its state, exact riddle and station points, and

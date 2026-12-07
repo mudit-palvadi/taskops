@@ -182,6 +182,63 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
     }
   }
 
+  Future<void> _deleteStation(AdminStation station) async {
+    if (_busy) return;
+    final hasTasks = station.taskId != null;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          hasTasks ? 'Delete station and riddles?' : 'Delete station?',
+        ),
+        content: Text(
+          hasTasks
+              ? '"${station.name}" and its linked riddles will be deleted. '
+                    'Team progress, claims, and session history for those '
+                    'riddles are removed. This cannot be undone.'
+              : '"${station.name}" will be removed. Any assigned volunteer '
+                    'becomes unassigned.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('station_delete_confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(hasTasks ? 'Delete station and riddles' : 'Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      await _repository.deleteStation(
+        stationId: station.id,
+        deleteTasks: hasTasks,
+      );
+      if (!mounted) return;
+      await _loadData(_eventId!, showSpinner: false);
+    } on AdminConsoleFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _actionError = failure.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _actionError = 'Could not delete the station. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _createVolunteer() async {
     final eventId = _eventId;
     if (eventId == null || _busy) return;
@@ -290,6 +347,54 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
     } catch (_) {
       if (!mounted) return;
       setState(() => _actionError = 'Could not move the volunteer. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteVolunteer(AdminStaffRow volunteer) async {
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete volunteer?'),
+        content: Text(
+          '${volunteer.displayName} will lose their login and station '
+          'assignment permanently. Their scored history stays, but they '
+          'cannot sign in again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('staff_delete_confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      await _repository.deleteVolunteer(volunteer.id);
+      if (!mounted) return;
+      await _loadData(_eventId!, showSpinner: false);
+    } on AdminConsoleFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _actionError = failure.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _actionError = 'Could not delete the volunteer.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -453,6 +558,7 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
                                 stations: _stations,
                                 busy: _busy,
                                 onEdit: _editStation,
+                                onDelete: _deleteStation,
                               ),
                               _VolunteersTab(
                                 staff: _staff,
@@ -460,6 +566,7 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
                                 onReset: _resetVolunteerPassword,
                                 onAssign: _assignStation,
                                 onToggle: _toggleActive,
+                                onDelete: _deleteVolunteer,
                               ),
                             ],
                           ),
@@ -483,11 +590,13 @@ class _StationsTab extends StatelessWidget {
     required this.stations,
     required this.busy,
     required this.onEdit,
+    required this.onDelete,
   });
 
   final List<AdminStation> stations;
   final bool busy;
   final ValueChanged<AdminStation> onEdit;
+  final ValueChanged<AdminStation> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -520,11 +629,23 @@ class _StationsTab extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               isThreeLine: true,
-              trailing: IconButton(
-                key: Key('station_edit_${station.id}'),
-                tooltip: 'Edit station',
-                onPressed: busy ? null : () => onEdit(station),
-                icon: const Icon(Icons.edit_outlined),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: Key('station_edit_${station.id}'),
+                    tooltip: 'Edit station',
+                    onPressed: busy ? null : () => onEdit(station),
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+                  IconButton(
+                    key: Key('station_delete_${station.id}'),
+                    tooltip: 'Delete station',
+                    color: Theme.of(context).colorScheme.error,
+                    onPressed: busy ? null : () => onDelete(station),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
               ),
             ),
           ),
@@ -540,6 +661,7 @@ class _VolunteersTab extends StatelessWidget {
     required this.onReset,
     required this.onAssign,
     required this.onToggle,
+    required this.onDelete,
   });
 
   final List<AdminStaffRow> staff;
@@ -547,6 +669,7 @@ class _VolunteersTab extends StatelessWidget {
   final ValueChanged<AdminStaffRow> onReset;
   final ValueChanged<AdminStaffRow> onAssign;
   final ValueChanged<AdminStaffRow> onToggle;
+  final ValueChanged<AdminStaffRow> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -615,6 +738,17 @@ class _VolunteersTab extends StatelessWidget {
                           key: Key('staff_assign_${member.id}'),
                           onPressed: busy ? null : () => onAssign(member),
                           child: const Text('Assign station'),
+                        ),
+                      if (!member.isAdmin)
+                        TextButton(
+                          key: Key('staff_delete_${member.id}'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .error,
+                          ),
+                          onPressed: busy ? null : () => onDelete(member),
+                          child: const Text('Delete'),
                         ),
                       TextButton(
                         key: Key('staff_toggle_${member.id}'),

@@ -117,8 +117,8 @@ does or contains.
 | Admin console | Tiles: Event phase, Live map, Teams, Volunteers, Stations, Claim scan/score, Staff passcode, Sabotage/meltdown, Corrections, Audit/export; sign out. |
 | Event phase | Current phase, allowed transitions, “Reset for next slot” dialog (archive, start time, energy), slot-archives dialog (list/download). |
 | Teams | Event selector, team list with points/energy/imposter; create team (name/password/colour); reset password; reset team state. |
-| Stations | Station list; create/edit station name and pick the location on the campus map (fallback canvas without a token). |
-| Volunteers | Volunteer list; create with name/email/password/station; assign station; reset password; activate/deactivate. |
+| Stations | Station list; create/edit station name and pick the location on the campus map (fallback canvas without a token); delete a station, with a linked-riddle warning. |
+| Volunteers | Volunteer list; create with name/email/password/station; assign station; reset password; activate/deactivate; delete a volunteer login (admins cannot be deleted). |
 | Live map | Campus map or fallback canvas; team markers with names/last-seen; every lootbox with available/rare/looted state and holder; exact riddle and station points; zone boundaries and blackouts; layer toggles; legend; refresh. |
 | Sabotage / meltdown | Grant/remove imposter; inject zone block or reactor; cancel with reason; force resolve/fail; print site QR sheet. |
 | Corrections | Check-in search; adjust team points with reason; void award. |

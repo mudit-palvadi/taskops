@@ -314,5 +314,67 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (action === "delete_volunteer") {
+    const staffId = String(body.staff_id ?? "");
+    if (!staffId) {
+      return json({ error: "invalid_input" }, 400);
+    }
+
+    const { data: volunteer, error: volunteerError } = await admin
+      .from("staff")
+      .select("id, auth_uid, role, display_name, station_id, active")
+      .eq("id", staffId)
+      .maybeSingle();
+
+    if (volunteerError) {
+      return json({ error: "staff_lookup_failed" }, 500);
+    }
+    if (!volunteer) {
+      return json({ error: "staff_not_found" }, 404);
+    }
+    if (volunteer.role !== "volunteer") {
+      return json({ error: "staff_delete_forbidden" }, 400);
+    }
+
+    // Deleting the auth user also cascades the staff row. A missing auth user
+    // is treated as already deleted; the staff cleanup below still runs.
+    const { error: authError } = await admin.auth.admin.deleteUser(
+      volunteer.auth_uid,
+    );
+    if (authError && !authError.message.toLowerCase().includes("not found")) {
+      return json({ error: "auth_delete_failed", detail: authError.message }, 400);
+    }
+
+    const { error: staffError } = await admin
+      .from("staff")
+      .delete()
+      .eq("id", staffId);
+
+    if (staffError) {
+      return json({ error: "staff_delete_failed", detail: staffError.message }, 500);
+    }
+
+    const { error: auditError } = await admin.from("audit_log").insert({
+      actor_uid: user.id,
+      action: "admin.delete_volunteer",
+      payload: {
+        staff_id: volunteer.id,
+        auth_uid: volunteer.auth_uid,
+        display_name: volunteer.display_name,
+        station_id: volunteer.station_id,
+      },
+    });
+
+    if (auditError) {
+      console.error("admin-staff audit failed", auditError.message);
+    }
+
+    return json({
+      deleted: true,
+      staff_id: volunteer.id,
+      display_name: volunteer.display_name,
+    });
+  }
+
   return json({ error: "unknown_action" }, 400);
 });

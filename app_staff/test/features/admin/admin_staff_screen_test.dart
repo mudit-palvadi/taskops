@@ -81,6 +81,56 @@ void main() {
     expect(client.lastName, 'Station A2');
   });
 
+  testWidgets('deletes a station and its linked riddles', (tester) async {
+    final client = FakeAdminStaffClient();
+    await pumpStaff(tester, client);
+
+    await tester.tap(find.byKey(const Key('station_delete_station-1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('linked riddles'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('station_delete_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(client.deleteStationCalls, 1);
+    expect(client.lastStationId, 'station-1');
+    expect(client.lastDeleteTasks, isTrue);
+    expect(find.text('Station A'), findsNothing);
+  });
+
+  testWidgets('deletes a station without tasks without a cascade', (
+    tester,
+  ) async {
+    final client = FakeAdminStaffClient();
+    await pumpStaff(tester, client);
+
+    await tester.tap(find.byKey(const Key('station_delete_station-2')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('linked riddles'), findsNothing);
+    await tester.tap(find.byKey(const Key('station_delete_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(client.deleteStationCalls, 1);
+    expect(client.lastDeleteTasks, isFalse);
+    expect(find.text('Station B'), findsNothing);
+  });
+
+  testWidgets('deletes a volunteer but not an admin', (tester) async {
+    final client = FakeAdminStaffClient();
+    await pumpStaff(tester, client, tab: StaffTab.volunteers);
+
+    expect(find.byKey(const Key('staff_delete_staff-admin')), findsNothing);
+    await tester.tap(find.byKey(const Key('staff_delete_staff-vol')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('lose their login'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('staff_delete_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(client.deleteVolunteerCalls, 1);
+    expect(client.lastStaffId, 'staff-vol');
+    expect(find.text('Volunteer One'), findsNothing);
+    expect(find.text('Admin One'), findsOneWidget);
+  });
+
   testWidgets('duplicate stations surface a clear error', (tester) async {
     final client = FakeAdminStaffClient()
       ..createStationError = const PostgrestException(

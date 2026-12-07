@@ -74,13 +74,17 @@ class FakeAdminStaffClient implements AdminStaffClient {
   Object? activeError;
   Object? createVolunteerError;
   Object? resetError;
+  Object? deleteStationError;
+  Object? deleteVolunteerError;
 
   int createStationCalls = 0;
   int updateStationCalls = 0;
+  int deleteStationCalls = 0;
   int assignCalls = 0;
   int activeCalls = 0;
   int createVolunteerCalls = 0;
   int resetCalls = 0;
+  int deleteVolunteerCalls = 0;
 
   String? lastEventId;
   String? lastStationId;
@@ -92,6 +96,7 @@ class FakeAdminStaffClient implements AdminStaffClient {
   String? lastEmail;
   String? lastPassword;
   bool? lastActive;
+  bool? lastDeleteTasks;
   String? generatedEmail;
   String? generatedPassword;
 
@@ -168,6 +173,32 @@ class FakeAdminStaffClient implements AdminStaffClient {
     lastStaffId = staffId;
     lastStationId = stationId;
     if (assignError != null) throw assignError!;
+  }
+
+  @override
+  Future<void> deleteStation({
+    required String stationId,
+    required bool deleteTasks,
+  }) async {
+    deleteStationCalls++;
+    lastStationId = stationId;
+    lastDeleteTasks = deleteTasks;
+    if (deleteStationError != null) throw deleteStationError!;
+    stationRows = [
+      for (final station in stationRows)
+        if (station['id'] != stationId) station,
+    ];
+  }
+
+  @override
+  Future<void> deleteVolunteer(String staffId) async {
+    deleteVolunteerCalls++;
+    lastStaffId = staffId;
+    if (deleteVolunteerError != null) throw deleteVolunteerError!;
+    staffRows = [
+      for (final member in staffRows)
+        if (member['id'] != staffId) member,
+    ];
   }
 
   @override

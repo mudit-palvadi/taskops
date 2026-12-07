@@ -27,6 +27,11 @@ abstract class AdminStaffClient {
     required double lng,
   });
 
+  Future<void> deleteStation({
+    required String stationId,
+    required bool deleteTasks,
+  });
+
   Future<List<dynamic>> staff(String eventId);
 
   Future<void> assignStation({
@@ -35,6 +40,8 @@ abstract class AdminStaffClient {
   });
 
   Future<void> setStaffActive({required String staffId, required bool active});
+
+  Future<void> deleteVolunteer(String staffId);
 
   Future<Map<String, dynamic>> createVolunteer({
     required String eventId,
@@ -139,6 +146,17 @@ class SupabaseAdminStaffClient implements AdminStaffClient {
   }
 
   @override
+  Future<void> deleteStation({
+    required String stationId,
+    required bool deleteTasks,
+  }) async {
+    await supabaseClient.rpc(
+      'rpc_admin_delete_station',
+      params: {'p_station_id': stationId, 'p_delete_tasks': deleteTasks},
+    );
+  }
+
+  @override
   Future<void> setStaffActive({
     required String staffId,
     required bool active,
@@ -147,6 +165,15 @@ class SupabaseAdminStaffClient implements AdminStaffClient {
       'rpc_admin_set_staff_active',
       params: {'p_staff_id': staffId, 'p_active': active},
     );
+  }
+
+  @override
+  Future<void> deleteVolunteer(String staffId) async {
+    final response = await supabaseClient.functions.invoke(
+      'admin-staff',
+      body: {'action': 'delete_volunteer', 'staff_id': staffId},
+    );
+    _unwrap(response.data);
   }
 
   @override
@@ -268,6 +295,20 @@ class AdminStaffRepository {
     }
   }
 
+  Future<void> deleteStation({
+    required String stationId,
+    required bool deleteTasks,
+  }) async {
+    try {
+      await _client.deleteStation(
+        stationId: stationId,
+        deleteTasks: deleteTasks,
+      );
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
   Future<List<AdminStaffRow>> staff(String eventId) async {
     try {
       final rows = await _client.staff(eventId);
@@ -297,6 +338,14 @@ class AdminStaffRepository {
   }) async {
     try {
       await _client.setStaffActive(staffId: staffId, active: active);
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
+  Future<void> deleteVolunteer(String staffId) async {
+    try {
+      await _client.deleteVolunteer(staffId);
     } catch (error) {
       throw _failure(error);
     }
@@ -370,11 +419,19 @@ class AdminStaffRepository {
       'event_not_found': 'That event no longer exists.',
       'station_not_found': 'That station no longer exists.',
       'station_exists': 'A station with that name already exists.',
+      'station_has_tasks': 'This station still has linked riddles.',
+      'station_in_use':
+          'That station is referenced by match history and cannot be deleted.',
       'staff_not_found': 'That staff member no longer exists.',
       'staff_not_volunteer': 'Only a volunteer can be assigned a station.',
+      'staff_delete_forbidden': 'Only volunteer accounts can be deleted.',
       'staff_station_missing': 'That volunteer has no current station.',
       'station_event_mismatch': 'Pick a station in the same event.',
       'last_admin': 'The last active admin cannot be deactivated.',
+      'auth_delete_failed': 'Could not delete the volunteer login. Try again.',
+      'staff_delete_failed':
+          'The login was removed, but the staff record could not be deleted.',
+      'staff_lookup_failed': 'Could not look up that staff member. Try again.',
       'invalid_name': 'Enter a station name.',
       'invalid_latitude': 'Latitude must be between -90 and 90.',
       'invalid_longitude': 'Longitude must be between -180 and 180.',

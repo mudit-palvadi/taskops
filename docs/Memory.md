@@ -7,6 +7,19 @@
 
 ## Latest change
 
+**2026-12-08** — Admin staff console can now **delete a station** and **delete a volunteer**.
+Station delete goes through `rpc_admin_delete_station`; if the station has linked riddles the
+confirmation removes those riddles and their dependent sessions/claims/reveals too, with an audit
+row and public refresh. Volunteer delete goes through the `admin-staff` Edge Function: the auth user
+and staff row are removed, admin accounts are refused, and the action is audited. The demo now has
+**three admin logins** — `admin@taskops.com`, `admin2@taskops.com`, `admin3@taskops.com` — all with
+`TaskOpsAdmin2026!`, seeded by `20261208121000_a_three_admins.sql`. This is a shared test credential;
+rotate or remove it before a public event (PI-26). Migration
+`20261208120000_a_admin_delete_station.sql`; Edge Function `admin-staff` v3; Pages deploy
+`96cc8cb6`; staff tests **108** passing. Verified remote: all three admin logins succeed, a
+throwaway volunteer was created and deleted, and a station with one linked riddle returned
+`station_has_tasks` without cascade then deleted both rows with cascade.
+
 **2026-12-07** — DB tests opt the session, staff-passcode, and exit-riddle fixtures out of the new
 random gate default: their tasks now set `gate_id = null` explicitly, so `rpc_open_riddle` no longer
 fails with `gate_required`. Suite **596** assertions, three consecutive green runs.

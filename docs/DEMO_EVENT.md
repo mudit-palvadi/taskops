@@ -44,7 +44,12 @@ them. The riddle flow itself works from anywhere because the tasks are pre-revea
 | Player app | Team name **Demo Team** | `TaskOpsDemo2026!` |
 | Volunteer | `demo-volunteer@taskops.example` | `TaskOpsVol2026!` |
 | Volunteer creation | Admin → Staff & stations → Volunteers → New volunteer: display name, optional email, optional password (blank generates one), station |
-| Admin | `admin@taskops.com` | existing account |
+| Admin 1 | `admin@taskops.com` | `TaskOpsAdmin2026!` |
+| Admin 2 | `admin2@taskops.com` | `TaskOpsAdmin2026!` |
+| Admin 3 | `admin3@taskops.com` | `TaskOpsAdmin2026!` |
+
+The three admin logins share the demo password above. Rotate or remove them before a public
+production event; see `POTENTIAL_ISSUES.md` PI-26.
 
 The player app resolves the team name to its synthetic email and signs in with the password. The
 volunteer and admin web surfaces use the email/password directly; the passcode display is 1B.4.
