@@ -127,7 +127,10 @@ class _ShopScreenState extends State<ShopScreen> {
     try {
       final result = await _shop.useItem(item.code);
       if (!mounted) return;
-      setState(() => _usedOneTime.add(item.code));
+      // A radar keeps its place in the inventory: uses are unlimited.
+      if (item.code != 'radar') {
+        setState(() => _usedOneTime.add(item.code));
+      }
 
       if (result.isRadar) {
         final overlay = _radarOverlay(result);
@@ -370,7 +373,7 @@ class _ShopItemCard extends StatelessWidget {
 
   String get _description => switch (item.code) {
     'shield' => 'Immune to imposter zone blocks while active.',
-    'radar' => "Reveals every team's position for 30 seconds.",
+    'radar' => "Reveals every team's position for 30 seconds. Unlimited uses.",
     'hint' => 'Reveals an extra clue for one riddle.',
     _ => 'A useful item for the event.',
   };
@@ -427,6 +430,12 @@ class _ShopItemCard extends StatelessWidget {
                               icon: Icons.check_circle_outline,
                               label: 'Used',
                               color: OpsColors.crewmate,
+                            )
+                          else if (item.code == 'radar')
+                            const _Meta(
+                              icon: Icons.all_inclusive,
+                              label: 'Unlimited uses',
+                              color: OpsColors.cyan,
                             )
                           else if (limit == null)
                             const _Meta(

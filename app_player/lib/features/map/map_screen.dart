@@ -38,6 +38,7 @@ class MapScreen extends StatefulWidget {
     this.radar,
     this.meltdownRepository,
     this.meltdownTickInterval = const Duration(seconds: 1),
+    this.radarTickInterval = const Duration(seconds: 1),
   });
 
   final String? mode;
@@ -51,6 +52,9 @@ class MapScreen extends StatefulWidget {
 
   /// The reactor countdown ticker. Tests pass `null` to keep the screen static.
   final Duration? meltdownTickInterval;
+
+  /// The radar countdown ticker. Tests pass `null` to keep it static.
+  final Duration? radarTickInterval;
 
   /// Injected by tests; production uses the Mapbox surface.
   final MapSurfaceBuilder? surfaceBuilder;
@@ -252,13 +256,14 @@ class _MapScreenState extends State<MapScreen> {
           ),
           if (normalMode)
             Positioned(
-              left: 16,
-              bottom: 64,
+              left: 12,
+              bottom: 12,
               child: _RadarButton(
                 radar: state.radar,
                 cost: _radarCost(snapshot),
                 owned: _radarOwned(snapshot),
                 now: clock!.now,
+                tickInterval: widget.radarTickInterval,
                 onTap: () => unawaited(_openRadar()),
               ),
             ),
@@ -585,12 +590,13 @@ class _SelectionBar extends StatelessWidget {
   }
 }
 
-class _RadarButton extends StatelessWidget {
+class _RadarButton extends StatefulWidget {
   const _RadarButton({
     required this.radar,
     required this.cost,
     required this.owned,
     required this.now,
+    required this.tickInterval,
     required this.onTap,
   });
 
@@ -598,27 +604,76 @@ class _RadarButton extends StatelessWidget {
   final int? cost;
   final int owned;
   final DateTime Function() now;
+  final Duration? tickInterval;
   final VoidCallback onTap;
 
   @override
+  State<_RadarButton> createState() => _RadarButtonState();
+}
+
+class _RadarButtonState extends State<_RadarButton> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RadarButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.radar?.expiresAt != widget.radar?.expiresAt ||
+        oldWidget.tickInterval != widget.tickInterval) {
+      _syncTicker();
+    }
+  }
+
+  void _syncTicker() {
+    _timer?.cancel();
+    _timer = null;
+
+    final interval = widget.tickInterval;
+    final radar = widget.radar;
+    if (interval == null || radar == null) return;
+    if (!radar.expiresAt.isAfter(widget.now())) return;
+
+    _timer = Timer.periodic(interval, (timer) {
+      final current = widget.radar;
+      if (current == null || !current.expiresAt.isAfter(widget.now())) {
+        timer.cancel();
+        _timer = null;
+      }
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final radar = widget.radar;
     final active = radar != null;
     final remaining = active
-        ? radar!.expiresAt.difference(now()).inSeconds.clamp(0, 999999)
+        ? radar!.expiresAt.difference(widget.now()).inSeconds.clamp(0, 999999)
         : 0;
     final label = active
         ? 'Radar · ${remaining}s'
-        : owned > 0
-        ? 'Radar · $owned owned'
-        : cost == null
+        : widget.owned > 0
+        ? 'Radar · ${widget.owned} owned'
+        : widget.cost == null
         ? 'Radar'
-        : 'Radar · $cost energy';
+        : 'Radar · ${widget.cost} energy';
 
     return Tooltip(
       message: 'Radar',
       child: OutlinedButton.icon(
         key: const ValueKey('map-radar'),
-        onPressed: active ? null : onTap,
+        onPressed: active ? null : widget.onTap,
         icon: const Icon(Icons.radar, size: 18),
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         style: OutlinedButton.styleFrom(

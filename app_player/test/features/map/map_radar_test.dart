@@ -124,6 +124,8 @@ Widget _app({
   required GameSnapshot snapshot,
   required ShopRepository shop,
   RadarOverlay? radar,
+  DateTime Function()? now,
+  Duration? radarTickInterval,
 }) {
   return MultiRepositoryProvider(
     providers: [
@@ -132,12 +134,18 @@ Widget _app({
       RepositoryProvider<SnapshotEvents>.value(value: _Events()),
       RepositoryProvider<ArrivalEvents>(create: (_) => ArrivalEvents()),
       RepositoryProvider<ServerClock>.value(
-        value: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 3, 10)),
+        value: ServerClock(
+          deviceNow: now ?? () => DateTime.utc(2026, 12, 3, 10),
+        ),
       ),
       RepositoryProvider<ShopRepository>.value(value: shop),
     ],
     child: MaterialApp(
-      home: MapScreen(radar: radar, surfaceBuilder: fakeMapSurfaceBuilder),
+      home: MapScreen(
+        radar: radar,
+        radarTickInterval: radarTickInterval,
+        surfaceBuilder: fakeMapSurfaceBuilder,
+      ),
     ),
   );
 }
@@ -152,7 +160,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('radar-sheet')), findsOneWidget);
     expect(
-      find.text("Reveal every team's position for 30 seconds."),
+      find.text("Reveal every team's position for 30 seconds. Unlimited uses."),
       findsOneWidget,
     );
   });
@@ -210,5 +218,33 @@ void main() {
     );
     expect(button.onPressed, isNull);
     expect(find.text('Radar · 30s'), findsOneWidget);
+  });
+
+  testWidgets('the radar countdown ticks while a radar is active', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 12, 3, 10);
+    await tester.pumpWidget(
+      _app(
+        snapshot: _snapshot(),
+        shop: _RadarShop(),
+        radar: RadarOverlay(
+          teams: const [],
+          expiresAt: now.add(const Duration(seconds: 30)),
+        ),
+        now: () => now,
+        radarTickInterval: const Duration(seconds: 1),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+
+    expect(find.text('Radar · 30s'), findsOneWidget);
+
+    now = now.add(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Radar · 29s'), findsOneWidget);
   });
 }

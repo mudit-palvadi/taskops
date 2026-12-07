@@ -93,7 +93,7 @@ class _RadarSheetState extends State<RadarSheet> {
             Text('Radar', style: OpsType.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              "Reveal every team's position for 30 seconds.",
+              "Reveal every team's position for 30 seconds. Unlimited uses.",
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: OpsColors.muted,
               ),

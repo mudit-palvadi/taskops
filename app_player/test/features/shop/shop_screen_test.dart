@@ -152,7 +152,9 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text("Reveals every team's position for 30 seconds."),
+      find.text(
+        "Reveals every team's position for 30 seconds. Unlimited uses.",
+      ),
       findsOneWidget,
     );
     expect(
@@ -169,7 +171,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('shop-item-radar')),
-        matching: find.text('Limit reached'),
+        matching: find.text('Unlimited uses'),
       ),
       findsOneWidget,
     );
@@ -411,6 +413,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const ValueKey('shop-use-radar')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('shop-use-radar')));
     await tester.pumpAndSettle();
 
