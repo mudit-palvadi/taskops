@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'admin_campus.dart';
 import 'admin_console_models.dart';
 import 'admin_staff_repository.dart';
+import 'admin_station_location_picker.dart';
 
 enum StaffTab { stations, volunteers }
 
@@ -12,10 +13,12 @@ class AdminStaffScreen extends StatefulWidget {
     super.key,
     this.repository,
     this.initialTab = StaffTab.stations,
+    this.locationPicker,
   });
 
   final AdminStaffRepository? repository;
   final StaffTab initialTab;
+  final StationLocationPicker? locationPicker;
 
   @override
   State<AdminStaffScreen> createState() => _AdminStaffScreenState();
@@ -139,7 +142,10 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
     if (eventId == null || _busy) return;
     final draft = await showDialog<_StationDraft>(
       context: context,
-      builder: (context) => _StationDialog(station: station),
+      builder: (context) => _StationDialog(
+        station: station,
+        locationPicker: widget.locationPicker,
+      ),
     );
     if (draft == null || !mounted) return;
 
@@ -627,9 +633,10 @@ class _VolunteersTab extends StatelessWidget {
 }
 
 class _StationDialog extends StatefulWidget {
-  const _StationDialog({this.station});
+  const _StationDialog({this.station, this.locationPicker});
 
   final AdminStation? station;
+  final StationLocationPicker? locationPicker;
 
   @override
   State<_StationDialog> createState() => _StationDialogState();
@@ -638,38 +645,41 @@ class _StationDialog extends StatefulWidget {
 class _StationDialogState extends State<_StationDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.station?.name ?? '');
-  late final _lat = TextEditingController(
-    text: widget.station == null
-        ? adminCampusCenterLat.toStringAsFixed(6)
-        : widget.station!.lat.toStringAsFixed(6),
-  );
-  late final _lng = TextEditingController(
-    text: widget.station == null
-        ? adminCampusCenterLng.toStringAsFixed(6)
-        : widget.station!.lng.toStringAsFixed(6),
-  );
+  late double _lat;
+  late double _lng;
+
+  @override
+  void initState() {
+    super.initState();
+    _lat = widget.station?.lat ?? adminCampusCenterLat;
+    _lng = widget.station?.lng ?? adminCampusCenterLng;
+  }
 
   @override
   void dispose() {
     _name.dispose();
-    _lat.dispose();
-    _lng.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickLocation() async {
+    final picker = widget.locationPicker ?? showStationLocationPicker;
+    final result = await picker(context, StationLocation(lat: _lat, lng: _lng));
+    if (!mounted || result == null) return;
+    setState(() {
+      _lat = result.lat;
+      _lng = result.lng;
+    });
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context).pop(
-      _StationDraft(
-        name: _name.text.trim(),
-        lat: double.parse(_lat.text.trim()),
-        lng: double.parse(_lng.text.trim()),
-      ),
-    );
+    Navigator.of(context)
+        .pop(_StationDraft(name: _name.text.trim(), lat: _lat, lng: _lng));
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return AlertDialog(
       title: Text(widget.station == null ? 'New station' : 'Edit station'),
       content: Form(
@@ -677,6 +687,7 @@ class _StationDialogState extends State<_StationDialog> {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextFormField(
                 key: const Key('station_name'),
@@ -686,35 +697,27 @@ class _StationDialogState extends State<_StationDialog> {
                     ? 'Enter a station name.'
                     : null,
               ),
-              TextFormField(
-                key: const Key('station_lat'),
-                controller: _lat,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
+              const SizedBox(height: 12),
+              Text('Station location', style: theme.textTheme.bodySmall),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                decoration: const InputDecoration(labelText: 'Latitude'),
-                validator: (value) {
-                  final parsed = double.tryParse(value?.trim() ?? '');
-                  return parsed == null || parsed < -90 || parsed > 90
-                      ? 'Use -90 to 90.'
-                      : null;
-                },
+                child: Text(
+                  '${_lat.toStringAsFixed(6)}, ${_lng.toStringAsFixed(6)}',
+                  key: const Key('station_location_value'),
+                  style: theme.textTheme.titleSmall,
+                ),
               ),
-              TextFormField(
-                key: const Key('station_lng'),
-                controller: _lng,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                  signed: true,
-                ),
-                decoration: const InputDecoration(labelText: 'Longitude'),
-                validator: (value) {
-                  final parsed = double.tryParse(value?.trim() ?? '');
-                  return parsed == null || parsed < -180 || parsed > 180
-                      ? 'Use -180 to 180.'
-                      : null;
-                },
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('station_location_choose'),
+                onPressed: _pickLocation,
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('Choose location on map'),
               ),
             ],
           ),

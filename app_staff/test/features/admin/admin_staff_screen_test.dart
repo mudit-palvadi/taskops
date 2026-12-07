@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:staff/features/admin/admin_staff_repository.dart';
 import 'package:staff/features/admin/admin_staff_screen.dart';
+import 'package:staff/features/admin/admin_station_location_picker.dart';
 import 'package:staff/ui/theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +12,7 @@ Future<void> pumpStaff(
   WidgetTester tester,
   FakeAdminStaffClient client, {
   StaffTab tab = StaffTab.stations,
+  StationLocationPicker? locationPicker,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -18,6 +20,7 @@ Future<void> pumpStaff(
       home: AdminStaffScreen(
         repository: AdminStaffRepository(client: client),
         initialTab: tab,
+        locationPicker: locationPicker,
       ),
     ),
   );
@@ -40,13 +43,23 @@ void main() {
 
   testWidgets('creates and edits a station', (tester) async {
     final client = FakeAdminStaffClient();
-    await pumpStaff(tester, client);
+    StationLocation? picked;
+    await pumpStaff(
+      tester,
+      client,
+      locationPicker: (context, initial) async {
+        picked = initial;
+        return const StationLocation(lat: 12.98, lng: 77.60);
+      },
+    );
 
     await tester.tap(find.byKey(const Key('station_create')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('station_name')), 'Station C');
-    await tester.enterText(find.byKey(const Key('station_lat')), '12.98');
-    await tester.enterText(find.byKey(const Key('station_lng')), '77.60');
+    await tester.tap(find.byKey(const Key('station_location_choose')));
+    await tester.pumpAndSettle();
+    expect(picked, isNotNull);
+    expect(find.text('12.980000, 77.600000'), findsOneWidget);
     await tester.tap(find.byKey(const Key('station_submit')));
     await tester.pumpAndSettle();
 
@@ -58,6 +71,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('station_edit_station-1')));
     await tester.pumpAndSettle();
+    expect(find.text('12.971600, 77.594600'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('station_name')), 'Station A2');
     await tester.tap(find.byKey(const Key('station_submit')));
     await tester.pumpAndSettle();

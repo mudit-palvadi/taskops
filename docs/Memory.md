@@ -7,6 +7,13 @@
 
 ## Latest change
 
+**2026-12-07** — Station creation and editing now uses a **map picker** instead of manual latitude
+and longitude fields. The dialog shows the selected point and opens a full-screen campus map; tapping
+the map moves the green station pin (clamped to the campus bounds), and `Use location` returns it to
+the dialog. Without a Mapbox token the picker falls back to the tappable campus canvas. Verified
+signed-in on Pages: choosing a point moved the dialog coordinates from `12.842882, 80.154544` to the
+tapped point. Deployment `2e1b9bc0`. Staff tests **105** pass.
+
 **2026-12-07** — Admin live map now draws **everything**: zone boundaries and blackouts,
 **every lootbox** (available / rare / looted), exact riddle points with their zone, volunteer
 stations, and team positions. Layer chips toggle each set; the Mapbox token is now baked into the
