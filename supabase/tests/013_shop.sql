@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(38);
+select plan(39);
 
 create temp table shop_ids (
   team_uid uuid,
@@ -260,7 +260,11 @@ select is((
 select is((
   select count(*)::int from public.radar_scans
   where team_id = (select team_id from shop_ids)
-), 2, 'each radar use writes its own scan row');
+), 1, 'the newest radar scan replaces the expired one');
+select is((
+  select bool_and(active) from public.radar_scans
+  where team_id = (select team_id from shop_ids)
+), true, 'the retained radar scan is the active one');
 
 -- validation ------------------------------------------------------------
 select throws_ok(
