@@ -72,9 +72,9 @@ void main() {
     expect(find.text('120'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.text('Blue Falcons'), findsNothing);
-    expect(find.text('Find the red door.'), findsOneWidget);
+    expect(find.text('Red Door'), findsOneWidget);
     expect(find.text('In progress · 1:33'), findsOneWidget);
-    expect(find.text('Find the blue door.'), findsOneWidget);
+    expect(find.text('Blue Door'), findsOneWidget);
     expect(find.text('Paused · 4:00'), findsOneWidget);
     expect(find.textContaining('Zone '), findsNothing);
   });
@@ -89,14 +89,16 @@ void main() {
         'id': 't3',
         'zone_id': 'z1',
         'state': 'completed',
-        'riddle_md': 'Done riddle.',
+        'riddle_md': 'Done Riddle',
+        'name': 'Done Riddle',
         'gate_required': false,
       },
       {
         'id': 't4',
         'zone_id': 'z2',
         'state': 'unlocked',
-        'riddle_md': 'Gated riddle.',
+        'riddle_md': 'Gated Riddle',
+        'name': 'Gated Riddle',
         'gate_required': true,
         'gate_passed': false,
       },
@@ -105,22 +107,22 @@ void main() {
 
     Color? colorOf(String text) =>
         tester.widget<Text>(find.text(text)).style?.color;
-    expect(colorOf('Find the red door.'), OpsColors.taskStarted);
-    expect(colorOf('Find the blue door.'), OpsColors.orange);
-    expect(colorOf('Gated riddle.'), OpsColors.taskTodo);
-    expect(colorOf('Done riddle.'), OpsColors.taskDone);
+    expect(colorOf('Red Door'), OpsColors.taskStarted);
+    expect(colorOf('Blue Door'), OpsColors.orange);
+    expect(colorOf('Gated Riddle'), OpsColors.taskTodo);
+    expect(colorOf('Done Riddle'), OpsColors.taskDone);
 
     final order = [
-      'Find the red door.',
-      'Find the blue door.',
-      'Gated riddle.',
-      'Done riddle.',
+      'Red Door',
+      'Blue Door',
+      'Gated Riddle',
+      'Done Riddle',
     ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
     expect(order, [...order]..sort());
 
     expect(find.text('Gate'), findsOneWidget);
     final done = find.ancestor(
-      of: find.text('Done riddle.'),
+      of: find.text('Done Riddle'),
       matching: find.byType(ListTile),
     );
     expect(tester.widget<ListTile>(done).onTap, isNull);
@@ -131,7 +133,7 @@ void main() {
     ((json['zones'] as List).first as Map)['state'] = 'blacked_out';
     await _pump(tester, json);
 
-    expect(find.text('Find the red door.'), findsOneWidget);
+    expect(find.text('Red Door'), findsOneWidget);
     expect(find.textContaining('lacked out'), findsNothing);
   });
 
@@ -158,7 +160,7 @@ void main() {
 
     expect(find.text('The event starts soon'), findsOneWidget);
     expect(find.text('Riddle in progress'), findsNothing);
-    expect(find.text('Find the red door.'), findsNothing);
+    expect(find.text('Red Door'), findsNothing);
     expect(find.text('TASKOPS'), findsOneWidget);
   });
 
@@ -189,7 +191,7 @@ void main() {
       (widget) =>
           widget is ListTile &&
           widget.title is Text &&
-          (widget.title! as Text).data == 'Find the blue door.' &&
+          (widget.title! as Text).data == 'Blue Door' &&
           widget.subtitle is Text &&
           ((widget.subtitle! as Text).data ?? '').startsWith('Paused'),
     );

@@ -29,11 +29,12 @@ void main() {
 
     expect(find.text('This area'), findsOneWidget);
     expect(find.text('Riddles in this area'), findsOneWidget);
-    expect(find.text('Find the red door.'), findsOneWidget);
+    expect(find.text('Red Door'), findsOneWidget);
+    expect(find.text('Find the red door.'), findsNothing);
     expect(find.text('Arrived'), findsOneWidget);
     expect(find.textContaining('12.9716'), findsNothing);
 
-    await tester.tap(find.text('Find the red door.'));
+    await tester.tap(find.text('Red Door'));
     expect(opened?.id, 't1');
   });
 
@@ -60,7 +61,7 @@ void main() {
     expect(find.text('Clear the gate first.'), findsOneWidget);
     expect(find.text('Gate'), findsOneWidget);
 
-    await tester.tap(find.text('Find the blue door.'));
+    await tester.tap(find.text('Blue Door'));
     expect(opened, isNull);
     expect(gated?.id, 't2');
   });
@@ -70,6 +71,7 @@ void main() {
       id: 't3',
       zoneId: 'z1',
       riddleMd: 'Find the green door.',
+      name: 'Green Door',
       state: TaskState.completed,
       basePoints: 50,
       lat: null,
@@ -96,7 +98,7 @@ void main() {
 
     expect(find.text('Completed'), findsOneWidget);
 
-    await tester.tap(find.text('Find the green door.'));
+    await tester.tap(find.text('Green Door'));
     expect(opened, isNull);
   });
 }
