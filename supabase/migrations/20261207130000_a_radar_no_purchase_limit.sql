@@ -1,7 +1,7 @@
 -- 0034 - the radar has no purchase limit
 -- Uses are unlimited and the item is never consumed, so the one-per-team
 -- purchase limit only blocks teams whose radar was used before migration
--- 20261207120000. Drop the limit and give those teams their radar back.
+-- 20261207121000. Drop the limit and give those teams their radar back.
 
 update public.items
 set purchase_limit = null

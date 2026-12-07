@@ -34,7 +34,7 @@ sub-states, sheets, dialogs, and popups with what each does; no routes, design t
 **2026-12-07** — Radar rework: the map HUD ticks its remaining seconds, sits in the bottom-left
 corner, and a bought radar is no longer consumed — every scan is active for 30 seconds and a new
 scan is refused while the current one is live. The shop shows **Unlimited uses** instead of a used
-state. Migration `20261207120000_a_radar_unlimited_uses.sql` keeps the radar qty at one; pgTAP
+state. Migration `20261207121000_a_radar_unlimited_uses.sql` keeps the radar qty at one; pgTAP
 `013_shop.sql` covers the repeat use. Player **251** tests, analyze (infos only) and format clean;
 DB suite **587** assertions.
 **2026-12-07** — Player UI flow restructure: shared bottom nav (HOME / MAP / SHOP / RANKS),
