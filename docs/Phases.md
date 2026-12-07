@@ -199,6 +199,7 @@ volunteer demo opens every riddle; set a task/lootbox `gate_id` to exercise the 
 | 5.7 | Load run with simulated devices | B | 5.5 |
 | [x] 5.8 | Post-event archive and truncation | A | 5.5 |
 | [x] 5.9 | Slot reset, per-slot archive, and admin reset/archive UI | A + B | 5.8 |
+| [x] 5.10 | Per-team reset, volunteer passwords, named exit audit, random lootbox placement | A + B | 5.9 |
 
 **Notes:** 5.6's scripts, encrypted backup workflow, and local + CI restore drills are in place
 (`docs/BACKUP.md`); repeat the drill on the real campus during 5.5. 5.8's archive RPC and tests

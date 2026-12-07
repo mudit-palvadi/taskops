@@ -25,6 +25,12 @@ abstract class AdminTeamsClient {
     required String teamId,
     required String password,
   });
+
+  Future<Map<String, dynamic>> resetTeamState({
+    required String teamId,
+    required int startingEnergy,
+    required String confirm,
+  });
 }
 
 class SupabaseAdminTeamsClient implements AdminTeamsClient {
@@ -89,6 +95,28 @@ class SupabaseAdminTeamsClient implements AdminTeamsClient {
       },
     );
     _unwrap(response.data);
+  }
+
+  @override
+  Future<Map<String, dynamic>> resetTeamState({
+    required String teamId,
+    required int startingEnergy,
+    required String confirm,
+  }) async {
+    final data = await supabaseClient.rpc(
+      'rpc_admin_reset_team',
+      params: {
+        'p_team_id': teamId,
+        'p_starting_energy': startingEnergy,
+        'p_confirm': confirm,
+      },
+    );
+    if (data is! Map) {
+      throw const AdminConsoleFailure(
+        'The server returned an unexpected reset result.',
+      );
+    }
+    return data.cast<String, dynamic>();
   }
 
   Map<String, dynamic> _unwrap(dynamic data) {
@@ -168,6 +196,22 @@ class AdminTeamsRepository {
     }
   }
 
+  Future<Map<String, dynamic>> resetTeamState({
+    required String teamId,
+    required int startingEnergy,
+    required String confirm,
+  }) async {
+    try {
+      return await _client.resetTeamState(
+        teamId: teamId,
+        startingEnergy: startingEnergy,
+        confirm: confirm,
+      );
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
   AdminConsoleFailure _failure(Object error) {
     if (error is AdminConsoleFailure) {
       return _friendly(error.code ?? error.message);
@@ -196,6 +240,10 @@ class AdminTeamsRepository {
       'auth_user_failed': 'Could not create the team login. Try again.',
       'team_insert_failed': 'Could not save the team. Try again.',
       'password_update_failed': 'Could not reset the password. Try again.',
+      'sabotage_active':
+          'Cancel that team\'s active sabotage before resetting it.',
+      'starting_energy_required': 'Enter a valid starting energy.',
+      'confirm_mismatch': 'Type the team name exactly to confirm.',
       'email_exists': 'That team login is already in use.',
       'unknown_action': 'The server did not understand that action.',
     };

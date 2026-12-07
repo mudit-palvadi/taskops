@@ -109,4 +109,42 @@ class FakeAdminTeamsClient implements AdminTeamsClient {
     lastPassword = password;
     if (resetError != null) throw resetError!;
   }
+
+  int stateResetCalls = 0;
+  int? lastStartingEnergy;
+  String? lastStateConfirm;
+  Object? stateResetError;
+
+  @override
+  Future<Map<String, dynamic>> resetTeamState({
+    required String teamId,
+    required int startingEnergy,
+    required String confirm,
+  }) async {
+    stateResetCalls++;
+    lastTeamId = teamId;
+    lastStartingEnergy = startingEnergy;
+    lastStateConfirm = confirm;
+    if (stateResetError != null) throw stateResetError!;
+
+    for (final entry in teamsByEvent.entries) {
+      for (var i = 0; i < entry.value.length; i++) {
+        final team = entry.value[i];
+        if (team['id'] == teamId) {
+          entry.value[i] = {
+            ...team,
+            'points': 0,
+            'energy': startingEnergy,
+            'is_imposter': false,
+          };
+        }
+      }
+    }
+    return {
+      'team_id': teamId,
+      'points': 0,
+      'energy': startingEnergy,
+      'lootboxes_released': 1,
+    };
+  }
 }

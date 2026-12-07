@@ -133,6 +133,34 @@ void main() {
     expect(find.text('New Vol'), findsOneWidget);
   });
 
+  testWidgets('creates a volunteer with an explicit email and password', (
+    tester,
+  ) async {
+    final client = FakeAdminStaffClient()
+      ..generatedEmail = 'new-vol@example.com';
+    await pumpStaff(tester, client, tab: StaffTab.volunteers);
+
+    await tester.tap(find.byKey(const Key('volunteer_create')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('volunteer_name')), 'New Vol');
+    await tester.enterText(
+      find.byKey(const Key('volunteer_email')),
+      'volunteer@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('volunteer_password')),
+      'VolPass123',
+    );
+    await tester.tap(find.byKey(const Key('volunteer_submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.createVolunteerCalls, 1);
+    expect(client.lastEmail, 'volunteer@example.com');
+    expect(client.lastPassword, 'VolPass123');
+    expect(find.text('VolPass123'), findsOneWidget);
+    expect(find.text('Login: volunteer@example.com'), findsOneWidget);
+  });
+
   testWidgets('resets a volunteer password after confirmation', (tester) async {
     final client = FakeAdminStaffClient()..generatedPassword = 'ResetPass9';
     await pumpStaff(tester, client, tab: StaffTab.volunteers);

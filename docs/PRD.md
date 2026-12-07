@@ -117,7 +117,9 @@ Total task score = (base points × time multiplier) + volunteer points
 
 ### 3.6 Lootboxes
 
-- Lootboxes exist at fixed points and are revealed when the team is nearby.
+- Lootboxes exist at fixed points and are revealed when the team is nearby. Each spawn places **one
+  box for every 2–3 zones**, chosen at random; every fifth box is currently rare.
+- A spawn or slot reset re-rolls the zone set; a fixed `lootbox_spawns` config remains as a fallback.
 - A lootbox has one global state. The first team to claim it wins; later arrivals see
   "Already Looted".
 - Rewards are energy, points, or imposter power, rolled at claim time from the event drop tables.
@@ -259,16 +261,19 @@ any station, plus:
 
 - Start, pause, and end the event; force the rush phase.
 - Register a team from its name and password; reset a team's password.
-- Create stations and bulk-create volunteer accounts (three per riddle); assign each volunteer to
-  exactly one station; reset a login password; deactivate a volunteer to revoke their code.
+- Create a volunteer with an email, password, and station; a blank password generates one; reset a
+  login password; deactivate a volunteer to revoke their code.
+- Reset one team's play state (points, energy, progress, claims, inventory, reveals, position) while
+  keeping its login and name.
 - Live map of all team positions.
 - Grant or remove imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
 - Correct points with a reason; void an award.
 - See their own rotating passcode and force a rotation.
-- Review the audit log and export final standings.
+- Review the audit log with the staff actor name, including the volunteer who entered an exit code,
+  and export final standings.
 - Run multiple slots: reset between slots archives the current slot, clears points, energy, progress,
-  claims, and lootbox claims, keeps teams, riddles, zones, stations, and fixed lootbox locations, and
-  sets the next slot's start time and starting energy.
+  claims, and lootbox claims, keeps teams, riddles, zones, and stations, re-rolls lootbox placements,
+  and sets the next slot's start time and starting energy.
 
 ## 6. Numbers the product claims
 
@@ -330,7 +335,8 @@ Test/demo data is clearly labelled and does not decide these values.
 8. **Meltdown penalty scope** — points only, or energy as well. *The demo uses points only.*
 9. **Shield vs meltdown** — decided 2026-12-06: an active shield absorbs a reactor meltdown and is
    spent; the team is spared and alerted.
-10. **Lootbox reward weights** and claim radius.
+10. **Lootbox reward weights** and claim radius. Spawn density is decided: one box per 2–3 random
+    zones per spawn; rare cadence stays open.
 11. **Item energy costs** — shield, radar, hint.
 12. **Position sampling interval**, accuracy threshold, and arrival radius.
 13. **Site proximity radius** and **lootbox claim radius**. *The demo uses 40 m for the site

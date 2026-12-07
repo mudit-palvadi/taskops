@@ -202,6 +202,7 @@ class _AdminStaffScreenState extends State<AdminStaffScreen>
         displayName: draft.displayName,
         stationId: draft.stationId,
         email: draft.email,
+        password: draft.password,
       );
       if (!mounted) return;
       await _loadData(eventId, showSpinner: false);
@@ -747,6 +748,7 @@ class _VolunteerDialogState extends State<_VolunteerDialog> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _password = TextEditingController();
   String? _stationId;
 
   @override
@@ -759,6 +761,7 @@ class _VolunteerDialogState extends State<_VolunteerDialog> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -768,6 +771,7 @@ class _VolunteerDialogState extends State<_VolunteerDialog> {
       _VolunteerDraft(
         displayName: _name.text.trim(),
         email: _email.text.trim().isEmpty ? null : _email.text.trim(),
+        password: _password.text.trim().isEmpty ? null : _password.text.trim(),
         stationId: _stationId!,
       ),
     );
@@ -805,6 +809,20 @@ class _VolunteerDialogState extends State<_VolunteerDialog> {
                   return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
                       ? null
                       : 'Enter a valid email.';
+                },
+              ),
+              TextFormField(
+                key: const Key('volunteer_password'),
+                controller: _password,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password (optional)',
+                  helperText: 'At least 8 characters; blank generates one.',
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty) return null;
+                  return text.length >= 8 ? null : 'Use at least 8 characters.';
                 },
               ),
               DropdownButtonFormField<String>(
@@ -1020,9 +1038,11 @@ class _VolunteerDraft {
     required this.displayName,
     required this.stationId,
     this.email,
+    this.password,
   });
 
   final String displayName;
   final String stationId;
   final String? email;
+  final String? password;
 }

@@ -90,6 +90,7 @@ class FakeAdminStaffClient implements AdminStaffClient {
   String? lastStaffId;
   String? lastDisplayName;
   String? lastEmail;
+  String? lastPassword;
   bool? lastActive;
   String? generatedEmail;
   String? generatedPassword;
@@ -186,16 +187,18 @@ class FakeAdminStaffClient implements AdminStaffClient {
     required String displayName,
     required String stationId,
     String? email,
+    String? password,
   }) async {
     createVolunteerCalls++;
     lastEventId = eventId;
     lastDisplayName = displayName;
     lastEmail = email;
+    lastPassword = password;
     lastStationId = stationId;
     if (createVolunteerError != null) throw createVolunteerError!;
 
-    final login = generatedEmail ?? 'volunteer@example.com';
-    final password = generatedPassword ?? 'Generated123';
+    final login = email ?? generatedEmail ?? 'volunteer@example.com';
+    final resolvedPassword = password ?? generatedPassword ?? 'Generated123';
     String? stationName;
     for (final station in stationRows) {
       if (station['id'] == stationId) stationName = station['name'] as String?;
@@ -211,7 +214,7 @@ class FakeAdminStaffClient implements AdminStaffClient {
       'active': true,
     };
     staffRows = [...staffRows, staff];
-    return {'staff': staff, 'email': login, 'password': password};
+    return {'staff': staff, 'email': login, 'password': resolvedPassword};
   }
 
   @override

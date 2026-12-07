@@ -6,7 +6,8 @@ are in, and station creation defaults to the campus center. PR #42 merged the VI
 score loop, PR #43 added the any-volunteer lost-team exit, PR #44 added the campus hex grid, night
 style, and radar overlay, PR #45 added the lootbox loop, and PR #46 added the admin console (teams,
 staff/stations, live map, sabotage, audit/export). The demo grid is **102 zones at 80 m**, with
-**102 lootboxes**; sabotage zone picking is map-only and rotating blackouts are live. The P-12 gate
+**34–51 random lootboxes** (one per 2–3 zones); sabotage zone picking is map-only and rotating
+blackouts are live. The P-12 gate
 mini-games are implemented; the volunteer demo remains ungated. The manual tile and typed-claim
 checks are done; the two-client blackout and phone-browser camera checks remain.
 
@@ -204,14 +205,22 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
 - **DB:** `20261206190000_a_slot_reset.sql` adds `events.current_slot` and `event_slot_archives`
   (unique per event/slot). `rpc_admin_reset_slot(event, starts_at, starting_energy, confirm)` builds a
   slot archive, deletes sessions/claims/check-ins/ledgers/items/positions/visits/reveals/sabotage/
-  blackouts, returns lootboxes to `available`, resets teams, advances the slot, and returns the event
-  to lobby. The previous duration is preserved. `rpc_admin_slot_archives`/`rpc_admin_slot_archive`
-  expose the archives; `rpc_admin_events` now returns `current_slot`.
+  blackouts, re-spawns lootboxes, resets teams, advances the slot, and returns the event to lobby. The
+  previous duration is preserved. `rpc_admin_slot_archives`/`rpc_admin_slot_archive` expose the
+  archives; `rpc_admin_events` now returns `current_slot`.
 - **UI:** Event phase shows the current slot, a **Reset for next slot** dialog (next start date/time,
   starting energy, type-the-event-name confirmation), and a **Slot archives** dialog with JSON
   download.
-- **Lootboxes:** fixed spawn points from `lootbox_spawns` (one per zone, every fifth rare); the reset
-  restores the same boxes and clears claims. Rewards remain a random roll at claim time.
-- **Verification:** DB suite **543** assertions (`026_slot_reset` 40); staff **98** tests, analyze and
-  format clean. The migration is applied to the remote demo project; the demo is still slot 1 with no
-  slot archives until the first reset.
+- **Lootboxes:** `spawn_lootboxes` reads `lootbox_spawn_ratio` and places one box per 2–3 randomly
+  selected zones (34–51 on the demo grid), every fifth rare; the fixed `lootbox_spawns` config is a
+  fallback. Slot reset deletes and re-rolls the set.
+- **Per-team reset:** `rpc_admin_reset_team(team, starting_energy, confirm)` clears one team's play
+  rows/claims, releases its lootboxes, and resets its points/energy/flags; it refuses while that team
+  has an active sabotage. Teams screen has a restart action per row.
+- **Volunteers:** New volunteer takes display name, optional email, optional password (min 8; blank
+  generates), and station. The Edge Function accepts `password`; the UI shows it once.
+- **Audit:** `rpc_admin_audit` joins `staff` by the actor uid and returns `actor_name`/`actor_role`;
+  the audit feed shows the volunteer name on `riddle.exited` rows.
+- **Verification:** DB suite **576** assertions (`027` 26, `028` 7); staff **100** tests, analyze and
+  format clean. Migrations applied to the remote demo; `admin-staff` deployed (v2); Pages redeployed.
+  The remote demo now has **34** boxes (6 rare) across 34 zones; a slot reset re-rolls the set.

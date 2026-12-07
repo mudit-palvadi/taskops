@@ -41,6 +41,7 @@ abstract class AdminStaffClient {
     required String displayName,
     required String stationId,
     String? email,
+    String? password,
   });
 
   Future<Map<String, dynamic>> resetVolunteerPassword(String staffId);
@@ -154,6 +155,7 @@ class SupabaseAdminStaffClient implements AdminStaffClient {
     required String displayName,
     required String stationId,
     String? email,
+    String? password,
   }) async {
     final response = await supabaseClient.functions.invoke(
       'admin-staff',
@@ -163,6 +165,8 @@ class SupabaseAdminStaffClient implements AdminStaffClient {
         'display_name': displayName,
         'station_id': stationId,
         if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (password != null && password.trim().isNotEmpty)
+          'password': password.trim(),
       },
     );
     return _unwrap(response.data);
@@ -303,6 +307,7 @@ class AdminStaffRepository {
     required String displayName,
     required String stationId,
     String? email,
+    String? password,
   }) async {
     try {
       final map = await _client.createVolunteer(
@@ -310,6 +315,7 @@ class AdminStaffRepository {
         displayName: displayName,
         stationId: stationId,
         email: email,
+        password: password,
       );
       return _createdVolunteer(map);
     } catch (error) {
@@ -374,6 +380,7 @@ class AdminStaffRepository {
       'invalid_longitude': 'Longitude must be between -180 and 180.',
       'invalid_input': 'Fill in the required fields.',
       'invalid_email': 'Enter a valid email address.',
+      'invalid_password': 'Use a password with at least 8 characters.',
       'email_exists': 'That email already has an account.',
       'auth_user_failed': 'Could not create the volunteer login. Try again.',
       'staff_insert_failed': 'Could not save the volunteer. Try again.',

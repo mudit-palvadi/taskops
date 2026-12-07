@@ -251,7 +251,7 @@ class _AdminAuditScreenState extends State<AdminAuditScreen> {
                           title: Text(entry.action),
                           subtitle: Text(
                             '${_formatTime(entry.createdAt)} · '
-                            '${entry.actorUid ?? 'system'}\n'
+                            '${entry.actorLabel}\n'
                             '${entry.payloadSummary}',
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,

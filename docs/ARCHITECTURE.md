@@ -466,11 +466,12 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_admin_positions(event_id, updated_since)` | admin | latest team positions for the live map; pull |
 | `rpc_admin_meltdown(event_id)` | admin | latest meltdown and both site QR codes for P-19 |
 | `rpc_admin_rotate_passcode()` | admin | bumps the event epoch, rotating every staff code; audited |
-| `rpc_admin_reset_slot(event, starts_at, starting_energy, confirm)` | admin | archives the current slot, clears play rows and lootbox claims, resets teams and fixed lootboxes, advances `current_slot`, and returns the event to lobby; audited |
+| `rpc_admin_reset_slot(event, starts_at, starting_energy, confirm)` | admin | archives the current slot, clears play rows and lootbox claims, resets teams, re-spawns lootboxes, advances `current_slot`, and returns the event to lobby; audited |
 | `rpc_admin_slot_archives(event)` / `rpc_admin_slot_archive(event, slot)` | admin | lists and returns per-slot archives for export |
+| `rpc_admin_reset_team(team, starting_energy, confirm)` | admin | clears one team's play rows and claims, releases its lootboxes, resets its points/energy/flags; refuses while that team has an active sabotage; audited |
 | `rpc_admin_staff_*` | admin | bulk volunteer/station management, audited |
 | `rpc_admin_stations_*` | admin | station management, audited |
-| `rpc_admin_audit(...)` / standings export | admin | audit and export; names to be confirmed as additive |
+| `rpc_admin_audit(...)` / standings export | admin | audit and export; audit rows resolve the staff actor name, including the volunteer behind an exit code |
 
 ---
 
@@ -543,8 +544,9 @@ penalty_steps = [10, 15, 20, 25]
 
 ### 6.5 Lootboxes
 
-`spawn_lootboxes(event_id)` reads `game_config.lootbox_spawns`, resolves the nearest zone, and
-inserts idempotent `available` rows. `rpc_open_lootbox(lootbox_id, idempotency_key)` locks the box,
+`spawn_lootboxes(event_id)` reads `game_config.lootbox_spawn_ratio` (one box per 2–3 zones, random
+zones, every fifth rare), or the fixed `lootbox_spawns` fallback, and inserts idempotent `available`
+rows. `rpc_open_lootbox(lootbox_id, idempotency_key)` locks the box,
 checks phase, proximity, and the optional gate, then rolls a reward from the tier's server-side
 weights:
 
@@ -976,11 +978,13 @@ using the `service_role` key.
   tasks, zones, stations, staff, config, and audit log remain. `rpc_admin_event_archive(event_id)`
   returns the stored snapshot for export.
 - Between slots: `rpc_admin_reset_slot` stores the current slot in `event_slot_archives`, clears
-  sessions/claims/check-ins/ledgers/items/positions/visits/reveals/sabotage/blackouts, returns every
-  lootbox to `available` at its fixed spawn, resets teams to 0 points and the chosen starting energy,
-  advances `events.current_slot`, and returns the event to lobby with the new `starts_at`. The event
-  duration is preserved. Slot archives are read with `rpc_admin_slot_archives` and
+  sessions/claims/check-ins/ledgers/items/positions/visits/reveals/sabotage/blackouts, re-spawns the
+  lootboxes (random ratio or fixed fallback), resets teams to 0 points and the chosen starting
+  energy, advances `events.current_slot`, and returns the event to lobby with the new `starts_at`.
+  The event duration is preserved. Slot archives are read with `rpc_admin_slot_archives` and
   `rpc_admin_slot_archive`.
+- One team can be reset alone with `rpc_admin_reset_team`; its login/name stay, its play rows and
+  claims clear, and any boxes it claimed return to `available`. An active sabotage blocks the reset.
 - **Mapbox token:** public tokens cannot be URL-restricted for mobile, so the token is rotated
   immediately after the event, and account usage is checked during it. A leaked token is the main
   cost risk in the stack.

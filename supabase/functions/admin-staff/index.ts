@@ -48,6 +48,7 @@ type CreateInput = {
   display_name?: unknown;
   station_id?: unknown;
   email?: unknown;
+  password?: unknown;
 };
 
 async function createVolunteer(
@@ -60,12 +61,16 @@ async function createVolunteer(
   const stationId = String(input.station_id ?? "");
   const rawEmail = String(input.email ?? "").trim();
   const email = rawEmail ? normalizeEmail(rawEmail) : "";
+  const customPassword = String(input.password ?? "").trim();
 
   if (!eventId || !displayName || !stationId) {
     return { status: 400, body: { error: "invalid_input" } };
   }
   if (email && !validEmail(email)) {
     return { status: 400, body: { error: "invalid_email" } };
+  }
+  if (customPassword && customPassword.length < 8) {
+    return { status: 400, body: { error: "invalid_password" } };
   }
 
   const { data: event, error: eventError } = await admin
@@ -95,7 +100,7 @@ async function createVolunteer(
   }
 
   const loginEmail = email || syntheticEmail(displayName);
-  const password = generatedPassword();
+  const password = customPassword || generatedPassword();
 
   const { data: created, error: authError } = await admin.auth.admin.createUser({
     email: loginEmail,

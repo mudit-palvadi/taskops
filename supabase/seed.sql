@@ -89,34 +89,19 @@ begin
     80
   );
 
-  -- Demo lootboxes: one per hex cell across the campus, with every fifth
-  -- zone rare. The 40 m radius and drop weights remain placeholders.
+  -- Demo lootboxes: one box for every 2-3 hex zones, chosen at random, with
+  -- every fifth box rare. The 40 m radius and drop weights remain placeholders.
+  delete from public.game_config
+  where event_id = v_event and key = 'lootbox_spawns';
+
   insert into public.game_config (event_id, key, value)
   select
     v_event,
-    'lootbox_spawns',
-    (
-      select jsonb_agg(
-        jsonb_build_object(
-          'lat', c.lat,
-          'lng', c.lng,
-          'tier', case when c.rn % 5 = 0 then 'rare' else 'common' end
-        )
-        order by c.label
-      )
-      from (
-        select z.label,
-          round(extensions.st_y(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lat,
-          round(extensions.st_x(extensions.st_centroid(z.geom::extensions.geometry))::numeric, 7) as lng,
-          row_number() over (order by z.label) as rn
-        from public.zones z
-        where z.event_id = v_event
-      ) c
-    )
+    'lootbox_spawn_ratio',
+    '{"min_zones_per_box":2,"max_zones_per_box":3}'::jsonb
   on conflict (event_id, key) do update set value = excluded.value;
 
-  -- The function skips an existing lootbox within 1 m, so a repeated seed does
-  -- not duplicate or reset a claim.
+  -- A repeated seed leaves existing boxes alone; the slot reset re-spawns them.
   perform public.spawn_lootboxes(v_event);
 
   v_tennis_point := extensions.st_setsrid(

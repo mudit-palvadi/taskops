@@ -60,6 +60,33 @@ void main() {
     expect(find.byKey(const Key('one_time_password')), findsNothing);
   });
 
+  testWidgets('resets a team state after confirmation', (tester) async {
+    final client = FakeAdminTeamsClient();
+    await pumpTeams(tester, client);
+
+    await tester.tap(find.byKey(const Key('team_state_team-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset Blue Team?'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('team_state_energy')), '42');
+    await tester.enterText(
+      find.byKey(const Key('team_state_confirm')),
+      'Blue Team',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('team_state_submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.stateResetCalls, 1);
+    expect(client.lastStartingEnergy, 42);
+    expect(client.lastStateConfirm, 'Blue Team');
+    expect(find.textContaining('Blue Team reset to 42 energy'), findsOneWidget);
+    expect(
+      find.textContaining('blue team · 0 pts · 42 energy'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('resets a team password and shows it once', (tester) async {
     final client = FakeAdminTeamsClient();
     await pumpTeams(tester, client);

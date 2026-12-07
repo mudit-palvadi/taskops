@@ -141,6 +141,47 @@ class _AdminTeamsScreenState extends State<AdminTeamsScreen> {
     }
   }
 
+  Future<void> _resetTeamState(AdminTeamSummary team) async {
+    if (_busy) return;
+    final input = await showDialog<_TeamStateResetInput>(
+      context: context,
+      builder: (context) => _TeamStateResetDialog(teamName: team.name),
+    );
+    if (input == null || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      final result = await _repository.resetTeamState(
+        teamId: team.id,
+        startingEnergy: input.startingEnergy,
+        confirm: input.confirm,
+      );
+      if (!mounted) return;
+      await _loadTeams(_eventId!, showSpinner: false);
+      if (!mounted) return;
+      final released = result['lootboxes_released'];
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${team.name} reset to ${input.startingEnergy} energy'
+            '${released is num && released > 0 ? '; $released lootbox(es) released' : ''}.',
+          ),
+        ),
+      );
+    } on AdminConsoleFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _actionError = failure.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _actionError = 'Could not reset the team. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _resetPassword(AdminTeamSummary team) async {
     if (_busy) return;
     final password = await showDialog<String>(
@@ -270,6 +311,7 @@ class _AdminTeamsScreenState extends State<AdminTeamsScreen> {
                         team: team,
                         enabled: !_busy,
                         onReset: () => _resetPassword(team),
+                        onResetState: () => _resetTeamState(team),
                       ),
                 ],
               ),
@@ -283,11 +325,13 @@ class _TeamCard extends StatelessWidget {
     required this.team,
     required this.enabled,
     required this.onReset,
+    required this.onResetState,
   });
 
   final AdminTeamSummary team;
   final bool enabled;
   final VoidCallback onReset;
+  final VoidCallback onResetState;
 
   @override
   Widget build(BuildContext context) {
@@ -315,12 +359,126 @@ class _TeamCard extends StatelessWidget {
           '${team.loginName} · ${team.points} pts · ${team.energy} energy',
           style: theme.textTheme.bodySmall,
         ),
-        trailing: TextButton(
-          key: Key('team_reset_${team.id}'),
-          onPressed: enabled ? onReset : null,
-          child: const Text('Reset'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: Key('team_state_${team.id}'),
+              tooltip: 'Reset team state',
+              onPressed: enabled ? onResetState : null,
+              icon: const Icon(Icons.restart_alt),
+            ),
+            TextButton(
+              key: Key('team_reset_${team.id}'),
+              onPressed: enabled ? onReset : null,
+              child: const Text('Reset'),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _TeamStateResetInput {
+  const _TeamStateResetInput({
+    required this.startingEnergy,
+    required this.confirm,
+  });
+
+  final int startingEnergy;
+  final String confirm;
+}
+
+class _TeamStateResetDialog extends StatefulWidget {
+  const _TeamStateResetDialog({required this.teamName});
+
+  final String teamName;
+
+  @override
+  State<_TeamStateResetDialog> createState() => _TeamStateResetDialogState();
+}
+
+class _TeamStateResetDialogState extends State<_TeamStateResetDialog> {
+  final _energy = TextEditingController(text: '100');
+  final _confirm = TextEditingController();
+
+  @override
+  void dispose() {
+    _energy.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  int? get _energyValue => int.tryParse(_energy.text.trim());
+
+  bool get _valid {
+    final energy = _energyValue;
+    return energy != null &&
+        energy >= 0 &&
+        _confirm.text.trim() == widget.teamName;
+  }
+
+  void _submit() {
+    final energy = _energyValue;
+    if (!_valid || energy == null) return;
+    Navigator.of(context).pop(
+      _TeamStateResetInput(
+        startingEnergy: energy,
+        confirm: _confirm.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Reset ${widget.teamName}?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Clears the team\'s points, progress, sessions, claims, '
+              'inventory, reveals, position, and visits. The team login and '
+              'name stay. Lootbox claims are released.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('team_state_energy'),
+              controller: _energy,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Starting energy',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('team_state_confirm'),
+              controller: _confirm,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Type ${widget.teamName} to confirm',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('team_state_submit'),
+          onPressed: _valid ? _submit : null,
+          child: const Text('Reset team'),
+        ),
+      ],
     );
   }
 }

@@ -18,7 +18,7 @@ decide the open product values in `PRD.md` §8.
 | Imposter | Unlock minute 20; zone block 600 s; 1–3 zones (placeholders) |
 | Meltdown | Two demo sites (North/South); 480 s countdown; 40 m proximity; 90 s fresh position (placeholders) |
 | Rotations | Every **20 minutes**, **4–5 random zones** for **3 minutes** (placeholders); home countdown; blocked zones render with red diagonal stripes on the map |
-| Lootboxes | 102 demo spawns, one at each hex center; every fifth zone rare (20 rare, 82 common); 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
+| Lootboxes | One demo box per **2–3 random zones** (**34–51 boxes**), every fifth rare; 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
 > The pause sheet accepts the demo volunteer's current rotating code, not the old static `taskops`
@@ -43,6 +43,7 @@ them. The riddle flow itself works from anywhere because the tasks are pre-revea
 |---|---|---|
 | Player app | Team name **Demo Team** | `TaskOpsDemo2026!` |
 | Volunteer | `demo-volunteer@taskops.example` | `TaskOpsVol2026!` |
+| Volunteer creation | Admin → Staff & stations → Volunteers → New volunteer: display name, optional email, optional password (blank generates one), station |
 | Admin | `admin@taskops.com` | existing account |
 
 The player app resolves the team name to its synthetic email and signs in with the password. The
@@ -74,13 +75,13 @@ station-scoped.
   open in `PRD.md` §8.
 - The demo event can grant Demo Team imposter after the seed; the 20-minute unlock is a placeholder.
   An admin can inject/cancel a zone block immediately.
-- Demo lootboxes are seeded at every hex center: one per zone, with every fifth zone rare. They show
-  on the map only in the team's current hex. The 40 m claim radius and the drop weights (common
-  75/20/5 energy 25 / points 10 / imposter; rare 55/35/10 energy 50 / points 25 / imposter; default
-  energy 25) are **demo placeholders**. The real values are open in `PRD.md` §8. A repeated seed
-  calls `spawn_lootboxes` again, but existing lootboxes within 1 m are skipped, so claims are not
-  reset or duplicated. The imposter reward is filtered before
-  `starts_at + imposter_unlock_minute` and for a team that is already the imposter.
+- Demo lootboxes spawn randomly at one box per 2–3 zones (34–51 boxes), with every fifth box rare.
+  They show on the map only in the team's current hex. The 40 m claim radius and the drop weights
+  (common 75/20/5 energy 25 / points 10 / imposter; rare 55/35/10 energy 50 / points 25 / imposter;
+  default energy 25) are **demo placeholders**. The real values are open in `PRD.md` §8. A repeated
+  seed keeps the existing boxes; a slot reset deletes them and re-rolls the set. The imposter reward
+  is filtered before `starts_at + imposter_unlock_minute` and for a team that is already the
+  imposter.
 - The demo team is not an imposter; grant it and start a meltdown via the P-16 or the admin inject.
   The demo sites are **North** at Academic Block 3 (12.8438682, 80.1548591) and **South** at the
   Tennis Court (12.8429386, 80.1531055); these coordinates and the 40 m proximity/90 s freshness

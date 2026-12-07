@@ -7,6 +7,15 @@
 
 ## Latest change
 
+**2026-12-07** — Admin console additions: per-team **Reset state** (points, energy, progress, claims,
+inventory, reveals, position; releases claimed lootboxes; login/name stay), volunteer creation now
+accepts an explicit **email + password + station** (blank password still generates), the audit feed
+resolves **staff actor names** so `riddle.exited` shows the volunteer who entered the code, and
+lootbox spawning is now **one box per 2–3 random zones** (34–51 boxes, every fifth rare). The slot
+reset re-rolls the lootbox set. Migration
+`20261206200000_a_admin_team_reset_lootbox_random.sql` and
+`20261206201000_a_slot_reset_respawn.sql`; DB **576** assertions; staff **100** tests. Applied to the
+remote demo, `admin-staff` v2 deployed, Pages redeployed; the demo now spawns **34** boxes (6 rare).
 **2026-12-07** — **Slot reset** is live in the admin console: Event phase → **Reset for next slot**
 archives the current slot, clears play state, returns fixed lootboxes to `available`, resets every
 team to 0 points and the chosen starting energy, sets the next `starts_at`, and returns the event to

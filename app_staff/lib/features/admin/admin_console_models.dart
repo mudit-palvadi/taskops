@@ -295,6 +295,8 @@ class AdminAuditEntry {
     required this.actorUid,
     required this.action,
     required this.payload,
+    this.actorName,
+    this.actorRole,
     this.createdAt,
   });
 
@@ -302,6 +304,8 @@ class AdminAuditEntry {
     return AdminAuditEntry(
       id: _integer(json['id']),
       actorUid: _nullableString(json['actor_uid']),
+      actorName: _nullableString(json['actor_name']),
+      actorRole: _nullableString(json['actor_role']),
       action: _string(json['action']),
       payload: _map(json['payload']),
       createdAt: _dateTime(json['created_at']),
@@ -310,9 +314,17 @@ class AdminAuditEntry {
 
   final int id;
   final String? actorUid;
+  final String? actorName;
+  final String? actorRole;
   final String action;
   final Map<String, dynamic> payload;
   final DateTime? createdAt;
+
+  String get actorLabel {
+    if (actorName != null && actorName!.isNotEmpty) return actorName!;
+    if (actorUid != null && actorUid!.isNotEmpty) return actorUid!;
+    return 'system';
+  }
 
   String get payloadSummary {
     if (payload.isEmpty) return 'No payload';
