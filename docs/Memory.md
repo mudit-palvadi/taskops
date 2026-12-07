@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-08** — Admin live map now labels **every hex zone** with its `Z01…` name. The label sits on
+the zone polygon, uses collision-free placement so none are dropped, and stays under the lootbox,
+riddle, station, and team markers. Staff analyze clean, **108** tests pass.
 **2026-12-08** — Admin staff console can now **delete a station** and **delete a volunteer**.
 Station delete goes through `rpc_admin_delete_station`; if the station has linked riddles the
 confirmation removes those riddles and their dependent sessions/claims/reveals too, with an audit
