@@ -13,6 +13,7 @@ declare
   v_ab3_station uuid;
   v_tennis_point extensions.geography;
   v_ab3_point extensions.geography;
+  v_boundary extensions.geometry;
 begin
   delete from public.events where name = 'Campus Demo (placeholders)';
   delete from auth.users
@@ -78,16 +79,99 @@ begin
     purchase_limit = excluded.purchase_limit,
     config = excluded.config;
 
-  -- Demo hex grid over the VIT Chennai campus bbox. The 80 m cell edge is a
-  -- placeholder; labels are Z01, Z02, ... in row order. The two task/station
-  -- points below keep their old POI centers and snap to the nearest hex.
-  perform public.generate_zone_grid_bbox(
-    v_event,
-    extensions.st_makeenvelope(
-      80.1507363, 12.8385517, 80.1621227, 12.8475158, 4326
-    ),
-    80
+  -- Play-area outline supplied by the event owner (2026-12-08). Every hex cell
+  -- that touches it is clipped to it, so no zone extends outside the play area.
+  -- The 80 m cell edge is a placeholder; labels are Z01, Z02, ... in row order.
+  -- The two task/station points below keep their old POI centers and snap to the
+  -- nearest hex.
+  v_boundary := extensions.st_geomfromtext(
+    'POLYGON((
+      80.1528472 12.8404651,
+      80.1531318 12.8401634,
+      80.1535863 12.8396828,
+      80.1537862 12.8394781,
+      80.1540570 12.8391395,
+      80.1542583 12.8389896,
+      80.1543865 12.8388891,
+      80.1545330 12.8387032,
+      80.1545813 12.8389813,
+      80.1546164 12.8391451,
+      80.1546457 12.8392842,
+      80.1547083 12.8394200,
+      80.1549285 12.8393894,
+      80.1550326 12.8393443,
+      80.1551694 12.8392659,
+      80.1553946 12.8392252,
+      80.1555095 12.8393798,
+      80.1555914 12.8395528,
+      80.1554849 12.8398007,
+      80.1549517 12.8399765,
+      80.1551911 12.8405548,
+      80.1553148 12.8408408,
+      80.1559344 12.8407112,
+      80.1566401 12.8406323,
+      80.1566918 12.8407764,
+      80.1567543 12.8409377,
+      80.1568400 12.8411257,
+      80.1569795 12.8412429,
+      80.1571470 12.8414082,
+      80.1574338 12.8414400,
+      80.1575623 12.8416954,
+      80.1578044 12.8422121,
+      80.1583181 12.8432240,
+      80.1580457 12.8433803,
+      80.1583185 12.8439847,
+      80.1586877 12.8449641,
+      80.1593180 12.8449587,
+      80.1602628 12.8445311,
+      80.1611950 12.8440957,
+      80.1614532 12.8448929,
+      80.1607733 12.8451418,
+      80.1606071 12.8447099,
+      80.1603236 12.8448345,
+      80.1600277 12.8449769,
+      80.1597492 12.8451206,
+      80.1590995 12.8454152,
+      80.1588123 12.8453240,
+      80.1584318 12.8451310,
+      80.1582030 12.8441753,
+      80.1580333 12.8437863,
+      80.1579353 12.8436172,
+      80.1576985 12.8437521,
+      80.1575771 12.8436039,
+      80.1574202 12.8435460,
+      80.1572743 12.8434534,
+      80.1570333 12.8435638,
+      80.1559915 12.8440485,
+      80.1545012 12.8447643,
+      80.1538429 12.8447376,
+      80.1532847 12.8447513,
+      80.1530873 12.8449398,
+      80.1528541 12.8451693,
+      80.1526263 12.8452507,
+      80.1524094 12.8450719,
+      80.1519627 12.8446922,
+      80.1520521 12.8444783,
+      80.1521978 12.8441537,
+      80.1519168 12.8441284,
+      80.1516785 12.8443207,
+      80.1515004 12.8443429,
+      80.1514064 12.8442252,
+      80.1513092 12.8439440,
+      80.1513309 12.8436014,
+      80.1513474 12.8434452,
+      80.1526206 12.8432828,
+      80.1526559 12.8423560,
+      80.1533334 12.8417630,
+      80.1534625 12.8414084,
+      80.1533434 12.8411487,
+      80.1531000 12.8408728,
+      80.1528514 12.8404715,
+      80.1528472 12.8404651
+    ))',
+    4326
   );
+  perform public.generate_zone_grid_polygon(v_event, v_boundary, 80);
 
   -- Demo lootboxes: one box for every 2-3 hex zones, chosen at random, with
   -- every fifth box rare. The 40 m radius and drop weights remain placeholders.
@@ -115,9 +199,7 @@ begin
   )::extensions.geography;
 
   update public.events
-  set campus_bbox = extensions.st_makeenvelope(
-    80.1507363, 12.8385517, 80.1621227, 12.8475158, 4326
-  )
+  set campus_bbox = extensions.st_envelope(v_boundary)
   where id = v_event;
 
   insert into auth.users (

@@ -40,7 +40,7 @@ stations, open shared lootboxes, and deploy sabotages against each other.
 | Player devices | 12–15 (one per team) |
 | Staff devices | one per volunteer, plus one admin |
 | Network | every device on its own strong cellular data; campus wifi is not assumed |
-| Zone model | hex zone grid (demo: 80 m edge over the VIT bbox); final cell size not yet confirmed |
+| Zone model | hex zone grid (demo: 80 m edge clipped to the play-area outline); final cell size not yet confirmed |
 | Run length | **not yet confirmed** |
 | Number of riddles | 12–15 (may change; staff = 3×) |
 
@@ -1090,11 +1090,12 @@ Dependencies and trims:
 
 ### 12.1 Zone polygons
 
-Zones are polygons. The demo seed builds a hex grid over the VIT Chennai campus bbox with
-`generate_zone_grid_bbox(event_id, bbox, 80)`: PostGIS `ST_HexagonGrid` cells are filtered to the
-bbox, stored in 4326, and labelled `Z01`, `Z02`, … in row order. The 80 m cell edge is a
-placeholder. The older `generate_zone_grid(event_id, lat, lng, cell_m, radius_cells)` still builds
-a center/radius grid for tests and fallback.
+Zones are polygons. The demo seed builds a hex grid over the event owner's play-area outline with
+`generate_zone_grid_polygon(event_id, boundary, 80)`: every PostGIS `ST_HexagonGrid` cell that touches
+the boundary is clipped to it, stored in 4326, and labelled `Z01`, `Z02`, … in row order. No zone
+geometry extends outside the boundary. The 80 m cell edge is a placeholder. The older
+`generate_zone_grid(event_id, lat, lng, cell_m, radius_cells)` still builds a center/radius grid for
+tests and fallback.
 
 ```sql
 -- zone for a fix

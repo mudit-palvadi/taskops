@@ -14,6 +14,10 @@ const campusNorth = 12.8475158;
 const campusWest = 80.1507363;
 const campusEast = 80.1621227;
 const campusZoom = 16.5;
+
+/// Lowest zoom: one level out, enough to fit the whole campus width on a
+/// phone. The outside mask keeps the surrounding area hidden.
+const campusMinZoom = 15.5;
 const campusMaxZoom = 19.0;
 const campusBoundsMargin = 0.002;
 
