@@ -4,7 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/ids.dart';
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
 import '../../ui/theme.dart';
+import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/sprite_asset.dart';
 import '../home/snapshot_repository.dart';
 import '../radar/radar_overlay.dart';
 import 'shop_repository.dart';
@@ -105,6 +109,7 @@ class _ShopScreenState extends State<ShopScreen> {
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
+      backgroundColor: OpsColors.panel,
       builder: (_) => _PurchaseSheet(
         item: item,
         energy: snapshot.team.energy,
@@ -205,13 +210,11 @@ class _ShopScreenState extends State<ShopScreen> {
         padding: const EdgeInsets.all(AppTokens.gutter),
         children: [
           if (snapshot.stale) ...[
-            Card(
-              color: theme.colorScheme.secondaryContainer,
-              margin: EdgeInsets.zero,
-              child: const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('Offline — showing the last saved shop.'),
-              ),
+            const ConsolePanel(
+              backgroundColor: OpsColors.yellowDim,
+              accent: OpsColors.yellow,
+              padding: EdgeInsets.all(12),
+              child: Text('Offline — showing the last saved shop.'),
             ),
             const SizedBox(height: 12),
           ],
@@ -224,16 +227,16 @@ class _ShopScreenState extends State<ShopScreen> {
               Text(
                 'Prices in energy',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: OpsColors.muted,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           if (items.isEmpty)
-            const Card(
+            const ConsolePanel(
               child: Padding(
-                padding: EdgeInsets.all(20),
+                padding: EdgeInsets.all(4),
                 child: Text('The shop is empty right now.'),
               ),
             )
@@ -259,9 +262,7 @@ class _ShopScreenState extends State<ShopScreen> {
           Text(
             'Energy comes from tasks and lootboxes. Purchases are final.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: OpsColors.muted),
           ),
         ],
       ),
@@ -277,43 +278,35 @@ class _EnergyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTokens.radius),
-        gradient: LinearGradient(
-          colors: [scheme.primaryContainer, scheme.surface],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: scheme.primary.withAlpha(60)),
-      ),
-      padding: const EdgeInsets.all(20),
+    return ConsolePanel(
+      accent: OpsColors.yellow,
       child: Row(
         children: [
           Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: scheme.primary,
-              shape: BoxShape.circle,
+              color: OpsColors.gold,
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(Icons.bolt, size: 30, color: scheme.onPrimary),
+            child: const Icon(Icons.bolt, size: 30, color: OpsColors.outline),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Energy balance', style: theme.textTheme.labelLarge),
+                Text(
+                  'Energy balance',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: OpsColors.muted,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   '$energy energy',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                  style: OpsType.timer.copyWith(fontSize: 32),
                 ),
               ],
             ),
@@ -364,13 +357,11 @@ class _ShopItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final limit = item.purchaseLimit;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ConsolePanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -388,7 +379,7 @@ class _ShopItemCard extends StatelessWidget {
                       Text(
                         _description,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: OpsColors.muted,
                         ),
                       ),
                     ],
@@ -404,16 +395,16 @@ class _ShopItemCard extends StatelessWidget {
               children: [
                 _Meta(icon: Icons.inventory_2_outlined, label: 'Owned $owned'),
                 if (shieldActive)
-                  _Meta(
+                  const _Meta(
                     icon: Icons.shield_outlined,
                     label: 'Active',
-                    color: scheme.primary,
+                    color: OpsColors.cyan,
                   )
                 else if (used)
-                  _Meta(
+                  const _Meta(
                     icon: Icons.check_circle_outline,
                     label: 'Used',
-                    color: scheme.primary,
+                    color: OpsColors.cyan,
                   )
                 else if (limit == null)
                   const _Meta(icon: Icons.all_inclusive, label: 'No limit')
@@ -421,7 +412,7 @@ class _ShopItemCard extends StatelessWidget {
                   _Meta(
                     icon: Icons.shopping_bag_outlined,
                     label: _limitReached ? 'Limit reached' : 'Limit $limit',
-                    color: _limitReached ? scheme.error : null,
+                    color: _limitReached ? OpsColors.redText : null,
                   ),
               ],
             ),
@@ -434,10 +425,10 @@ class _ShopItemCard extends StatelessWidget {
                     children: [
                       Text(
                         _notPriced ? 'Not priced' : '${item.cost} energy',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: _notPriced
-                              ? scheme.onSurfaceVariant
-                              : scheme.primary,
+                        style: OpsType.code.copyWith(
+                          fontSize: 14,
+                          letterSpacing: 1,
+                          color: _notPriced ? OpsColors.muted : OpsColors.cyan,
                         ),
                       ),
                       if (_shortOnEnergy) ...[
@@ -445,7 +436,7 @@ class _ShopItemCard extends StatelessWidget {
                         Text(
                           'Need ${item.cost! - energy} more',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.error,
+                            color: OpsColors.redText,
                           ),
                         ),
                       ],
@@ -463,26 +454,28 @@ class _ShopItemCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 SizedBox(
                   height: 40,
-                  child: FilledButton(
-                    key: ValueKey('shop-buy-${item.code}'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(84, 40),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  child: ArcadeButton(
+                    child: FilledButton(
+                      key: ValueKey('shop-buy-${item.code}'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(84, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    onPressed: _notPriced || _limitReached ? null : onBuy,
-                    child: Text(
-                      _notPriced
-                          ? 'Soon'
-                          : shieldActive
-                          ? 'Active'
-                          : used
-                          ? 'Used'
-                          : _limitReached
-                          ? 'Max'
-                          : 'Buy',
+                      onPressed: _notPriced || _limitReached ? null : onBuy,
+                      child: Text(
+                        _notPriced
+                            ? 'Soon'
+                            : shieldActive
+                            ? 'Active'
+                            : used
+                            ? 'Used'
+                            : _limitReached
+                            ? 'Max'
+                            : 'Buy',
+                      ),
                     ),
                   ),
                 ),
@@ -503,6 +496,12 @@ class _ItemBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final sprite = switch (code) {
+      'shield' => 'assets/sprites/icon_shield.png',
+      'radar' => 'assets/sprites/icon_radar.png',
+      'hint' => 'assets/sprites/icon_hint.png',
+      _ => null,
+    };
 
     return Container(
       width: 44,
@@ -511,7 +510,16 @@ class _ItemBadge extends StatelessWidget {
         color: scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(_iconFor(code), color: scheme.onSecondaryContainer),
+      child: Center(
+        child: sprite == null
+            ? Icon(_iconFor(code), color: scheme.onSecondaryContainer)
+            : SpriteAsset(
+                sprite,
+                size: 32,
+                errorBuilder: (context, error, stackTrace) =>
+                    Icon(_iconFor(code), color: scheme.onSecondaryContainer),
+              ),
+      ),
     );
   }
 }
@@ -610,7 +618,6 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final item = widget.item;
     final cost = item.cost;
     final insufficient = cost != null && widget.energy < cost;
@@ -632,13 +639,13 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
                     children: [
                       Text(
                         'Buy ${item.name}?',
-                        style: theme.textTheme.titleLarge,
+                        style: theme.textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Confirm before spending energy.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: OpsColors.muted,
                         ),
                       ),
                     ],
@@ -662,25 +669,23 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
             ],
             if (insufficient) ...[
               const SizedBox(height: 16),
-              Card(
-                color: scheme.errorContainer,
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Icon(Icons.bolt_outlined, color: scheme.onErrorContainer),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'You need ${cost - widget.energy} more energy.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onErrorContainer,
-                          ),
+              ConsolePanel(
+                backgroundColor: OpsColors.redDim,
+                accent: OpsColors.red,
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    const Icon(Icons.bolt_outlined, color: OpsColors.redText),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'You need ${cost - widget.energy} more energy.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: OpsColors.text,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -689,7 +694,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               Text(
                 _error!,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.error,
+                  color: OpsColors.redText,
                 ),
               ),
             ],
@@ -739,12 +744,13 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: OpsColors.muted),
         ),
         const Spacer(),
-        Text(value, style: theme.textTheme.titleSmall),
+        Text(
+          value,
+          style: OpsType.code.copyWith(fontSize: 14, letterSpacing: 0.5),
+        ),
       ],
     );
   }

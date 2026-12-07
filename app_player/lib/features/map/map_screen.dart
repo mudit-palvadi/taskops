@@ -11,6 +11,8 @@ import '../../core/position/location_service.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
 import '../../domain/position_fix.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/console_panel.dart';
 import '../home/snapshot_repository.dart';
 import '../lootbox/lootbox_repository.dart';
 import '../lootbox/lootbox_sheet.dart';
@@ -143,7 +145,7 @@ class _MapScreenState extends State<MapScreen> {
     );
 
     return Scaffold(
-      backgroundColor: meltdownMode ? const Color(0xFF1A0505) : null,
+      backgroundColor: meltdownMode ? OpsColors.redDim : null,
       appBar: AppBar(
         title: Text(
           meltdownMode
@@ -152,8 +154,8 @@ class _MapScreenState extends State<MapScreen> {
               ? 'Select zones'
               : 'Map',
         ),
-        backgroundColor: meltdownMode ? const Color(0xFF7F1D1D) : null,
-        foregroundColor: meltdownMode ? Colors.white : null,
+        backgroundColor: meltdownMode ? OpsColors.redDim : null,
+        foregroundColor: meltdownMode ? OpsColors.text : null,
       ),
       body: Stack(
         children: [
@@ -190,21 +192,25 @@ class _MapScreenState extends State<MapScreen> {
                   if (snapshot.stale)
                     const _MapBanner(
                       icon: Icons.cloud_off_outlined,
+                      iconColor: OpsColors.muted,
                       text: 'Offline — showing the last known map.',
                     ),
                   if (state.refreshError != null)
                     _MapBanner(
                       icon: Icons.refresh_outlined,
+                      iconColor: OpsColors.redText,
                       text: state.refreshError!,
                     ),
                   if (state.locationError)
                     const _MapBanner(
                       icon: Icons.location_off_outlined,
+                      iconColor: OpsColors.muted,
                       text: 'Location unavailable. Showing zones only.',
                     ),
                   if (state.basemapError != null)
                     _MapBanner(
                       icon: Icons.layers_clear_outlined,
+                      iconColor: OpsColors.redText,
                       text: state.basemapError!,
                       onRetry: () {
                         if (state.basemapFatal) {
@@ -241,6 +247,8 @@ class _MapScreenState extends State<MapScreen> {
               bottom: 16,
               child: FloatingActionButton.small(
                 tooltip: 'Recenter',
+                backgroundColor: OpsColors.cyan,
+                foregroundColor: OpsColors.outline,
                 onPressed: _controller.recenter,
                 child: const Icon(Icons.my_location),
               ),
@@ -363,7 +371,7 @@ class _MapPlaceholder extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.map_outlined, size: 56),
+              const Icon(Icons.map_outlined, size: 56, color: OpsColors.cyan),
               const SizedBox(height: 16),
               Text('Map placeholder', style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),
@@ -407,7 +415,11 @@ class _MapError extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.map_outlined, size: 56),
+              const Icon(
+                Icons.map_outlined,
+                size: 56,
+                color: OpsColors.redText,
+              ),
               const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
@@ -435,8 +447,8 @@ class _SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
+    return ConsolePanel(
+      padding: EdgeInsets.zero,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -531,50 +543,65 @@ class _MeltdownBannerState extends State<_MeltdownBanner> {
     final total = widget.meltdown.sites.length;
     final penalty = widget.meltdown.penaltyPct;
 
-    return Material(
+    return Padding(
       key: const ValueKey('meltdown-banner'),
-      color: const Color(0xFF7F1D1D),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'REACTOR MELTDOWN',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$fixed/$total sites fixed · ${_remainingLabel()} left',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.92),
-                    ),
-                  ),
-                  if (penalty != null && penalty > 0)
-                    Text(
-                      'Penalty if it fails: $penalty% of points',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.82),
-                      ),
-                    ),
-                ],
-              ),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: OpsColors.red,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: OpsColors.outline, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: OpsColors.shadow,
+              offset: Offset(0, 4),
+              blurRadius: 0,
             ),
           ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: OpsColors.text,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'REACTOR MELTDOWN',
+                      style: OpsType.titleMedium.copyWith(
+                        color: OpsColors.text,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$fixed/$total sites fixed · ${_remainingLabel()} left',
+                      style: OpsType.code.copyWith(
+                        fontSize: 12,
+                        letterSpacing: 0.4,
+                        color: OpsColors.yellow,
+                      ),
+                    ),
+                    if (penalty != null && penalty > 0)
+                      Text(
+                        'Penalty if it fails: $penalty% of points',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: OpsColors.text.withValues(alpha: 0.82),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -582,27 +609,58 @@ class _MeltdownBannerState extends State<_MeltdownBanner> {
 }
 
 class _MapBanner extends StatelessWidget {
-  const _MapBanner({required this.icon, required this.text, this.onRetry});
+  const _MapBanner({
+    required this.icon,
+    required this.text,
+    this.iconColor = OpsColors.cyan,
+    this.onRetry,
+  });
 
   final IconData icon;
   final String text;
+  final Color iconColor;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface.withValues(alpha: 0.94),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            Icon(icon, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
-            if (onRetry != null)
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: OpsColors.raised.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: OpsColors.outline, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: OpsColors.shadow,
+              offset: Offset(0, 4),
+              blurRadius: 0,
+            ),
           ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: iconColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: OpsColors.text,
+                    ),
+                  ),
+                ),
+                if (onRetry != null)
+                  TextButton(onPressed: onRetry, child: const Text('Retry')),
+              ],
+            ),
+          ),
         ),
       ),
     );

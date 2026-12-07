@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/format.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/console_panel.dart';
 import 'gate_generator.dart';
 import 'gate_models.dart';
 import 'gate_repository.dart';
@@ -240,8 +242,7 @@ class _GateHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = solved ? scheme.tertiary : scheme.primary;
+    final accent = solved ? OpsColors.lime : OpsColors.cyan;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
@@ -256,15 +257,15 @@ class _GateHeader extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  scheme.primaryContainer,
-                  scheme.primary.withValues(alpha: 0.18),
+                  OpsColors.cyanDim,
+                  OpsColors.cyan.withValues(alpha: 0.18),
                 ],
               ),
-              border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
+              border: Border.all(color: OpsColors.cyan.withValues(alpha: 0.35)),
             ),
             child: Icon(
               solved ? Icons.verified_user_rounded : Icons.shield_outlined,
-              color: scheme.onPrimaryContainer,
+              color: OpsColors.text,
             ),
           ),
           const SizedBox(width: 12),
@@ -317,7 +318,7 @@ class _GateHeader extends StatelessWidget {
             tooltip: 'Close',
             visualDensity: VisualDensity.compact,
             onPressed: onClose,
-            icon: Icon(Icons.close_rounded, color: scheme.onSurfaceVariant),
+            icon: Icon(Icons.close_rounded, color: OpsColors.muted),
           ),
         ],
       ),
@@ -333,17 +334,12 @@ class _TimerPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
+        color: OpsColors.raised,
+        borderRadius: BorderRadius.circular(OpsRadii.pill),
+        border: Border.all(color: OpsColors.outline, width: 2.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -351,16 +347,12 @@ class _TimerPill extends StatelessWidget {
           Icon(
             stopped ? Icons.lock_clock : Icons.timer_outlined,
             size: 14,
-            color: scheme.onSurfaceVariant,
+            color: OpsColors.yellow,
           ),
           const SizedBox(width: 4),
           Text(
             formatElapsed(seconds),
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
-              fontWeight: FontWeight.w600,
-            ),
+            style: OpsType.timer.copyWith(fontSize: 14, letterSpacing: 0.5),
           ),
         ],
       ),
@@ -382,58 +374,61 @@ class _GateProgressPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final accent = solved ? scheme.tertiary : scheme.primary;
+    final accent = solved ? OpsColors.lime : OpsColors.cyan;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(_kindIcon(kind), size: 14, color: accent),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  gateKindLabel(kind).toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w600,
+      child: ConsolePanel(
+        accent: accent,
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Icon(_kindIcon(kind), size: 14, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    gateKindLabel(kind).toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: OpsColors.muted,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                solved ? 'CLEARED' : '${(progress * 100).round()}%',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: accent,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
+                Text(
+                  solved ? 'CLEARED' : '${(progress * 100).round()}%',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: accent,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 7),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: progress),
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, child) {
-                return LinearProgressIndicator(
-                  value: value,
-                  minHeight: 6,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                  color: accent,
-                );
-              },
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 7),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: progress),
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, child) {
+                  return LinearProgressIndicator(
+                    value: value,
+                    minHeight: 6,
+                    backgroundColor: OpsColors.raised,
+                    color: accent,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2010,7 +2005,6 @@ class _SuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final status = passed
         ? 'Recorded'
         : recording
@@ -2019,152 +2013,153 @@ class _SuccessView extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-      child: Column(
-        children: [
-          const SizedBox(height: 8),
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 520),
-            curve: Curves.elasticOut,
-            builder: (context, value, child) {
-              return Transform.scale(scale: value, child: child);
-            },
-            child: Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: scheme.primaryContainer,
-                boxShadow: [
-                  BoxShadow(
-                    color: scheme.primary.withValues(alpha: 0.30),
-                    blurRadius: 38,
-                    spreadRadius: 3,
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.check_rounded,
-                size: 56,
-                color: scheme.onPrimaryContainer,
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(
-            'Gate cleared',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            passed
-                ? '${args.title} is unlocked.'
-                : 'The puzzle is solved. Your pass still needs to be recorded.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 22),
-          if (error != null) ...[
-            _GateErrorBanner(
-              key: const ValueKey('gate-pass-error'),
-              message: error!,
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              key: const ValueKey('gate-pass-retry'),
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
-            ),
-            const SizedBox(height: 16),
-          ],
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            color: scheme.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.45),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  _ResultRow(
-                    label: 'Target',
-                    value: gateTargetLabel(args.targetType),
-                  ),
-                  const SizedBox(height: 7),
-                  _ResultRow(label: 'Name', value: args.title),
-                  const SizedBox(height: 7),
-                  _ResultRow(
-                    label: 'Time',
-                    value: formatElapsed(elapsedSeconds),
-                  ),
-                  const SizedBox(height: 7),
-                  _ResultRow(
-                    label: 'Pass',
-                    value: status,
-                    valueColor: passed
-                        ? scheme.tertiary
-                        : error != null
-                        ? scheme.error
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (recording) ...[
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: scheme.primary,
-                  ),
+      child: ConsolePanel(
+        accent: OpsColors.lime,
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 520),
+              curve: Curves.elasticOut,
+              builder: (context, value, child) {
+                return Transform.scale(scale: value, child: child);
+              },
+              child: Container(
+                width: 104,
+                height: 104,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: OpsColors.lime.withValues(alpha: 0.18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: OpsColors.lime.withValues(alpha: 0.30),
+                      blurRadius: 38,
+                      spreadRadius: 3,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  'Recording your pass…',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 56,
+                  color: OpsColors.lime,
                 ),
-              ],
+              ),
             ),
-          ],
-          if (passed) ...[
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const ValueKey('gate-continue'),
-              onPressed: onContinue,
-              child: const Text('Continue'),
-            ),
-          ],
-          if (!passed) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 22),
             Text(
-              'Closing now does not record the pass.',
+              'Gate cleared',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(height: 8),
+            Text(
+              passed ? '${args.title} is unlocked.' : 'The puzzle is solved. Your pass still needs to be recorded.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: OpsColors.muted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 22),
+            if (error != null) ...[
+              _GateErrorBanner(
+                key: const ValueKey('gate-pass-error'),
+                message: error!,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                key: const ValueKey('gate-pass-retry'),
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry'),
+              ),
+              const SizedBox(height: 16),
+            ],
+            Card(
+              margin: EdgeInsets.zero,
+              elevation: 0,
+              color: OpsColors.panel,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: OpsColors.outlineVariant.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    _ResultRow(
+                      label: 'Target',
+                      value: gateTargetLabel(args.targetType),
+                    ),
+                    const SizedBox(height: 7),
+                    _ResultRow(label: 'Name', value: args.title),
+                    const SizedBox(height: 7),
+                    _ResultRow(
+                      label: 'Time',
+                      value: formatElapsed(elapsedSeconds),
+                    ),
+                    const SizedBox(height: 7),
+                    _ResultRow(
+                      label: 'Pass',
+                      value: status,
+                      valueColor: passed
+                          ? OpsColors.lime
+                          : error != null
+                          ? OpsColors.redText
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (recording) ...[
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: OpsColors.cyan,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Recording your pass…',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: OpsColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (passed) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const ValueKey('gate-continue'),
+                onPressed: onContinue,
+                child: const Text('Continue'),
+              ),
+            ],
+            if (!passed) ...[
+              const SizedBox(height: 14),
+              Text(
+                'Closing now does not record the pass.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: OpsColors.muted,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

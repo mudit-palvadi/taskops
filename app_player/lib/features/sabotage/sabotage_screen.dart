@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/game_snapshot.dart';
 import '../../domain/team_header.dart';
+import '../../ui/tokens.dart';
 import '../../ui/theme.dart';
+import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/status_pill.dart';
 import '../home/snapshot_repository.dart';
 import 'sabotage_repository.dart';
 
@@ -234,14 +237,13 @@ class _AvailableBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final isReactor = selectedKind == _SabotageKind.reactor;
 
     return ListView(
       padding: const EdgeInsets.all(AppTokens.gutter),
       children: [
         const _PowerStatusCard(
-          icon: Icons.flash_on,
+          icon: Icons.bolt,
           title: 'Imposter power available',
           message: 'You can use it once this event.',
         ),
@@ -272,45 +274,41 @@ class _AvailableBody extends StatelessWidget {
         if (isReactor) ...[
           const _SectionTitle('Meltdown consequence'),
           const SizedBox(height: 8),
-          Card(
-            color: scheme.errorContainer,
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.warning_amber, color: scheme.onErrorContainer),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Every other team is affected',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: scheme.onErrorContainer,
-                          ),
-                        ),
+          ConsolePanel(
+            backgroundColor: OpsColors.redDim,
+            accent: OpsColors.red,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.warning_amber, color: OpsColors.redText),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Every other team is affected',
+                        style: OpsType.titleMedium,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'The map switches to meltdown mode and two red sites '
-                    'appear for every other team. A team with an active '
-                    'Sabotage Shield is spared, but its shield is spent. '
-                    'Teams must clear both sites before the timer ends.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onErrorContainer,
                     ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'The map switches to meltdown mode and two red sites '
+                  'appear for every other team. A team with an active '
+                  'Sabotage Shield is spared, but its shield is spent. '
+                  'Teams must clear both sites before the timer ends.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: OpsColors.text,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 20),
           FilledButton.icon(
             key: const ValueKey('sabotage-use'),
+            style: _dangerButtonStyle,
             onPressed: onConfirm,
             icon: const Icon(Icons.warning_amber),
             label: const Text('Start meltdown'),
@@ -320,16 +318,14 @@ class _AvailableBody extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Choose 1-3 zones on the map',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: OpsColors.muted),
           ),
           const SizedBox(height: 12),
           if (selectedZones.isEmpty)
             Text(
               'No zones selected yet.',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
+                color: OpsColors.muted,
               ),
             )
           else
@@ -366,12 +362,15 @@ class _AvailableBody extends StatelessWidget {
             Text(
               zonePickError!,
               key: const ValueKey('sabotage-zone-error'),
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: OpsColors.redText,
+              ),
             ),
           ],
           const SizedBox(height: 20),
           FilledButton.icon(
             key: const ValueKey('sabotage-use'),
+            style: _dangerButtonStyle,
             onPressed: selectedZones.isEmpty ? null : onConfirm,
             icon: const Icon(Icons.flash_on),
             label: const Text('Use zone block'),
@@ -381,9 +380,7 @@ class _AvailableBody extends StatelessWidget {
         Text(
           'This uses your one imposter power. It cannot be undone.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodySmall?.copyWith(color: OpsColors.muted),
         ),
       ],
     );
@@ -404,29 +401,20 @@ class _PowerStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTokens.radius),
-        gradient: LinearGradient(
-          colors: [scheme.tertiaryContainer, scheme.surface],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: scheme.tertiary.withAlpha(60)),
-      ),
-      padding: const EdgeInsets.all(20),
+    return ConsolePanel(
+      backgroundColor: OpsColors.purpleDim,
+      accent: OpsColors.purple,
       child: Row(
         children: [
           Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: scheme.tertiary,
-              shape: BoxShape.circle,
+              color: OpsColors.purple,
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, size: 30, color: scheme.onTertiary),
+            child: Icon(icon, size: 30, color: OpsColors.gold),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -438,7 +426,7 @@ class _PowerStatusCard extends StatelessWidget {
                 Text(
                   message,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: OpsColors.muted,
                   ),
                 ),
               ],
@@ -469,11 +457,17 @@ class _OptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
     return Card(
-      color: selected ? scheme.primaryContainer : null,
+      color: selected ? OpsColors.cyanDim : OpsColors.panel,
       margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radius),
+        side: BorderSide(
+          color: selected ? OpsColors.cyan : OpsColors.outline,
+          width: selected ? 3 : OpsRadii.outlineWidth,
+        ),
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTokens.radius),
         onTap: onTap,
@@ -486,10 +480,10 @@ class _OptionCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: scheme.secondaryContainer,
+                  color: OpsColors.raised,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: scheme.onSecondaryContainer),
+                child: Icon(icon, color: OpsColors.cyan),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -501,7 +495,7 @@ class _OptionCard extends StatelessWidget {
                     Text(
                       description,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                        color: OpsColors.muted,
                       ),
                     ),
                   ],
@@ -509,7 +503,7 @@ class _OptionCard extends StatelessWidget {
               ),
               if (selected) ...[
                 const SizedBox(width: 8),
-                Icon(Icons.check_circle, color: scheme.primary),
+                const Icon(Icons.check_circle, color: OpsColors.cyan),
               ],
             ],
           ),
@@ -539,7 +533,6 @@ class _UsedBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final active = sabotage.state == 'active';
     final ends = sabotage.endsAt;
     final isReactor = sabotage.kind == 'reactor';
@@ -548,7 +541,7 @@ class _UsedBody extends StatelessWidget {
       padding: const EdgeInsets.all(AppTokens.gutter),
       children: [
         _PowerStatusCard(
-          icon: Icons.flash_on,
+          icon: Icons.bolt,
           title: active ? 'Imposter power active' : 'Imposter power used',
           message: 'Each imposter team gets one power per event.',
         ),
@@ -563,7 +556,7 @@ class _UsedBody extends StatelessWidget {
                   children: [
                     Icon(
                       isReactor ? Icons.warning_amber_outlined : Icons.block,
-                      color: scheme.primary,
+                      color: OpsColors.cyan,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -572,7 +565,12 @@ class _UsedBody extends StatelessWidget {
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
-                    Chip(label: Text(active ? 'Active' : 'Used')),
+                    StatusPill(
+                      label: active ? 'Active' : 'Used',
+                      variant: active
+                          ? StatusPillVariant.imposter
+                          : StatusPillVariant.neutral,
+                    ),
                   ],
                 ),
                 if (ends != null) ...[
@@ -588,7 +586,7 @@ class _UsedBody extends StatelessWidget {
                 Text(
                   _effectDescription(sabotage.kind),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: OpsColors.muted,
                   ),
                 ),
               ],
@@ -912,6 +910,15 @@ class _ErrorBody extends StatelessWidget {
     );
   }
 }
+
+final _dangerButtonStyle = FilledButton.styleFrom(
+  backgroundColor: OpsColors.red,
+  foregroundColor: OpsColors.text,
+  side: const BorderSide(
+    color: OpsColors.outline,
+    width: OpsRadii.outlineWidth,
+  ),
+);
 
 String _kindLabel(String kind) {
   return switch (kind) {

@@ -6,6 +6,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/format.dart';
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/section_header.dart';
+import '../../ui/widgets/stat_chip.dart';
+import '../../ui/widgets/status_pill.dart';
+import '../../ui/widgets/team_header.dart';
 import '../gate/gate_models.dart';
 import '../riddle/riddle_screen.dart';
 import 'home_cubit.dart';
@@ -57,40 +64,39 @@ class HomeScreen extends StatelessWidget {
                       icon: const Icon(Icons.settings_outlined),
                       onPressed: () => context.push('/settings'),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: Center(
-                        child: Text(
-                          '${snapshot.team.points} pts · '
-                          '${snapshot.team.energy} energy',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                      ),
-                    ),
                   ],
           ),
           body: Column(
             children: [
               if (stale)
                 Material(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: Padding(
+                  color: OpsColors.yellowDim,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: OpsColors.bevel,
+                          width: OpsRadii.bevelWidth,
+                        ),
+                      ),
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,
                     ),
                     child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.cloud_off,
                           size: 18,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSecondaryContainer,
+                          color: OpsColors.yellow,
                         ),
                         const SizedBox(width: 8),
                         const Expanded(
-                          child: Text('Offline — showing the last update.'),
+                          child: Text(
+                            'Offline — showing the last update.',
+                            style: TextStyle(color: OpsColors.text),
+                          ),
                         ),
                       ],
                     ),
@@ -110,10 +116,12 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           floatingActionButton: showMap
-              ? FloatingActionButton(
-                  tooltip: 'Map',
-                  onPressed: () => context.push('/map'),
-                  child: const Icon(Icons.map_outlined),
+              ? ArcadeButton(
+                  child: FloatingActionButton.small(
+                    tooltip: 'Map',
+                    onPressed: () => context.push('/map'),
+                    child: const Icon(Icons.map_outlined),
+                  ),
                 )
               : null,
         );
@@ -195,9 +203,29 @@ class _PlayBody extends StatelessWidget {
       return const _EmptyBody();
     }
 
+    final teamColor = _parseTeamColor(snapshot.team.color);
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 128),
       children: [
+        const SectionHeader(title: 'MISSION LOG'),
+        const SizedBox(height: 12),
+        TeamHeader(
+          teamName: snapshot.team.name,
+          teamColor: teamColor,
+          you: true,
+          imposter: snapshot.team.isImposter,
+          stats: [
+            StatChip(
+              icon: Icons.stars_outlined,
+              value:
+                  '${snapshot.team.points} pts · '
+                  '${snapshot.team.energy} energy',
+              color: OpsColors.gold,
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
         if (!eventPaused)
           _BlackoutCard(
             snapshot: snapshot,
@@ -207,22 +235,37 @@ class _PlayBody extends StatelessWidget {
           ),
         if (snapshot.team.isImposter) _ImposterCard(snapshot: snapshot),
         if (eventPaused)
-          Card(
-            color: theme.colorScheme.errorContainer,
-            margin: const EdgeInsets.only(bottom: 16),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'The event is paused. You cannot start or resume riddles '
-                'until it resumes.',
-                style: theme.textTheme.bodyMedium,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: ConsolePanel(
+              backgroundColor: OpsColors.redDim,
+              accent: OpsColors.red,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.pause_circle_outline,
+                    color: OpsColors.redText,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'The event is paused. You cannot start or resume riddles '
+                      'until it resumes.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         if (snapshot.session != null)
           _ActiveCard(session: snapshot.session!, task: activeTask),
         if (paused.isNotEmpty) ...[
-          const _SectionHeader('Paused riddles'),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: SectionHeader(title: 'Paused riddles'),
+          ),
           for (final entry in paused)
             _PausedTile(
               session: entry.session,
@@ -338,26 +381,22 @@ class _BlackoutCardState extends State<_BlackoutCard> {
     if (target == null) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final active = _active.isNotEmpty;
     final remaining = target.difference(widget.now()).inSeconds;
     final count = _activeZoneIds.length;
-    final color = active ? scheme.errorContainer : scheme.secondaryContainer;
-    final foreground = active
-        ? scheme.onErrorContainer
-        : scheme.onSecondaryContainer;
+    final foreground = active ? OpsColors.redText : OpsColors.text;
 
-    return Card(
-      color: color,
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ConsolePanel(
+        backgroundColor: active ? OpsColors.redDim : OpsColors.panel,
+        accent: active ? OpsColors.red : OpsColors.yellow,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
               active ? Icons.warning_amber_rounded : Icons.timer_outlined,
-              color: foreground,
+              color: active ? OpsColors.redText : OpsColors.yellow,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -368,7 +407,6 @@ class _BlackoutCardState extends State<_BlackoutCard> {
                     active ? 'Zone blackout active' : 'Next zone blackout',
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: foreground,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -386,10 +424,7 @@ class _BlackoutCardState extends State<_BlackoutCard> {
             const SizedBox(width: 12),
             Text(
               formatElapsed(remaining),
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: foreground,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: OpsType.timer.copyWith(fontSize: 28),
             ),
           ],
         ),
@@ -406,7 +441,6 @@ class _ImposterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final sabotage = snapshot.team.sabotage;
     final subtitle = sabotage == null
         ? 'Available · block 1–3 zones'
@@ -414,49 +448,57 @@ class _ImposterCard extends StatelessWidget {
         ? '${_sabotageKind(sabotage.kind)} active · view status'
         : 'Power used · view status';
 
-    return Card(
-      color: scheme.tertiaryContainer,
-      margin: const EdgeInsets.only(bottom: 16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ConsolePanel(
+        backgroundColor: OpsColors.purpleDim,
+        accent: OpsColors.purple,
         onTap: () => _openSabotage(context),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: scheme.tertiary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.flash_on, color: scheme.onTertiary),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: OpsColors.purple,
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Imposter power',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: scheme.onTertiaryContainer,
+              child: const Icon(Icons.bolt, color: OpsColors.gold),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Imposter power',
+                          maxLines: 2,
+                          style: theme.textTheme.titleMedium,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onTertiaryContainer,
+                      const SizedBox(width: 8),
+                      const StatusPill(
+                        label: 'IMPOSTER',
+                        variant: StatusPillVariant.imposter,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: OpsColors.muted,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Icon(Icons.chevron_right, color: scheme.onTertiaryContainer),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right, color: OpsColors.muted),
+          ],
         ),
       ),
     );
@@ -473,36 +515,34 @@ class _ActiveCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      color: theme.colorScheme.primaryContainer,
-      margin: const EdgeInsets.only(bottom: 20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ConsolePanel(
+        accent: OpsColors.cyan,
         onTap: task == null ? null : () => _openRiddle(context, task!),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.timer_outlined, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Text(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.timer_outlined, color: OpsColors.cyan),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
                     'Riddle in progress',
                     style: theme.textTheme.titleMedium,
                   ),
-                  const Spacer(),
-                  Text(
-                    formatElapsed(session.elapsedSeconds),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(task?.riddleMd ?? 'Return to your current riddle.'),
-            ],
-          ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  formatElapsed(session.elapsedSeconds),
+                  style: OpsType.timer.copyWith(fontSize: 22),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(task?.riddleMd ?? 'Return to your current riddle.'),
+          ],
         ),
       ),
     );
@@ -526,7 +566,7 @@ class _PausedTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         enabled: enabled,
-        leading: const Icon(Icons.pause_circle_outline),
+        leading: const Icon(Icons.pause_circle_outline, color: OpsColors.cyan),
         title: Text(task.riddleMd),
         subtitle: Text('Paused · ${formatElapsed(session.elapsedSeconds)}'),
         onTap: enabled ? () => _openRiddle(context, task) : null,
@@ -576,20 +616,25 @@ class _ZoneSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             onTap: () => _openSheet(context),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  Text('Riddles here', style: theme.textTheme.titleMedium),
+                  Expanded(
+                    child: Text(
+                      'Riddles here',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   if (zone.blackedOut)
-                    Chip(
-                      label: const Text('Blacked out'),
-                      backgroundColor: theme.colorScheme.errorContainer,
+                    const StatusPill(
+                      label: 'Blacked out',
+                      variant: StatusPillVariant.imposter,
                     ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Icon(
                     Icons.chevron_right,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -606,7 +651,10 @@ class _ZoneSection extends StatelessWidget {
                 title: Text(task.riddleMd),
                 subtitle: Text(_stateLabel(task.state)),
                 trailing: task.gateRequired && !task.gatePassed
-                    ? const Chip(label: Text('Gate'))
+                    ? const StatusPill(
+                        label: 'Gate',
+                        variant: StatusPillVariant.gate,
+                      )
                     : null,
                 onTap: !enabled || task.state == TaskState.completed
                     ? null
@@ -621,49 +669,29 @@ class _ZoneSection extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(label, style: Theme.of(context).textTheme.titleMedium),
-    );
-  }
-}
-
 class _LobbyBody extends StatelessWidget {
   const _LobbyBody();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.hourglass_empty,
-              size: 56,
-              color: theme.colorScheme.primary,
-            ),
+            const Icon(Icons.hourglass_empty, size: 64, color: OpsColors.cyan),
             const SizedBox(height: 16),
             Text(
               'The event starts soon',
               textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall,
+              style: OpsType.headlineMedium,
             ),
             const SizedBox(height: 8),
             Text(
               'Riddles open when the organiser starts the event.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: OpsType.bodyLarge,
             ),
           ],
         ),
@@ -680,23 +708,22 @@ class _EndedBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final board = snapshot.leaderboard;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const SizedBox(height: 12),
-        Icon(
+        const Icon(
           Icons.emoji_events_outlined,
-          size: 56,
-          color: theme.colorScheme.primary,
+          size: 64,
+          color: OpsColors.gold,
         ),
         const SizedBox(height: 12),
         Text(
           finalStandings ? 'Event ended' : 'Play closed',
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
+          style: OpsType.headlineMedium,
         ),
         const SizedBox(height: 8),
         Text(
@@ -704,38 +731,52 @@ class _EndedBody extends StatelessWidget {
               ? 'The event is over. These are the final standings.'
               : 'The results freeze is in progress. Standings are provisional.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge,
+          style: OpsType.bodyLarge,
         ),
         if (board.selfRank > 0) ...[
           const SizedBox(height: 16),
-          Card(
-            color: theme.colorScheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'You finished #${board.selfRank} with '
-                '${board.selfPoints} pts',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
+          ConsolePanel(
+            backgroundColor: OpsColors.cyanDim,
+            accent: OpsColors.cyan,
+            child: Text(
+              'You finished #${board.selfRank} with '
+              '${board.selfPoints} pts',
+              textAlign: TextAlign.center,
+              style: OpsType.titleMedium,
             ),
           ),
         ],
         const SizedBox(height: 20),
-        _SectionHeader(
-          finalStandings ? 'Final standings' : 'Provisional standings',
+        SectionHeader(
+          title: finalStandings ? 'Final standings' : 'Provisional standings',
         ),
+        const SizedBox(height: 8),
         if (board.top.isEmpty)
-          Text('Standings will appear here.', style: theme.textTheme.bodyMedium)
+          Text('Standings will appear here.', style: OpsType.bodyMedium)
         else
           for (final entry in board.top)
             Card(
+              color: entry.name == snapshot.team.name
+                  ? OpsColors.cyanDim
+                  : OpsColors.panel,
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: CircleAvatar(radius: 16, child: Text('${entry.rank}')),
+                leading: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: OpsColors.raised,
+                  child: Text(
+                    '${entry.rank}',
+                    style: OpsType.labelLarge.copyWith(letterSpacing: 0),
+                  ),
+                ),
                 title: Text(entry.name),
                 trailing: Text(
                   entry.points == null ? '—' : '${entry.points} pts',
+                  style: OpsType.code.copyWith(
+                    fontSize: 14,
+                    letterSpacing: 1,
+                    color: OpsColors.cyan,
+                  ),
                 ),
               ),
             ),
@@ -749,24 +790,18 @@ class _EmptyBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.travel_explore,
-              size: 56,
-              color: theme.colorScheme.primary,
-            ),
+            const Icon(Icons.travel_explore, size: 64, color: OpsColors.cyan),
             const SizedBox(height: 16),
             Text(
               'Move into a zone to unlock riddles.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: OpsType.bodyLarge,
             ),
           ],
         ),
@@ -788,7 +823,13 @@ class _ErrorBody extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(message, textAlign: TextAlign.center),
+            const Icon(Icons.error_outline, size: 64, color: OpsColors.redText),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: OpsType.bodyLarge,
+            ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => context.read<HomeCubit>().load(),
@@ -811,6 +852,13 @@ String _stateLabel(TaskState state) {
 
 bool _showsMap(String phase) {
   return phase == 'live' || phase == 'rush' || phase == 'paused';
+}
+
+Color _parseTeamColor(String value) {
+  final hex = value.replaceFirst('#', '');
+  final parsed = int.tryParse(hex, radix: 16);
+  if (parsed == null) return OpsColors.cyan;
+  return Color(0xFF000000 | (parsed & 0xFFFFFF));
 }
 
 String _sabotageKind(String kind) {

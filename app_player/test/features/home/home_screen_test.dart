@@ -67,13 +67,18 @@ void main() {
       ),
     );
 
-    expect(find.text('Blue Falcons'), findsOneWidget);
+    expect(find.text('Blue Falcons'), findsNWidgets(2));
+    expect(find.text('MISSION LOG'), findsOneWidget);
+    expect(find.text('430 pts · 120 energy'), findsOneWidget);
     expect(find.text('Riddle in progress'), findsOneWidget);
     expect(find.text('Find the red door.'), findsWidgets);
     expect(find.text('Paused riddles'), findsOneWidget);
     expect(find.text('Find the blue door.'), findsWidgets);
-    expect(find.text('Riddles here'), findsNWidgets(2));
     expect(find.textContaining('Zone '), findsNothing);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Riddles here'), findsNWidgets(2));
     expect(find.text('Gate'), findsOneWidget);
   });
 
@@ -142,6 +147,10 @@ void main() {
   testWidgets('a zone header opens the zone sheet', (tester) async {
     await _pump(tester, snapshotJson());
 
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Riddles here').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Riddles here').first);
     await tester.pumpAndSettle();
 

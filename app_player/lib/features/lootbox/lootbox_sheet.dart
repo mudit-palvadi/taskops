@@ -3,6 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/ids.dart';
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/sprite_asset.dart';
 import '../gate/gate_models.dart';
 import 'lootbox_repository.dart';
 
@@ -77,7 +81,7 @@ class _LootboxSheetState extends State<LootboxSheet> {
           children: [
             Row(
               children: [
-                const _LootboxBadge(),
+                _LootboxBadge(tier: lootbox.tier),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -88,7 +92,7 @@ class _LootboxSheetState extends State<LootboxSheet> {
                       Text(
                         _subtitle(lootbox),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: OpsColors.muted,
                         ),
                       ),
                     ],
@@ -108,15 +112,13 @@ class _LootboxSheetState extends State<LootboxSheet> {
   }
 
   Widget _body(ThemeData theme, LootboxView lootbox) {
-    final scheme = theme.colorScheme;
-
     if (lootbox.status == 'looted' || lootbox.claimedByTeamId != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _StateCard(
             icon: Icons.inventory_2_outlined,
-            color: scheme.onSurfaceVariant,
+            color: OpsColors.muted,
             title: 'Already looted',
             message: lootbox.claimedByName == null
                 ? 'Another team opened this lootbox.'
@@ -138,7 +140,7 @@ class _LootboxSheetState extends State<LootboxSheet> {
         children: [
           _StateCard(
             icon: Icons.near_me_outlined,
-            color: scheme.error,
+            color: OpsColors.redText,
             title: 'Too far away',
             message: _distanceMessage(lootbox),
           ),
@@ -158,7 +160,7 @@ class _LootboxSheetState extends State<LootboxSheet> {
         children: [
           _StateCard(
             icon: Icons.lock_outline,
-            color: scheme.tertiary,
+            color: OpsColors.purple,
             title: 'Gate required',
             message: 'Pass the mini-game gate to open this lootbox.',
           ),
@@ -184,29 +186,31 @@ class _LootboxSheetState extends State<LootboxSheet> {
       children: [
         Text(
           'You are in range. The reward is rolled on the server.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: OpsColors.muted),
         ),
         if (_error != null) ...[
           const SizedBox(height: 16),
           Text(
             _error!,
             key: const ValueKey('lootbox-error'),
-            style: theme.textTheme.bodyMedium?.copyWith(color: scheme.error),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: OpsColors.redText,
+            ),
           ),
         ],
         const SizedBox(height: 20),
-        FilledButton(
-          key: const ValueKey('lootbox-open'),
-          onPressed: _opening ? null : _open,
-          child: _opening
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(_error == null ? 'Open lootbox' : 'Try again'),
+        ArcadeButton(
+          child: FilledButton(
+            key: const ValueKey('lootbox-open'),
+            onPressed: _opening ? null : _open,
+            child: _opening
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_error == null ? 'Open lootbox' : 'Try again'),
+          ),
         ),
         const SizedBox(height: 4),
         TextButton(
@@ -253,22 +257,34 @@ class _LootboxSheetState extends State<LootboxSheet> {
 }
 
 class _LootboxBadge extends StatelessWidget {
-  const _LootboxBadge();
+  const _LootboxBadge({required this.tier});
+
+  final String? tier;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final sprite = tier == 'rare'
+        ? 'assets/sprites/marker_supply.png'
+        : 'assets/sprites/marker_crate.png';
+
     return Container(
       width: 52,
       height: 52,
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
+        color: OpsColors.yellowDim,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: OpsColors.outline, width: 2),
       ),
-      child: Icon(
-        Icons.inventory_2_outlined,
-        color: scheme.onSecondaryContainer,
-        size: 28,
+      child: Center(
+        child: SpriteAsset(
+          sprite,
+          size: 40,
+          errorBuilder: (context, error, stackTrace) => const Icon(
+            Icons.inventory_2_outlined,
+            color: OpsColors.gold,
+            size: 28,
+          ),
+        ),
       ),
     );
   }
@@ -290,27 +306,25 @@ class _StateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(message, style: theme.textTheme.bodySmall),
-                ],
-              ),
+    return ConsolePanel(
+      accent: color,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(message, style: theme.textTheme.bodySmall),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -325,25 +339,20 @@ class _Reveal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final imposter = result.isImposterReward;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: scheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          padding: const EdgeInsets.all(20),
+        ConsolePanel(
+          backgroundColor: imposter ? OpsColors.redDim : OpsColors.panel,
+          accent: imposter ? OpsColors.red : OpsColors.lime,
           child: Column(
             children: [
               Icon(
-                result.isImposterReward
-                    ? Icons.theater_comedy_outlined
-                    : Icons.celebration_outlined,
+                imposter ? Icons.bolt : Icons.celebration_outlined,
                 size: 40,
-                color: scheme.onSecondaryContainer,
+                color: imposter ? OpsColors.redText : OpsColors.gold,
               ),
               const SizedBox(height: 10),
               Text(
@@ -351,19 +360,19 @@ class _Reveal extends StatelessWidget {
                 key: const ValueKey('lootbox-reward'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
-                  color: scheme.onSecondaryContainer,
+                  color: imposter ? OpsColors.text : OpsColors.gold,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                result.isImposterReward
+                imposter
                     ? 'You are now the imposter.'
                     : 'Energy ${result.energy} · Points ${result.points}',
                 key: const ValueKey('lootbox-balances'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSecondaryContainer,
+                  color: imposter ? OpsColors.text : OpsColors.muted,
                 ),
               ),
             ],

@@ -12,6 +12,11 @@ import '../../core/position/arrival_events.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../core/riddle_clock.dart';
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/section_header.dart';
+import '../../ui/widgets/status_pill.dart';
 import '../home/snapshot_repository.dart';
 import '../shop/shop_repository.dart';
 import 'riddle_cubit.dart';
@@ -183,6 +188,7 @@ class _RiddleScreenState extends State<RiddleScreen> {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: OpsColors.panel,
       builder: (_) =>
           BlocProvider.value(value: _cubit, child: const _PasscodeSheet()),
     );
@@ -223,6 +229,7 @@ class _RiddleScreenState extends State<RiddleScreen> {
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
+      backgroundColor: OpsColors.panel,
       builder: (_) => _HintSheet(
         energy: snapshot.team.energy,
         cost: _hintCost(snapshot),
@@ -403,51 +410,38 @@ class _ActiveBody extends StatelessWidget {
     final coordinates = _coordinates;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('Your riddle', style: theme.textTheme.labelLarge),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            if (hint == null)
-              TextButton.icon(
-                key: const ValueKey('riddle-hint'),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+        SectionHeader(
+          title: 'Your riddle',
+          trailing: hint == null
+              ? TextButton.icon(
+                  key: const ValueKey('riddle-hint'),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: hintBusy ? null : onHint,
+                  icon: hintBusy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.lightbulb_outline, size: 18),
+                  label: const Text('Hint'),
+                )
+              : const StatusPill(
+                  label: 'Hint shown',
+                  variant: StatusPillVariant.cleared,
                 ),
-                onPressed: hintBusy ? null : onHint,
-                icon: hintBusy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.lightbulb_outline, size: 18),
-                label: const Text('Hint'),
-              )
-            else
-              const Chip(
-                avatar: Icon(Icons.check, size: 16),
-                label: Text('Hint shown'),
-                visualDensity: VisualDensity.compact,
-              ),
-          ],
         ),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(riddleMd, style: theme.textTheme.titleLarge),
+        const SizedBox(height: 12),
+        ConsolePanel(
+          accent: OpsColors.cyan,
+          child: Text(
+            riddleMd,
+            style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
           ),
         ),
         if (hint != null) ...[
@@ -456,67 +450,66 @@ class _ActiveBody extends StatelessWidget {
         ],
         if (arrived) ...[
           const SizedBox(height: 12),
-          Card(
-            color: theme.colorScheme.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.location_on,
-                    color: theme.colorScheme.onTertiaryContainer,
+          ConsolePanel(
+            backgroundColor: OpsColors.yellowDim,
+            accent: OpsColors.gold,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.place, color: OpsColors.gold),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("You're here", style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        coordinates == null
+                            ? 'Find the volunteer.'
+                            : '$coordinates · Find the volunteer.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("You're here", style: theme.textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(
-                          coordinates == null
-                              ? 'Find the volunteer.'
-                              : '$coordinates · Find the volunteer.',
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
         if (blockedMessage != null) ...[
           const SizedBox(height: 12),
-          Card(
-            color: theme.colorScheme.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(blockedMessage!, style: theme.textTheme.bodyMedium),
+          ConsolePanel(
+            backgroundColor: OpsColors.redDim,
+            accent: OpsColors.red,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  color: OpsColors.redText,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    blockedMessage!,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
         const SizedBox(height: 20),
-        Card(
-          color: theme.colorScheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Icon(Icons.timer_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: 12),
-                Text('Elapsed', style: theme.textTheme.titleMedium),
-                const Spacer(),
-                _ElapsedDisplay(
-                  clock: clock,
-                  now: now,
-                  interval: tickInterval,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-              ],
-            ),
+        ConsolePanel(
+          child: Row(
+            children: [
+              const Icon(Icons.timer_outlined, color: OpsColors.cyan),
+              const SizedBox(width: 12),
+              Text('Elapsed', style: theme.textTheme.titleMedium),
+              const Spacer(),
+              _ElapsedDisplay(clock: clock, now: now, interval: tickInterval),
+            ],
           ),
         ),
         if (error != null) ...[
@@ -524,20 +517,22 @@ class _ActiveBody extends StatelessWidget {
           Text(
             error!,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.error,
+              color: OpsColors.redText,
             ),
           ),
         ],
         const SizedBox(height: 20),
         Text(
           'The clock runs until a volunteer stops it with their passcode.',
-          style: theme.textTheme.bodySmall,
+          style: theme.textTheme.bodySmall?.copyWith(color: OpsColors.muted),
         ),
         const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: blockedMessage == null ? onComplete : null,
-          icon: const Icon(Icons.qr_code_2),
-          label: const Text('Complete task'),
+        ArcadeButton(
+          child: FilledButton.icon(
+            onPressed: blockedMessage == null ? onComplete : null,
+            icon: const Icon(Icons.qr_code_2),
+            label: const Text('Complete task'),
+          ),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -555,13 +550,11 @@ class _ElapsedDisplay extends StatefulWidget {
     required this.clock,
     required this.now,
     required this.interval,
-    required this.color,
   });
 
   final RiddleClock clock;
   final DateTime Function() now;
   final Duration? interval;
-  final Color color;
 
   @override
   State<_ElapsedDisplay> createState() => _ElapsedDisplayState();
@@ -589,10 +582,7 @@ class _ElapsedDisplayState extends State<_ElapsedDisplay> {
   Widget build(BuildContext context) {
     return Text(
       formatElapsed(widget.clock.elapsedAt(widget.now())),
-      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-        color: widget.color,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
+      style: OpsType.timer.copyWith(fontSize: 32),
     );
   }
 }
@@ -630,7 +620,12 @@ class _ClaimBody extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(OpsRadii.button),
+              border: Border.all(
+                color: OpsColors.outline,
+                width: OpsRadii.outlineWidth,
+              ),
+              boxShadow: OpsShadows.hard,
             ),
             child: QrImageView(
               data: qrPayload,
@@ -639,13 +634,7 @@ class _ClaimBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          SelectableText(
-            code,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              letterSpacing: 6,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          SelectableText(code, style: OpsType.code),
           const SizedBox(height: 8),
           Text(
             'Time ${formatElapsed(elapsedSeconds)}',
@@ -675,22 +664,20 @@ class _UnlockedBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.lock_open, size: 56, color: theme.colorScheme.primary),
+            const Icon(Icons.lock_open, size: 64, color: OpsColors.cyan),
             const SizedBox(height: 16),
-            Text('Paused', style: theme.textTheme.headlineSmall),
+            Text('Paused', style: OpsType.headlineMedium),
             const SizedBox(height: 8),
             Text(
               'The clock is stopped. You can leave the riddle now.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: OpsType.bodyLarge,
             ),
             const SizedBox(height: 24),
             FilledButton(onPressed: onDone, child: const Text('Back to home')),
@@ -708,27 +695,25 @@ class _FinishedBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
+            const Icon(
               Icons.check_circle_outline,
-              size: 56,
-              color: theme.colorScheme.primary,
+              size: 64,
+              color: OpsColors.lime,
             ),
             const SizedBox(height: 16),
-            Text('Task complete', style: theme.textTheme.headlineSmall),
+            Text('Task complete', style: OpsType.headlineMedium),
             const SizedBox(height: 8),
             Text(
               'The volunteer scored your task. Check your points on the home '
               'screen.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
+              style: OpsType.bodyLarge,
             ),
             const SizedBox(height: 24),
             FilledButton(onPressed: onDone, child: const Text('Back to home')),
@@ -753,7 +738,13 @@ class _ErrorBody extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(message, textAlign: TextAlign.center),
+            const Icon(Icons.error_outline, size: 64, color: OpsColors.redText),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: OpsType.bodyLarge,
+            ),
             const SizedBox(height: 16),
             FilledButton(onPressed: onRetry, child: const Text('Try again')),
           ],
@@ -824,40 +815,44 @@ class _PasscodeSheetState extends State<_PasscodeSheet> {
         top: 24,
         bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Leave this riddle', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(
-            'Any volunteer can type their passcode to stop the clock and let '
-            'you try another riddle.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            obscureText: true,
-            enabled: !_submitting,
-            decoration: InputDecoration(
-              labelText: 'Volunteer passcode',
-              errorText: _error,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Leave this riddle', style: OpsType.headlineSmall),
+            const SizedBox(height: 8),
+            Text(
+              'Any volunteer can type their passcode to stop the clock and let '
+              'you try another riddle.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: OpsColors.muted,
+              ),
             ),
-            onSubmitted: (_) => _submit(leave: true),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _submitting ? null : () => _submit(leave: true),
-            child: const Text('Leave riddle'),
-          ),
-          const SizedBox(height: 4),
-          TextButton(
-            onPressed: _submitting ? null : () => _submit(leave: false),
-            child: const Text('Pause with station volunteer'),
-          ),
-        ],
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              obscureText: true,
+              enabled: !_submitting,
+              decoration: InputDecoration(
+                labelText: 'Volunteer passcode',
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _submit(leave: true),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _submitting ? null : () => _submit(leave: true),
+              child: const Text('Leave riddle'),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: _submitting ? null : () => _submit(leave: false),
+              child: const Text('Pause with station volunteer'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -871,38 +866,37 @@ class _HintCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
 
-    return Card(
-      color: scheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.lightbulb, color: scheme.onSecondaryContainer),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    hint.alreadyUsed ? 'Hint already used' : 'Your hint',
-                    style: theme.textTheme.titleMedium,
-                  ),
+    return ConsolePanel(
+      backgroundColor: OpsColors.yellowDim,
+      accent: OpsColors.gold,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.lightbulb, color: OpsColors.gold),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  hint.alreadyUsed ? 'Hint already used' : 'Your hint',
+                  style: theme.textTheme.titleMedium,
                 ),
-              ],
-            ),
-            if (hint.alreadyUsed) ...[
-              const SizedBox(height: 4),
-              Text(
-                'You already used a hint on this task.',
-                style: theme.textTheme.bodySmall,
               ),
             ],
-            const SizedBox(height: 10),
-            Text(hint.hint, style: theme.textTheme.bodyLarge),
+          ),
+          if (hint.alreadyUsed) ...[
+            const SizedBox(height: 4),
+            Text(
+              'You already used a hint on this task.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: OpsColors.muted,
+              ),
+            ),
           ],
-        ),
+          const SizedBox(height: 10),
+          Text(hint.hint, style: theme.textTheme.bodyLarge),
+        ],
       ),
     );
   }
@@ -997,7 +991,6 @@ class _HintSheetState extends State<_HintSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final cost = widget.cost;
 
     return SafeArea(
@@ -1013,12 +1006,12 @@ class _HintSheetState extends State<_HintSheet> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: scheme.secondaryContainer,
+                    color: OpsColors.yellowDim,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.lightbulb_outline,
-                    color: scheme.onSecondaryContainer,
+                    color: OpsColors.gold,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -1026,12 +1019,12 @@ class _HintSheetState extends State<_HintSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Use a hint?', style: theme.textTheme.titleLarge),
+                      Text('Use a hint?', style: OpsType.headlineSmall),
                       const SizedBox(height: 2),
                       Text(
                         'An extra clue for this riddle. The clock keeps running.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                          color: OpsColors.muted,
                         ),
                       ),
                     ],
@@ -1057,7 +1050,7 @@ class _HintSheetState extends State<_HintSheet> {
                   ? 'One of your hints will be used. Nothing is bought.'
                   : 'This buys a hint and uses it straight away.',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+                color: OpsColors.muted,
               ),
             ),
             if (_unavailable) ...[
@@ -1065,7 +1058,7 @@ class _HintSheetState extends State<_HintSheet> {
               Text(
                 'Hints are not priced yet.',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.error,
+                  color: OpsColors.redText,
                 ),
               ),
             ],
@@ -1074,7 +1067,7 @@ class _HintSheetState extends State<_HintSheet> {
               Text(
                 'You need ${cost! - widget.energy} more energy.',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.error,
+                  color: OpsColors.redText,
                 ),
               ),
             ],
@@ -1083,7 +1076,7 @@ class _HintSheetState extends State<_HintSheet> {
               Text(
                 _error!,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.error,
+                  color: OpsColors.redText,
                 ),
               ),
             ],
@@ -1133,12 +1126,13 @@ class _HintSummaryRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: OpsColors.muted),
         ),
         const Spacer(),
-        Text(value, style: theme.textTheme.titleSmall),
+        Text(
+          value,
+          style: OpsType.code.copyWith(fontSize: 14, letterSpacing: 0.5),
+        ),
       ],
     );
   }
