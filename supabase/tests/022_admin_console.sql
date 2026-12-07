@@ -528,7 +528,7 @@ select throws_ok(
     'insert into public.staff (auth_uid, role, display_name) values (%L, %L, %L)',
     (select team_uid from admin_ids), 'volunteer', 'No Station'
   ),
-  '23514', null, 'a volunteer cannot be stored without a station'
+  'P0001', 'staff_station_missing', 'a volunteer cannot be stored without a station'
 );
 
 -- deactivation blocks login, passcode, and unlock ------------------------

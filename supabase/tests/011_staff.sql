@@ -208,7 +208,7 @@ select throws_ok(
     'insert into public.staff (auth_uid, role, display_name) values (%L, %L, %L)',
     (select team_uid from staff_ids), 'volunteer', 'Unassigned'
   ),
-  '23514', null, 'a volunteer must have a station'
+  'P0001', 'staff_station_missing', 'a volunteer must have a station'
 );
 
 select * from finish();
