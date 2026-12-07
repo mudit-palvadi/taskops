@@ -23,9 +23,8 @@ defaults: **every lootbox** is gated, and **every riddle has a 70% chance** at c
 existing demo boxes were backfilled gated; the demo fixture explicitly gates riddle 2 (the revealed
 riddle) and leaves riddle 1 ungated so both flows are visible. Pages deploy `8580c8f7` serves the
 overlay build.
-**2026-12-07** — Added `docs/screens.md`: the P-01–P-23 player screen inventory for the PR 50
-`ui/design-system` build (`541994f`), including routes, states, modal surfaces, design tokens, known
-gaps, and a staff web appendix.
+**2026-12-07** — Added `docs/screens.md`: a pure inventory of the player and staff screens,
+sub-states, sheets, dialogs, and popups with what each does; no routes, design tokens, or code map.
 **2026-12-07** — Player UI flow restructure: shared bottom nav (HOME / MAP / SHOP / RANKS),
 value-only status chips, home shell, riddle timer header + lime arrived/CTA, claim team/riddle rows,
 map legend + radar purchase/use sheet, shop/rankings chrome + RUSH FEVER, imposter/lootbox/meltdown
