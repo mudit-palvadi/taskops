@@ -39,7 +39,9 @@ const _spriteChestOpenImage = 'to5-sprite-chest-open';
 const _spriteFlagImage = 'to5-sprite-flag';
 const _spriteTaskImage = 'to5-sprite-task';
 const _spriteSelfImage = 'to5-sprite-self-arrow';
+const _spriteRadarImage = 'to5-sprite-radar-arrow';
 const _mapSpriteAssets = <String, String>{
+  _spriteRadarImage: 'assets/sprites/marker_radar_arrow.png',
   _spriteChestImage: 'assets/sprites/marker_chest.png',
   _spriteChestRareImage: 'assets/sprites/marker_chest_rare.png',
   _spriteChestOpenImage: 'assets/sprites/marker_chest_open.png',
@@ -54,6 +56,7 @@ const _flagsLayer = 'to5-flags';
 const _flagsLabelLayer = 'to5-flags-label';
 const _lootboxAvailableLayer = 'to5-lootboxes-available';
 const _lootboxLootedLayer = 'to5-lootboxes-looted';
+const _radarGlowLayer = 'to5-radar-glow';
 const _radarCircleLayer = 'to5-radar-circle';
 const _radarLabelLayer = 'to5-radar-label';
 const _meltdownOverlayLayer = 'to5-meltdown-overlay';
@@ -508,6 +511,8 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
               byteData.lengthInBytes,
             ),
           ),
+          // SDF so each radar team can tint the one arrow with its color.
+          sdf: entry.key == _spriteRadarImage,
         );
       } finally {
         image.dispose();
@@ -671,16 +676,50 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     }
     await _addLayerIfMissing(
       map,
-      CircleLayer(id: _radarCircleLayer, sourceId: _radarSource)
+      CircleLayer(id: _radarGlowLayer, sourceId: _radarSource)
         ..circleColorExpression = const [
           'to-color',
           ['get', 'color'],
         ]
-        ..circleRadius = 9
-        ..circleStrokeColor = 0xFFFFFFFF
-        ..circleStrokeWidth = 2
-        ..circleOpacity = 0.95,
+        ..circleRadius = 22
+        ..circleBlur = 0.7
+        ..circleOpacity = 0.6,
     );
+    if (_spritesReady) {
+      await _addLayerIfMissing(
+        map,
+        SymbolLayer(id: _radarCircleLayer, sourceId: _radarSource)
+          ..iconImage = _spriteRadarImage
+          ..iconSize = 0.75
+          ..iconColorExpression = const [
+            'to-color',
+            ['get', 'color'],
+          ]
+          ..iconHaloColor = 0xFFFFFFFF
+          ..iconHaloWidth = 1.5
+          ..iconRotateExpression = const [
+            'coalesce',
+            ['get', 'heading'],
+            0,
+          ]
+          ..iconRotationAlignment = IconRotationAlignment.MAP
+          ..iconAllowOverlap = true
+          ..iconIgnorePlacement = true,
+      );
+    } else {
+      await _addLayerIfMissing(
+        map,
+        CircleLayer(id: _radarCircleLayer, sourceId: _radarSource)
+          ..circleColorExpression = const [
+            'to-color',
+            ['get', 'color'],
+          ]
+          ..circleRadius = 9
+          ..circleStrokeColor = 0xFFFFFFFF
+          ..circleStrokeWidth = 2
+          ..circleOpacity = 0.95,
+      );
+    }
     await _addLayerIfMissing(
       map,
       SymbolLayer(id: _radarLabelLayer, sourceId: _radarSource)
@@ -689,7 +728,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ..textColor = 0xFFFFFFFF
         ..textHaloColor = 0xFF111827
         ..textHaloWidth = 1.4
-        ..textOffset = const [0, 1.4]
+        ..textOffset = const [0, 2.0]
         ..textAllowOverlap = true
         ..textIgnorePlacement = true,
     );
