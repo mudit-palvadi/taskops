@@ -14,7 +14,6 @@ import '../../domain/position_fix.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets/console_nav_bar.dart';
 import '../../ui/widgets/console_panel.dart';
-import '../../ui/widgets/sprite_asset.dart';
 import '../../ui/widgets/status_pill.dart';
 import '../../ui/widgets/top_stat_chips.dart';
 import '../home/snapshot_repository.dart';
@@ -134,7 +133,6 @@ class _MapScreenState extends State<MapScreen> {
     final meltdownMode = meltdown != null && !_selectionEnabled;
     final normalMode = widget.mode == null && !meltdownMode;
     final clock = normalMode ? context.read<ServerClock>() : null;
-    final teamColor = _parseTeamColor(snapshot.team.color);
 
     final model = MapRenderModel.from(
       snapshot: snapshot,
@@ -255,21 +253,6 @@ class _MapScreenState extends State<MapScreen> {
           if (normalMode)
             Positioned(
               left: 16,
-              bottom: 120,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: ConsolePanel(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  child: _MapLegend(teamColor: teamColor),
-                ),
-              ),
-            ),
-          if (normalMode)
-            Positioned(
-              left: 16,
               bottom: 64,
               child: _RadarButton(
                 radar: state.radar,
@@ -294,18 +277,6 @@ class _MapScreenState extends State<MapScreen> {
                         final ids = state.selectedZoneIds.toList()..sort();
                         context.pop<List<String>>(ids);
                       },
-              ),
-            )
-          else
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: FloatingActionButton.small(
-                tooltip: 'Recenter',
-                backgroundColor: OpsColors.cyan,
-                foregroundColor: OpsColors.outline,
-                onPressed: _controller.recenter,
-                child: const Icon(Icons.my_location),
               ),
             ),
         ],
@@ -467,13 +438,6 @@ int _radarOwned(GameSnapshot snapshot) {
   return 0;
 }
 
-Color _parseTeamColor(String value) {
-  final hex = value.replaceFirst('#', '');
-  final parsed = int.tryParse(hex, radix: 16);
-  if (parsed == null) return OpsColors.cyan;
-  return Color(0xFF000000 | (parsed & 0xFFFFFF));
-}
-
 double? _distanceM(PositionFix? fix, MeltdownSiteView site) {
   if (fix == null || site.lat == null || site.lng == null) return null;
   const earthRadius = 6371000.0;
@@ -619,133 +583,6 @@ class _SelectionBar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MapLegend extends StatelessWidget {
-  const _MapLegend({required this.teamColor});
-
-  final Color teamColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        _LegendItem(
-          label: 'YOU',
-          child: Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: teamColor,
-              shape: BoxShape.circle,
-              border: Border.all(color: OpsColors.outline, width: 1.5),
-            ),
-          ),
-        ),
-        const _LegendItem(
-          label: 'COMPLETED',
-          child: SpriteAsset(
-            'assets/sprites/marker_flag.png',
-            size: 16,
-            errorBuilder: _legendFallback,
-          ),
-        ),
-        const _LegendItem(
-          label: 'LOOTBOX',
-          child: SpriteAsset(
-            'assets/sprites/marker_crate.png',
-            size: 16,
-            errorBuilder: _legendFallback,
-          ),
-        ),
-        const _LegendItem(label: 'BLACKOUT', child: _BlackoutSwatch()),
-        const _LegendItem(
-          label: 'UNEXPLORED',
-          child: Icon(Icons.cloud_outlined, size: 16, color: OpsColors.muted),
-        ),
-      ],
-    );
-  }
-}
-
-Widget _legendFallback(BuildContext context, Object error, StackTrace? stack) {
-  return const Icon(
-    Icons.inventory_2_outlined,
-    size: 16,
-    color: OpsColors.muted,
-  );
-}
-
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(width: 16, height: 16, child: Center(child: child)),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: OpsType.labelLarge.copyWith(
-            fontSize: 9,
-            letterSpacing: 0.8,
-            color: OpsColors.muted,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BlackoutSwatch extends StatelessWidget {
-  const _BlackoutSwatch();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: OpsColors.outline, width: 1.5),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(1.5),
-        child: CustomPaint(painter: const _BlackoutSwatchPainter()),
-      ),
-    );
-  }
-}
-
-class _BlackoutSwatchPainter extends CustomPainter {
-  const _BlackoutSwatchPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = OpsColors.red);
-    final stripe = Paint()
-      ..color = OpsColors.yellow
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke;
-    for (var x = -size.height; x < size.width + size.height; x += 6) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        stripe,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _BlackoutSwatchPainter oldDelegate) => false;
 }
 
 class _RadarButton extends StatelessWidget {

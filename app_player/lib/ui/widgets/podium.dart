@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../domain/game_snapshot.dart';
 import '../tokens.dart';
-import 'astronaut_avatar.dart';
 
 /// Static three-place podium for the event-complete body. Only the entries
 /// supplied are rendered; masked and frozen rows are shown as-is.
@@ -101,33 +100,10 @@ class _PodiumPlace extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              AstronautAvatar(size: 44, teamColor: isSelf ? teamColor : tint),
-              Positioned(
-                right: -3,
-                bottom: -3,
-                child: Container(
-                  width: 18,
-                  height: 18,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: tint,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: OpsColors.outline, width: 1.5),
-                  ),
-                  child: Text(
-                    '${entry.rank}',
-                    style: OpsType.labelLarge.copyWith(
-                      fontSize: 9,
-                      letterSpacing: 0,
-                      color: OpsColors.outline,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Icon(
+            Icons.emoji_events,
+            size: entry.rank == 1 ? 40 : 32,
+            color: isSelf ? teamColor : tint,
           ),
           const SizedBox(height: 8),
           Text(
@@ -152,12 +128,17 @@ class _PodiumPlace extends StatelessWidget {
           const SizedBox(height: 8),
           Container(
             height: blockHeight,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: 0.18),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(12),
               ),
               border: Border.all(color: tint.withValues(alpha: 0.7), width: 2),
+            ),
+            child: Text(
+              '${entry.rank}',
+              style: OpsType.headlineSmall.copyWith(color: tint),
             ),
           ),
         ],

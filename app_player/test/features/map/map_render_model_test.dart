@@ -127,7 +127,8 @@ void main() {
     );
     expect(
       features.map((feature) => (feature['properties'] as Map)['visual']),
-      ['blacked_out', 'unread', 'revealed', 'normal'],
+      // Open or finished riddles never recolour a zone; flags mark completion.
+      ['blacked_out', 'unread', 'normal', 'normal'],
     );
     expect((features[1]['properties'] as Map)['selected'], isTrue);
     expect((features[0]['properties'] as Map)['selected'], isFalse);

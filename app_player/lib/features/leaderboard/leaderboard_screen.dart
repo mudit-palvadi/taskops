@@ -6,9 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/game_snapshot.dart';
 import '../../ui/tokens.dart';
-import '../../ui/widgets/astronaut_avatar.dart';
 import '../../ui/widgets/console_nav_bar.dart';
-import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/glow_card.dart';
 import '../../ui/widgets/status_pill.dart';
 import '../home/snapshot_repository.dart';
 import 'leaderboard_cubit.dart';
@@ -120,16 +119,15 @@ class _Board extends StatelessWidget {
     final masked =
         snapshot.event.phase == 'rush' ||
         board.top.any((entry) => entry.points == null);
-    final teamColor = _parseTeamColor(snapshot.team.color);
 
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (snapshot.event.phase == 'rush')
             const Padding(
-              padding: EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.only(bottom: 12),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: StatusPill(
@@ -139,38 +137,105 @@ class _Board extends StatelessWidget {
                 ),
               ),
             ),
-          if (masked) ...[
-            const ConsolePanel(
-              backgroundColor: OpsColors.yellowDim,
-              accent: OpsColors.yellow,
-              padding: EdgeInsets.all(12),
-              child: Text('Hidden until the finish.'),
+          if (board.selfRank > 0)
+            _SelfSummary(rank: board.selfRank, points: board.selfPoints),
+          if (masked)
+            const GlowCard(
+              color: OpsColors.yellow,
+              child: Padding(
+                padding: EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.visibility_off_outlined,
+                      color: OpsColors.yellow,
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Hidden until the finish.')),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
-          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+            child: Text(
+              'STANDINGS',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: OpsColors.muted,
+              ),
+            ),
+          ),
           for (final entry in board.top)
             _RankRow(
               tileKey: ValueKey('leaderboard-rank-${entry.rank}'),
               rank: entry.rank,
               name: entry.name,
               points: entry.points,
-              teamColor: entry.rank == board.selfRank
-                  ? teamColor
-                  : _rankColor(entry.rank),
               isSelf: entry.rank == board.selfRank,
             ),
           if (!selfIsListed && board.selfRank > 0) ...[
-            const Divider(height: 24),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Center(
+                child: Icon(Icons.more_vert, color: OpsColors.muted, size: 18),
+              ),
+            ),
             _RankRow(
               tileKey: const ValueKey('leaderboard-self'),
               rank: board.selfRank,
               name: snapshot.team.name,
               points: board.selfPoints,
-              teamColor: teamColor,
               isSelf: true,
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _SelfSummary extends StatelessWidget {
+  const _SelfSummary({required this.rank, required this.points});
+
+  final int rank;
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget stat(String label, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: OpsType.labelLarge.copyWith(
+            fontSize: 11,
+            color: OpsColors.muted,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: OpsType.timer.copyWith(fontSize: 28, color: OpsColors.text),
+        ),
+      ],
+    );
+
+    return GlowCard(
+      color: OpsColors.crewmate,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const IconTile(
+              icon: Icons.emoji_events_outlined,
+              color: OpsColors.crewmate,
+              size: 52,
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: stat('YOUR RANK', '#$rank')),
+            Expanded(child: stat('POINTS', '$points')),
+          ],
+        ),
       ),
     );
   }
@@ -182,7 +247,6 @@ class _RankRow extends StatelessWidget {
     required this.rank,
     required this.name,
     required this.points,
-    required this.teamColor,
     required this.isSelf,
   });
 
@@ -190,114 +254,75 @@ class _RankRow extends StatelessWidget {
   final int rank;
   final String name;
   final int? points;
-  final Color teamColor;
   final bool isSelf;
 
   @override
   Widget build(BuildContext context) {
-    final badgeTint = _rankBadgeTint(rank);
+    final medal = _medalTint(rank);
+    final accent = isSelf ? OpsColors.crewmate : medal ?? OpsColors.bevel;
 
-    return Card(
-      color: isSelf ? OpsColors.cyanDim : OpsColors.panel,
+    return GlowCard(
+      color: accent,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         key: tileKey,
         selected: isSelf,
         selectedTileColor: Colors.transparent,
-        leading: AstronautAvatar(size: 32, teamColor: teamColor),
-        title: Row(
-          children: [
-            if (badgeTint != null)
-              _RankBadge(rank: rank, color: badgeTint)
-            else
-              Text(
-                '$rank',
-                style: OpsType.labelLarge.copyWith(
-                  letterSpacing: 0,
-                  color: OpsColors.text,
+        contentPadding: const EdgeInsets.fromLTRB(12, 2, 16, 2),
+        leading: Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: medal == null
+              ? null
+              : BoxDecoration(
+                  color: medal.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: medal.withValues(alpha: 0.7)),
                 ),
-              ),
-            const SizedBox(width: 8),
-            Expanded(child: Text(name)),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isSelf) ...[
-              const StatusPill(label: 'YOU', variant: StatusPillVariant.you),
-              const SizedBox(width: 8),
-            ],
-            Text(
-              points == null ? '—' : '$points pts',
-              style: OpsType.code.copyWith(
-                fontSize: 14,
-                letterSpacing: 1,
-                color: points == null ? OpsColors.muted : OpsColors.cyan,
-              ),
+          child: Text(
+            '$rank',
+            style: OpsType.code.copyWith(
+              fontSize: 15,
+              letterSpacing: 0,
+              color: medal ?? OpsColors.muted,
             ),
-          ],
+          ),
+        ),
+        title: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: OpsType.titleSmall.copyWith(
+            color: isSelf ? OpsColors.crewmate : OpsColors.text,
+          ),
+        ),
+        subtitle: isSelf
+            ? Text(
+                'Your team',
+                style: OpsType.bodySmall.copyWith(color: OpsColors.muted),
+              )
+            : null,
+        trailing: Text(
+          points == null ? '—' : '$points pts',
+          style: OpsType.code.copyWith(
+            fontSize: 14,
+            letterSpacing: 0.5,
+            color: points == null ? OpsColors.muted : OpsColors.text,
+          ),
         ),
       ),
     );
   }
 }
 
-class _RankBadge extends StatelessWidget {
-  const _RankBadge({required this.rank, required this.color});
-
-  final int rank;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 18,
-      height: 18,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.22),
-        shape: BoxShape.circle,
-        border: Border.all(color: color.withValues(alpha: 0.8), width: 1.2),
-      ),
-      child: Text(
-        '$rank',
-        style: OpsType.labelLarge.copyWith(
-          fontSize: 9,
-          letterSpacing: 0,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-Color? _rankBadgeTint(int rank) {
+Color? _medalTint(int rank) {
   return switch (rank) {
     1 => OpsColors.gold,
-    2 => OpsColors.muted,
-    3 => OpsColors.orange,
+    2 => const Color(0xFFC0C7D6),
+    3 => const Color(0xFFCD7F32),
     _ => null,
   };
-}
-
-Color _rankColor(int rank) {
-  const colors = [
-    OpsColors.cyan,
-    OpsColors.pink,
-    OpsColors.orange,
-    OpsColors.lime,
-    OpsColors.purple,
-  ];
-  if (rank <= 0) return OpsColors.muted;
-  return colors[(rank - 1) % colors.length];
-}
-
-Color _parseTeamColor(String value) {
-  final hex = value.replaceFirst('#', '');
-  final parsed = int.tryParse(hex, radix: 16);
-  if (parsed == null) return OpsColors.cyan;
-  return Color(0xFF000000 | (parsed & 0xFFFFFF));
 }
 
 class _ErrorBody extends StatelessWidget {

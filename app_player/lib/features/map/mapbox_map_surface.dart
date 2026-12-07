@@ -33,17 +33,19 @@ const _zonesFogLineLayer = 'to5-zones-fog-line';
 const _zonesBlackoutFillLayer = 'to5-zones-blackout-stripes';
 const _zonesBlackoutEdgeLayer = 'to5-zones-blackout-edge';
 const _blackoutStripesImage = 'to5-blackout-stripes';
-const _spriteCrateImage = 'to5-sprite-crate';
-const _spriteSupplyImage = 'to5-sprite-supply';
-const _spriteLootedImage = 'to5-sprite-looted';
+const _spriteChestImage = 'to5-sprite-chest';
+const _spriteChestRareImage = 'to5-sprite-chest-rare';
+const _spriteChestOpenImage = 'to5-sprite-chest-open';
 const _spriteFlagImage = 'to5-sprite-flag';
 const _spriteTaskImage = 'to5-sprite-task';
+const _spriteSelfImage = 'to5-sprite-self-arrow';
 const _mapSpriteAssets = <String, String>{
-  _spriteCrateImage: 'assets/sprites/marker_crate.png',
-  _spriteSupplyImage: 'assets/sprites/marker_supply.png',
-  _spriteLootedImage: 'assets/sprites/marker_looted.png',
+  _spriteChestImage: 'assets/sprites/marker_chest.png',
+  _spriteChestRareImage: 'assets/sprites/marker_chest_rare.png',
+  _spriteChestOpenImage: 'assets/sprites/marker_chest_open.png',
   _spriteFlagImage: 'assets/sprites/marker_flag.png',
   _spriteTaskImage: 'assets/sprites/marker_task.png',
+  _spriteSelfImage: 'assets/sprites/marker_self_arrow.png',
 };
 const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
@@ -562,9 +564,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           '#1F2937',
           'unread',
           '#F59E0B',
-          'revealed',
-          '#10B981',
-          '#3B82F6',
+          '#8B5CF6',
         ]
         ..fillOpacity = 0.32,
     );
@@ -580,9 +580,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           '#6B7280',
           'unread',
           '#B45309',
-          'revealed',
-          '#047857',
-          '#1D4ED8',
+          '#A78BFA',
         ]
         ..lineWidth = 1.5,
     );
@@ -754,18 +752,36 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     await _addLayerIfMissing(
       map,
       CircleLayer(id: _selfHaloLayer, sourceId: _selfSource)
-        ..circleColor = 0x55FFFFFF
-        ..circleRadius = 14
-        ..circleOpacity = 0.9,
+        ..circleColor = 0xFFFF1919
+        ..circleRadius = 22
+        ..circleBlur = 0.7
+        ..circleOpacity = 0.55,
     );
-    await _addLayerIfMissing(
-      map,
-      CircleLayer(id: _selfLayer, sourceId: _selfSource)
-        ..circleColor = 0xFFFFD400
-        ..circleRadius = 8
-        ..circleStrokeColor = 0xFF111827
-        ..circleStrokeWidth = 2.5,
-    );
+    if (_spritesReady) {
+      await _addLayerIfMissing(
+        map,
+        SymbolLayer(id: _selfLayer, sourceId: _selfSource)
+          ..iconImage = _spriteSelfImage
+          ..iconSize = 0.75
+          ..iconRotateExpression = const [
+            'coalesce',
+            ['get', 'heading'],
+            0,
+          ]
+          ..iconRotationAlignment = IconRotationAlignment.MAP
+          ..iconAllowOverlap = true
+          ..iconIgnorePlacement = true,
+      );
+    } else {
+      await _addLayerIfMissing(
+        map,
+        CircleLayer(id: _selfLayer, sourceId: _selfSource)
+          ..circleColor = 0xFFFF1919
+          ..circleRadius = 9
+          ..circleStrokeColor = 0xFFFFFFFF
+          ..circleStrokeWidth = 3,
+      );
+    }
   }
 
   Future<void> _addSpriteMarkerLayers(MapboxMap map) async {
@@ -810,8 +826,8 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
             ['get', 'tier'],
             'rare',
           ],
-          _spriteSupplyImage,
-          _spriteCrateImage,
+          _spriteChestRareImage,
+          _spriteChestImage,
         ]
         ..iconSize = 0.5
         ..iconAllowOverlap = true
@@ -825,7 +841,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           ['get', 'status'],
           'looted',
         ]
-        ..iconImage = _spriteLootedImage
+        ..iconImage = _spriteChestOpenImage
         ..iconSize = 0.5
         ..iconOpacity = 0.55
         ..iconAllowOverlap = true

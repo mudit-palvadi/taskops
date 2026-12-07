@@ -3,9 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:player/ui/theme.dart';
 import 'package:player/ui/tokens.dart';
 import 'package:player/ui/widgets/arcade_button.dart';
-import 'package:player/ui/widgets/astronaut_avatar.dart';
 import 'package:player/ui/widgets/console_panel.dart';
-import 'package:player/ui/widgets/crewmate_avatar.dart';
 import 'package:player/ui/widgets/sprite_asset.dart';
 import 'package:player/ui/widgets/starfield_background.dart';
 import 'package:player/ui/widgets/status_pill.dart';
@@ -164,33 +162,6 @@ void main() {
     },
   );
 
-  testWidgets('CrewmateAvatar paints at each size without throwing', (
-    tester,
-  ) async {
-    for (final size in [24.0, 40.0, 56.0]) {
-      await tester.pumpWidget(
-        _host(
-          CrewmateAvatar(
-            size: size,
-            teamColor: OpsColors.blue,
-            badge: size == 56,
-            imposter: size == 40,
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(CrewmateAvatar), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(CrewmateAvatar),
-          matching: find.byType(CustomPaint),
-        ),
-        findsOneWidget,
-      );
-    }
-  });
-
   testWidgets(
     'StarfieldBackground is static and uses a non-repainting painter',
     (tester) async {
@@ -234,50 +205,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
-  });
-
-  testWidgets('AstronautAvatar picks a sprite from the team hue', (
-    tester,
-  ) async {
-    const cases = <(Color, String)>[
-      (OpsColors.pink, 'assets/sprites/astronaut_lyra.png'),
-      (OpsColors.orange, 'assets/sprites/astronaut_rex.png'),
-      (OpsColors.cyan, 'assets/sprites/astronaut_nova.png'),
-      (OpsColors.blue, 'assets/sprites/astronaut_kai.png'),
-    ];
-
-    for (final (color, asset) in cases) {
-      await tester.pumpWidget(
-        _host(AstronautAvatar(teamColor: color, size: 40)),
-      );
-      final image = tester.widget<Image>(
-        find.descendant(
-          of: find.byType(AstronautAvatar),
-          matching: find.byType(Image),
-        ),
-      );
-      expect((image.image as AssetImage).assetName, asset);
-    }
-
-    await tester.pumpWidget(
-      _host(
-        const AstronautAvatar(
-          teamColor: OpsColors.cyan,
-          imposter: true,
-          size: 40,
-        ),
-      ),
-    );
-    final imposter = tester.widget<Image>(
-      find.descendant(
-        of: find.byType(AstronautAvatar),
-        matching: find.byType(Image),
-      ),
-    );
-    expect(
-      (imposter.image as AssetImage).assetName,
-      'assets/sprites/astronaut_imposter.png',
-    );
   });
 
   test('Theme pins every M3 slot used by the console', () {

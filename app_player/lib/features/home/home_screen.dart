@@ -9,16 +9,14 @@ import '../../domain/game_snapshot.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets/console_nav_bar.dart';
 import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/glow_card.dart';
 import '../../ui/widgets/podium.dart';
 import '../../ui/widgets/section_header.dart';
 import '../../ui/widgets/stat_chip.dart';
 import '../../ui/widgets/status_pill.dart';
-import '../../ui/widgets/team_header.dart';
-import '../../ui/widgets/top_stat_chips.dart';
 import '../gate/gate_models.dart';
 import '../riddle/riddle_screen.dart';
 import 'home_cubit.dart';
-import 'zone_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -43,20 +41,45 @@ class HomeScreen extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(snapshot?.team.name ?? 'Task Ops 5'),
-            actions: snapshot == null
-                ? null
-                : [
-                    TopStatChips(
-                      points: snapshot.team.points,
-                      energy: snapshot.team.energy,
-                    ),
-                    IconButton(
-                      tooltip: 'Settings',
-                      icon: const Icon(Icons.settings_outlined),
-                      onPressed: () => context.push('/settings'),
-                    ),
-                  ],
+            title: Text.rich(
+              const TextSpan(
+                text: 'TASK',
+                children: [
+                  TextSpan(
+                    text: 'OPS',
+                    style: TextStyle(color: OpsColors.impostor),
+                  ),
+                ],
+              ),
+              style: OpsType.headlineSmall.copyWith(
+                fontWeight: FontWeight.w700,
+                fontVariations: const [FontVariation('wght', 700)],
+                letterSpacing: 1.5,
+                shadows: [
+                  Shadow(
+                    color: OpsColors.impostor.withValues(alpha: 0.6),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              if (snapshot != null)
+                Semantics(
+                  label: 'Energy',
+                  child: StatChip(
+                    icon: Icons.bolt,
+                    value: '${snapshot.team.energy}',
+                    color: OpsColors.yellow,
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings, color: OpsColors.text),
+                onPressed: () => context.push('/settings'),
+              ),
+              const SizedBox(width: 4),
+            ],
           ),
           body: Column(
             children: [
@@ -176,51 +199,10 @@ class _PlayBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final activeTask = snapshot.session == null
-        ? null
-        : snapshot.taskById(snapshot.session!.taskId);
-
-    final paused = snapshot.pausedSessions
-        .map((session) {
-          final task = snapshot.taskById(session.taskId);
-          return (session: session, task: task);
-        })
-        .where((entry) => entry.task != null)
-        .toList();
-
-    final zonesWithTasks =
-        snapshot.zones
-            .where((zone) => snapshot.tasksForZone(zone.id).isNotEmpty)
-            .toList()
-          ..sort((a, b) => a.label.compareTo(b.label));
-
-    if (snapshot.session == null && paused.isEmpty && zonesWithTasks.isEmpty) {
-      return const _EmptyBody();
-    }
-
-    final teamColor = _parseTeamColor(snapshot.team.color);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 128),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
-        const SectionHeader(title: 'MISSION LOG'),
-        const SizedBox(height: 12),
-        TeamHeader(
-          teamName: snapshot.team.name,
-          teamColor: teamColor,
-          you: true,
-          imposter: snapshot.team.isImposter,
-          stats: [
-            StatChip(
-              icon: Icons.stars_outlined,
-              value:
-                  '${snapshot.team.points} pts · '
-                  '${snapshot.team.energy} energy',
-              color: OpsColors.gold,
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
         if (!eventPaused)
           _BlackoutCard(
             snapshot: snapshot,
@@ -230,18 +212,13 @@ class _PlayBody extends StatelessWidget {
           ),
         if (snapshot.team.isImposter) _ImposterCard(snapshot: snapshot),
         if (eventPaused)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: ConsolePanel(
-              backgroundColor: OpsColors.redDim,
-              accent: OpsColors.red,
+          GlowCard(
+            color: OpsColors.impostor,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.pause_circle_outline,
-                    color: OpsColors.redText,
-                  ),
+                  const IconTile(icon: Icons.pause, color: OpsColors.impostor),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -254,26 +231,8 @@ class _PlayBody extends StatelessWidget {
               ),
             ),
           ),
-        if (snapshot.session != null)
-          _ActiveCard(session: snapshot.session!, task: activeTask),
-        if (paused.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: SectionHeader(title: 'Paused riddles'),
-          ),
-          for (final entry in paused)
-            _PausedTile(
-              session: entry.session,
-              task: entry.task!,
-              enabled: !eventPaused,
-            ),
-        ],
-        for (final zone in zonesWithTasks)
-          _ZoneSection(
-            zone: zone,
-            tasks: snapshot.tasksForZone(zone.id),
-            enabled: !eventPaused,
-          ),
+        const SizedBox(height: 8),
+        _RiddleList(snapshot: snapshot, enabled: !eventPaused),
       ],
     );
   }
@@ -379,19 +338,17 @@ class _BlackoutCardState extends State<_BlackoutCard> {
     final active = _active.isNotEmpty;
     final remaining = target.difference(widget.now()).inSeconds;
     final count = _activeZoneIds.length;
-    final foreground = active ? OpsColors.redText : OpsColors.text;
+    final color = active ? OpsColors.impostor : OpsColors.taskStarted;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: ConsolePanel(
-        backgroundColor: active ? OpsColors.redDim : OpsColors.panel,
-        accent: active ? OpsColors.red : OpsColors.yellow,
+    return GlowCard(
+      color: color,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              active ? Icons.warning_amber_rounded : Icons.timer_outlined,
-              color: active ? OpsColors.redText : OpsColors.yellow,
+            IconTile(
+              icon: active ? Icons.warning_amber_rounded : Icons.timer_outlined,
+              color: color,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -401,7 +358,7 @@ class _BlackoutCardState extends State<_BlackoutCard> {
                   Text(
                     active ? 'Zone blackout active' : 'Next zone blackout',
                     style: theme.textTheme.titleSmall?.copyWith(
-                      color: foreground,
+                      color: active ? OpsColors.impostor : OpsColors.text,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -410,7 +367,7 @@ class _BlackoutCardState extends State<_BlackoutCard> {
                         ? '$count ${count == 1 ? 'zone is' : 'zones are'} locked.'
                         : '4–5 zones lock for a short maintenance window.',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: foreground.withValues(alpha: 0.85),
+                      color: OpsColors.muted,
                     ),
                   ),
                 ],
@@ -419,7 +376,7 @@ class _BlackoutCardState extends State<_BlackoutCard> {
             const SizedBox(width: 12),
             Text(
               formatElapsed(remaining),
-              style: OpsType.timer.copyWith(fontSize: 28),
+              style: OpsType.timer.copyWith(fontSize: 26, color: color),
             ),
           ],
         ),
@@ -443,222 +400,218 @@ class _ImposterCard extends StatelessWidget {
         ? '${_sabotageKind(sabotage.kind)} active · view status'
         : 'Power used · view status';
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: ConsolePanel(
-        backgroundColor: OpsColors.purpleDim,
-        accent: OpsColors.purple,
+    return GlowCard(
+      color: OpsColors.impostor,
+      child: InkWell(
         onTap: () => _openSabotage(context),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: OpsColors.purple,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.bolt, color: OpsColors.gold),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Imposter power',
-                          maxLines: 2,
-                          style: theme.textTheme.titleMedium,
-                        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              const IconTile(icon: Icons.bolt, color: OpsColors.impostor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Imposter power',
+                      maxLines: 2,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: OpsColors.impostor,
                       ),
-                      const SizedBox(width: 8),
-                      const StatusPill(
-                        label: 'IMPOSTER',
-                        variant: StatusPillVariant.imposter,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: OpsColors.muted,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: OpsColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: OpsColors.muted),
-          ],
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: OpsColors.impostor),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _ActiveCard extends StatelessWidget {
-  const _ActiveCard({required this.session, required this.task});
+/// List order and colour. Blackouts are deliberately absent: marking a riddle
+/// as blacked out would reveal which zone it is in.
+enum _RiddleStatus {
+  inProgress('In progress', OpsColors.taskStarted, Icons.timer_outlined),
+  paused('Paused', OpsColors.orange, Icons.pause),
+  arrived('Arrived', OpsColors.crewmate, Icons.place_outlined),
+  todo('Not started', OpsColors.taskTodo, Icons.search),
+  completed('Completed', OpsColors.taskDone, Icons.check);
 
-  final SessionInfo session;
-  final TaskView? task;
+  const _RiddleStatus(this.label, this.color, this.icon);
+
+  final String label;
+  final Color color;
+  final IconData icon;
+
+  /// Card border/glow. White glows read as noise, so not-started uses purple.
+  Color get accent => this == todo ? OpsColors.glow : color;
+}
+
+class _RiddleList extends StatelessWidget {
+  const _RiddleList({required this.snapshot, required this.enabled});
+
+  final GameSnapshot snapshot;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final active = snapshot.session;
+    final paused = {
+      for (final session in snapshot.pausedSessions) session.taskId: session,
+    };
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: ConsolePanel(
-        accent: OpsColors.cyan,
-        onTap: task == null ? null : () => _openRiddle(context, task!),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.timer_outlined, color: OpsColors.cyan),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Riddle in progress',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  formatElapsed(session.elapsedSeconds),
-                  style: OpsType.timer.copyWith(fontSize: 22),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(task?.riddleMd ?? 'Return to your current riddle.'),
-          ],
+    final rows = [
+      for (final (index, task) in snapshot.tasks.indexed)
+        if (task.state == TaskState.completed)
+          (
+            index: index,
+            task: task,
+            status: _RiddleStatus.completed,
+            session: null,
+          )
+        else if (task.id == active?.taskId)
+          (
+            index: index,
+            task: task,
+            status: _RiddleStatus.inProgress,
+            session: active,
+          )
+        else if (paused[task.id] case final session?)
+          (
+            index: index,
+            task: task,
+            status: _RiddleStatus.paused,
+            session: session,
+          )
+        else if (task.state == TaskState.arrived)
+          (
+            index: index,
+            task: task,
+            status: _RiddleStatus.arrived,
+            session: null,
+          )
+        else
+          (index: index, task: task, status: _RiddleStatus.todo, session: null),
+    ];
+    // List.sort is not stable, so the original index breaks ties.
+    rows.sort(
+      (a, b) => a.status.index != b.status.index
+          ? a.status.index - b.status.index
+          : a.index - b.index,
+    );
+
+    final done = rows.where((r) => r.status == _RiddleStatus.completed).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text('Riddles', style: OpsType.titleMedium),
+              ),
+              Text(
+                '$done/${rows.length} done',
+                style: OpsType.bodySmall.copyWith(color: OpsColors.muted),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _PausedTile extends StatelessWidget {
-  const _PausedTile({
-    required this.session,
-    required this.task,
-    required this.enabled,
-  });
-
-  final SessionInfo session;
-  final TaskView task;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        enabled: enabled,
-        leading: const Icon(Icons.pause_circle_outline, color: OpsColors.cyan),
-        title: Text(task.riddleMd),
-        subtitle: Text('Paused · ${formatElapsed(session.elapsedSeconds)}'),
-        onTap: enabled ? () => _openRiddle(context, task) : null,
-      ),
-    );
-  }
-}
-
-class _ZoneSection extends StatelessWidget {
-  const _ZoneSection({
-    required this.zone,
-    required this.tasks,
-    required this.enabled,
-  });
-
-  final ZoneView zone;
-  final List<TaskView> tasks;
-  final bool enabled;
-
-  void _openSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => ZoneSheet(
-        zone: zone,
-        tasks: tasks,
-        enabled: enabled,
-        onOpen: (task) {
-          Navigator.of(sheetContext).pop();
-          _openRiddle(context, task);
-        },
-        onGate: (task) {
-          Navigator.of(sheetContext).pop();
-          _openGate(context, task);
-        },
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _openSheet(context),
+        if (rows.isEmpty)
+          const GlowCard(
+            color: OpsColors.glow,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Riddles here',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (zone.blackedOut)
-                    const StatusPill(
-                      label: 'Blacked out',
-                      variant: StatusPillVariant.imposter,
-                    ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    Icons.chevron_right,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Move into a zone to unlock riddles.',
+                style: OpsType.bodyMedium,
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          for (final task in tasks)
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                title: Text(task.riddleMd),
-                subtitle: Text(_stateLabel(task.state)),
-                trailing: task.gateRequired && !task.gatePassed
-                    ? const StatusPill(
-                        label: 'Gate',
-                        variant: StatusPillVariant.gate,
-                      )
-                    : null,
-                onTap: !enabled || task.state == TaskState.completed
-                    ? null
-                    : task.gateRequired && !task.gatePassed
-                    ? () => _openGate(context, task)
-                    : () => _openRiddle(context, task),
-              ),
-            ),
-        ],
+        for (final row in rows)
+          _RiddleRow(
+            task: row.task,
+            status: row.status,
+            session: row.session,
+            enabled: enabled,
+          ),
+      ],
+    );
+  }
+}
+
+class _RiddleRow extends StatelessWidget {
+  const _RiddleRow({
+    required this.task,
+    required this.status,
+    required this.session,
+    required this.enabled,
+  });
+
+  final TaskView task;
+  final _RiddleStatus status;
+  final SessionInfo? session;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final gated =
+        session == null &&
+        status != _RiddleStatus.completed &&
+        task.gateRequired &&
+        !task.gatePassed;
+    final elapsed = session == null
+        ? ''
+        : ' · ${formatElapsed(session!.elapsedSeconds)}';
+
+    final tappable = enabled && status != _RiddleStatus.completed;
+
+    return GlowCard(
+      color: status.accent,
+      child: ListTile(
+        enabled: enabled,
+        contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+        leading: IconTile(icon: status.icon, color: status.color),
+        title: Text(
+          task.riddleMd,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: OpsType.titleSmall.copyWith(color: status.color),
+        ),
+        subtitle: Text(
+          '${status.label}$elapsed',
+          style: OpsType.bodySmall.copyWith(
+            color: status.color.withValues(alpha: 0.75),
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (gated)
+              const StatusPill(label: 'Gate', variant: StatusPillVariant.gate),
+            if (tappable) Icon(Icons.chevron_right, color: status.accent),
+          ],
+        ),
+        onTap: !tappable
+            ? null
+            : gated
+            ? () => _openGate(context, task)
+            : () => _openRiddle(context, task),
       ),
     );
   }
@@ -788,31 +741,6 @@ class _EndedBody extends StatelessWidget {
   }
 }
 
-class _EmptyBody extends StatelessWidget {
-  const _EmptyBody();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.travel_explore, size: 64, color: OpsColors.cyan),
-            const SizedBox(height: 16),
-            Text(
-              'Move into a zone to unlock riddles.',
-              textAlign: TextAlign.center,
-              style: OpsType.bodyLarge,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ErrorBody extends StatelessWidget {
   const _ErrorBody({required this.message});
 
@@ -843,14 +771,6 @@ class _ErrorBody extends StatelessWidget {
       ),
     );
   }
-}
-
-String _stateLabel(TaskState state) {
-  return switch (state) {
-    TaskState.unlocked => 'Unlocked',
-    TaskState.arrived => 'Arrived',
-    TaskState.completed => 'Completed',
-  };
 }
 
 bool _showsMap(String phase) {

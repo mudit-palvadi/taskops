@@ -17,12 +17,12 @@ const campusZoom = 16.5;
 const campusMaxZoom = 19.0;
 const campusBoundsMargin = 0.002;
 
-enum ZoneVisual { normal, revealed, unread, unexplored, blackedOut }
+/// No completion visual: flags mark finished tasks, never whole zones.
+enum ZoneVisual { normal, unread, unexplored, blackedOut }
 
 extension ZoneVisualWire on ZoneVisual {
   String get wire => switch (this) {
     ZoneVisual.normal => 'normal',
-    ZoneVisual.revealed => 'revealed',
     ZoneVisual.unread => 'unread',
     ZoneVisual.unexplored => 'unexplored',
     ZoneVisual.blackedOut => 'blacked_out',
@@ -145,6 +145,7 @@ class MapRenderModel {
       selfFeatures.add(
         _pointFeature(fix.lng, fix.lat, {
           if (fix.accuracyM != null) 'accuracy_m': fix.accuracyM,
+          if (fix.heading != null) 'heading': fix.heading,
         }),
       );
       final accuracy = _accuracyPolygon(fix);
@@ -256,10 +257,6 @@ class MapRenderModel {
     if (!forceExplored && !zone.explored) return ZoneVisual.unexplored;
     if (zone.blackedOut) return ZoneVisual.blackedOut;
     if (zone.hasUnreadRiddle) return ZoneVisual.unread;
-    final tasks = snapshot.tasksForZone(zone.id);
-    if (tasks.any((task) => task.state != TaskState.completed)) {
-      return ZoneVisual.revealed;
-    }
     return ZoneVisual.normal;
   }
 

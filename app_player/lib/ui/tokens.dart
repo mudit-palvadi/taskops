@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 
-/// "Mission Console" palette. Dark-only; never derive these from a seed.
+/// Among Us palette on deep-indigo space. Dark-only; never derive from a seed.
 abstract final class OpsColors {
   // Surfaces.
-  static const Color space = Color(0xFF0B0D17);
-  static const Color panel = Color(0xFF171B2E);
-  static const Color raised = Color(0xFF1F2540);
+  static const Color space = Color(0xFF0A0718);
+  static const Color panel = Color(0xFF17122E);
+  static const Color raised = Color(0xFF221A42);
 
-  // Brand.
+  /// Translucent card fill so the starfield shows through.
+  static const Color glass = Color(0xCC17122E);
+
+  // Task list text, as in the game: white unstarted, yellow started, green done.
+  static const Color taskTodo = Color(0xFFFFFFFF);
+  static const Color taskStarted = Color(0xFFFFFF00);
+  static const Color taskDone = Color(0xFF00DD00);
+
+  /// Palette.CrewmateBlue and Palette.ImpostorRed.
+  static const Color crewmate = Color(0xFF8CFFFF);
+  static const Color impostor = Color(0xFFFF1919);
+
+  // Player colours.
   static const Color cyan = Color(0xFF38FEDC);
   static const Color yellow = Color(0xFFF5F557);
   static const Color purple = Color(0xFF6B2FBB);
@@ -25,20 +37,23 @@ abstract final class OpsColors {
   static const Color redDim = Color(0xFF3A0D0D);
 
   // Text.
-  static const Color text = Color(0xFFF2F5FF);
-  static const Color muted = Color(0xFF97A2C8);
+  static const Color text = Color(0xFFFFFFFF);
+  static const Color muted = Color(0xFFA79BC9);
   static const Color redText = Color(0xFFFFD9D9);
 
   // Lines and accents.
-  static const Color bevel = Color(0xFF3C4666);
-  static const Color outlineVariant = Color(0xFF2A3150);
-  static const Color outline = Color(0xFF0A0C16);
-  static const Color visor = Color(0xFFA8D8FF);
-  static const Color shadow = Color(0xFF070912);
+  static const Color bevel = Color(0xFF3B2F66);
+  static const Color outlineVariant = Color(0xFF2A2150);
+  static const Color outline = Color(0xFF05030D);
+  static const Color visor = Color(0xFF93C9DA);
+  static const Color shadow = Color(0xFF05030D);
+
+  /// Purple accent for neutral cards, as in the reference boards.
+  static const Color glow = Color(0xFF8B5CF6);
 
   // Disabled.
-  static const Color disabled = Color(0xFF3A3F55);
-  static const Color disabledText = Color(0xFF6E7694);
+  static const Color disabled = Color(0xFF2E2648);
+  static const Color disabledText = Color(0xFF7A6FA0);
 }
 
 /// Phone-scale geometry: roughly half of the reference board.

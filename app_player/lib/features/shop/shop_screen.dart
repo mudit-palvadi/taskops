@@ -6,10 +6,8 @@ import '../../core/ids.dart';
 import '../../domain/game_snapshot.dart';
 import '../../ui/tokens.dart';
 import '../../ui/theme.dart';
-import '../../ui/widgets/arcade_button.dart';
 import '../../ui/widgets/console_nav_bar.dart';
-import '../../ui/widgets/console_panel.dart';
-import '../../ui/widgets/sprite_asset.dart';
+import '../../ui/widgets/glow_card.dart';
 import '../../ui/widgets/stat_chip.dart';
 import '../home/snapshot_repository.dart';
 import '../radar/radar_overlay.dart';
@@ -192,9 +190,9 @@ class _ShopScreenState extends State<ShopScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: StatChip(
-                    icon: Icons.bolt_outlined,
+                    icon: Icons.bolt,
                     value: '${snapshot.team.energy}',
-                    color: OpsColors.cyan,
+                    color: OpsColors.yellow,
                   ),
                 ),
               ],
@@ -232,34 +230,40 @@ class _ShopScreenState extends State<ShopScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppTokens.gutter),
         children: [
-          if (snapshot.stale) ...[
-            const ConsolePanel(
-              backgroundColor: OpsColors.yellowDim,
-              accent: OpsColors.yellow,
-              padding: EdgeInsets.all(12),
-              child: Text('Offline — showing the last saved shop.'),
-            ),
-            const SizedBox(height: 12),
-          ],
-          _EnergyCard(energy: snapshot.team.energy),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Text('Items', style: theme.textTheme.titleMedium),
-              const Spacer(),
-              Text(
-                'Prices in energy',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: OpsColors.muted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (items.isEmpty)
-            const ConsolePanel(
+          if (snapshot.stale)
+            const GlowCard(
+              color: OpsColors.yellow,
               child: Padding(
-                padding: EdgeInsets.all(4),
+                padding: EdgeInsets.all(14),
+                child: Text('Offline — showing the last saved shop.'),
+              ),
+            ),
+          _EnergyCard(energy: snapshot.team.energy),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
+            child: Row(
+              children: [
+                Text(
+                  'ITEMS',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: OpsColors.muted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'Prices in energy',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: OpsColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (items.isEmpty)
+            const GlowCard(
+              color: OpsColors.bevel,
+              child: Padding(
+                padding: EdgeInsets.all(16),
                 child: Text('The shop is empty right now.'),
               ),
             )
@@ -300,41 +304,35 @@ class _EnergyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return ConsolePanel(
-      accent: OpsColors.yellow,
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: OpsColors.gold,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.bolt, size: 30, color: OpsColors.outline),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Energy balance',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: OpsColors.muted,
+    return GlowCard(
+      color: OpsColors.gold,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const IconTile(icon: Icons.bolt, color: OpsColors.gold, size: 52),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Energy balance',
+                    style: OpsType.bodySmall.copyWith(color: OpsColors.muted),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$energy energy',
-                  style: OpsType.timer.copyWith(fontSize: 32),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '$energy energy',
+                    style: OpsType.timer.copyWith(
+                      fontSize: 26,
+                      color: OpsColors.gold,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -382,9 +380,11 @@ class _ShopItemCard extends StatelessWidget {
     final theme = Theme.of(context);
     final limit = item.purchaseLimit;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: ConsolePanel(
+    return GlowCard(
+      color: OpsColors.bevel,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -403,45 +403,60 @@ class _ShopItemCard extends StatelessWidget {
                         _description,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: OpsColors.muted,
+                          height: 1.35,
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _Meta(
+                            icon: Icons.inventory_2_outlined,
+                            label: 'Owned $owned',
+                          ),
+                          if (shieldActive)
+                            const _Meta(
+                              icon: Icons.shield_outlined,
+                              label: 'Active',
+                              color: OpsColors.crewmate,
+                            )
+                          else if (used)
+                            const _Meta(
+                              icon: Icons.check_circle_outline,
+                              label: 'Used',
+                              color: OpsColors.crewmate,
+                            )
+                          else if (limit == null)
+                            const _Meta(
+                              icon: Icons.all_inclusive,
+                              label: 'No limit',
+                            )
+                          else
+                            _Meta(
+                              icon: Icons.shopping_bag_outlined,
+                              label: _limitReached
+                                  ? 'Limit reached'
+                                  : 'Limit $limit',
+                              color: _limitReached ? OpsColors.redText : null,
+                            ),
+                        ],
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 14,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _Meta(icon: Icons.inventory_2_outlined, label: 'Owned $owned'),
-                if (shieldActive)
-                  const _Meta(
-                    icon: Icons.shield_outlined,
-                    label: 'Active',
-                    color: OpsColors.cyan,
-                  )
-                else if (used)
-                  const _Meta(
-                    icon: Icons.check_circle_outline,
-                    label: 'Used',
-                    color: OpsColors.cyan,
-                  )
-                else if (limit == null)
-                  const _Meta(icon: Icons.all_inclusive, label: 'No limit')
-                else
-                  _Meta(
-                    icon: Icons.shopping_bag_outlined,
-                    label: _limitReached ? 'Limit reached' : 'Limit $limit',
-                    color: _limitReached ? OpsColors.redText : null,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
+            const Divider(height: 24),
             Row(
               children: [
+                Icon(
+                  Icons.bolt,
+                  size: 18,
+                  color: _notPriced ? OpsColors.muted : OpsColors.gold,
+                ),
+                const SizedBox(width: 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,56 +465,54 @@ class _ShopItemCard extends StatelessWidget {
                         _notPriced ? 'Not priced' : '${item.cost} energy',
                         style: OpsType.code.copyWith(
                           fontSize: 14,
-                          letterSpacing: 1,
-                          color: _notPriced ? OpsColors.muted : OpsColors.cyan,
+                          letterSpacing: 0.5,
+                          color: _notPriced ? OpsColors.muted : OpsColors.text,
                         ),
                       ),
-                      if (_shortOnEnergy) ...[
-                        const SizedBox(height: 2),
+                      if (_shortOnEnergy)
                         Text(
                           'Need ${item.cost! - energy} more',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: OpsColors.redText,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
                 if (onUse != null) ...[
-                  TextButton(
+                  OutlinedButton(
                     key: ValueKey('shop-use-${item.code}'),
                     onPressed: onUse,
-                    child: const Text('Use'),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                const SizedBox(width: 12),
-                SizedBox(
-                  height: 40,
-                  child: ArcadeButton(
-                    child: FilledButton(
-                      key: ValueKey('shop-buy-${item.code}'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(84, 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: _notPriced || _limitReached ? null : onBuy,
-                      child: Text(
-                        _notPriced
-                            ? 'Soon'
-                            : shieldActive
-                            ? 'Active'
-                            : used
-                            ? 'Used'
-                            : _limitReached
-                            ? 'Max'
-                            : 'Buy',
+                    style: _compactButton(
+                      OutlinedButton.styleFrom(
+                        foregroundColor: OpsColors.crewmate,
+                        backgroundColor: Colors.transparent,
+                        side: const BorderSide(color: OpsColors.crewmate),
                       ),
                     ),
+                    child: const Text('Use'),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                FilledButton(
+                  key: ValueKey('shop-buy-${item.code}'),
+                  style: _compactButton(
+                    FilledButton.styleFrom(
+                      backgroundColor: OpsColors.glow,
+                      foregroundColor: OpsColors.text,
+                    ),
+                  ),
+                  onPressed: _notPriced || _limitReached ? null : onBuy,
+                  child: Text(
+                    _notPriced
+                        ? 'Soon'
+                        : shieldActive
+                        ? 'Active'
+                        : used
+                        ? 'Used'
+                        : _limitReached
+                        ? 'Max'
+                        : 'Buy',
                   ),
                 ),
               ],
@@ -518,33 +531,31 @@ class _ItemBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final sprite = switch (code) {
-      'shield' => 'assets/sprites/icon_shield.png',
-      'radar' => 'assets/sprites/icon_radar.png',
-      'hint' => 'assets/sprites/icon_hint.png',
-      _ => null,
+    final color = switch (code) {
+      'shield' => OpsColors.crewmate,
+      'radar' => OpsColors.glow,
+      'hint' => OpsColors.yellow,
+      _ => OpsColors.muted,
     };
-
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Center(
-        child: sprite == null
-            ? Icon(_iconFor(code), color: scheme.onSecondaryContainer)
-            : SpriteAsset(
-                sprite,
-                size: 32,
-                errorBuilder: (context, error, stackTrace) =>
-                    Icon(_iconFor(code), color: scheme.onSecondaryContainer),
-              ),
-      ),
-    );
+    return IconTile(icon: _iconFor(code), color: color, size: 48);
   }
+}
+
+/// Slim, borderless button shape for the item rows; the theme default is the
+/// chunky outlined arcade style.
+ButtonStyle _compactButton(ButtonStyle base) {
+  return base.copyWith(
+    minimumSize: const WidgetStatePropertyAll(Size(76, 38)),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
+    shape: const WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+    ),
+    textStyle: WidgetStatePropertyAll(
+      OpsType.labelLarge.copyWith(fontSize: 14, letterSpacing: 0.3),
+    ),
+  );
 }
 
 class _Meta extends StatelessWidget {
@@ -692,23 +703,25 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
             ],
             if (insufficient) ...[
               const SizedBox(height: 16),
-              ConsolePanel(
-                backgroundColor: OpsColors.redDim,
-                accent: OpsColors.red,
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    const Icon(Icons.bolt_outlined, color: OpsColors.redText),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'You need ${cost - widget.energy} more energy.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: OpsColors.text,
+              GlowCard(
+                color: OpsColors.impostor,
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.bolt_outlined, color: OpsColors.redText),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'You need ${cost - widget.energy} more energy.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: OpsColors.text,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

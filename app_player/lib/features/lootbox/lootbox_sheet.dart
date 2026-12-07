@@ -273,8 +273,8 @@ class _LootboxBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sprite = tier == 'rare'
-        ? 'assets/sprites/marker_supply.png'
-        : 'assets/sprites/marker_crate.png';
+        ? 'assets/sprites/marker_chest_rare.png'
+        : 'assets/sprites/marker_chest.png';
 
     return Container(
       width: 52,
@@ -356,7 +356,7 @@ class _Reveal extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final imposter = result.isImposterReward;
-    final chest = tier == 'rare' ? 'marker_supply' : 'marker_crate';
+    final chest = tier == 'rare' ? 'marker_chest_rare' : 'marker_chest';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

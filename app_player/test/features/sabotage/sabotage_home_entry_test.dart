@@ -84,7 +84,7 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Riddle in progress'), findsOneWidget);
+    expect(find.text('In progress · 1:33'), findsOneWidget);
     expect(snapshots.fetches, 2);
   });
 

@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../ui/tokens.dart';
 import '../../ui/widgets/arcade_button.dart';
 import '../../ui/widgets/console_panel.dart';
-import '../../ui/widgets/crewmate_avatar.dart';
 import 'auth_cubit.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -59,13 +58,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Center(
-                            child: CrewmateAvatar(
-                              size: 104,
-                              teamColor: OpsColors.red,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
                           Text(
                             'Task Ops 5',
                             textAlign: TextAlign.center,
