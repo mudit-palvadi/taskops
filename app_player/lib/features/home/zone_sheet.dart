@@ -104,7 +104,7 @@ class _ZoneTaskTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(icon, color: theme.colorScheme.primary),
-        title: Text(task.riddleMd),
+        title: Text(task.displayName),
         subtitle: Text(subtitle),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

@@ -289,7 +289,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('TASKOPS'), findsOneWidget);
-    expect(find.text('Find the red door.'), findsWidgets);
+    expect(find.text('Red Door'), findsWidgets);
     expect(find.text('Paused · 4:00'), findsOneWidget);
   });
 
@@ -349,7 +349,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No team with that name.'), findsOneWidget);
-    expect(find.text('Find the red door.'), findsNothing);
+    expect(find.text('Red Door'), findsNothing);
   });
 
   testWidgets('a team signs out from settings', (tester) async {

@@ -588,7 +588,7 @@ class _RiddleRow extends StatelessWidget {
         contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
         leading: IconTile(icon: status.icon, color: status.color),
         title: Text(
-          task.riddleMd,
+          task.displayName,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: OpsType.titleSmall.copyWith(color: status.color),

@@ -15,6 +15,7 @@ void main() {
     expect(snapshot.pausedSessions.single.taskId, 't2');
     expect(snapshot.zones.length, 2);
     expect(snapshot.tasksForZone('z1').single.riddleMd, 'Find the red door.');
+    expect(snapshot.tasksForZone('z1').single.name, 'Red Door');
     expect(snapshot.zoneById('z1')?.label, 'A1');
     expect(snapshot.taskById('t2')?.gateRequired, isTrue);
     expect(snapshot.taskById('t1')?.lat, 12.9716);

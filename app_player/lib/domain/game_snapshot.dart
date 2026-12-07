@@ -96,11 +96,22 @@ class TaskView {
     required this.lng,
     required this.gateRequired,
     required this.gatePassed,
+    this.name = '',
   });
 
   final String id;
   final String zoneId;
   final String riddleMd;
+
+  /// The short riddle name (the station it belongs to). Lists show this; the
+  /// full [riddleMd] stays on the riddle screen.
+  final String name;
+
+  String get displayName {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? 'Riddle' : trimmed;
+  }
+
   final TaskState state;
   final int basePoints;
   final double? lat;
@@ -113,6 +124,7 @@ class TaskView {
       id: json['id'] as String,
       zoneId: json['zone_id'] as String,
       riddleMd: json['riddle_md'] as String? ?? '',
+      name: json['name'] as String? ?? '',
       state: switch (json['state']) {
         'arrived' => TaskState.arrived,
         'completed' => TaskState.completed,
