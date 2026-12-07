@@ -120,7 +120,9 @@ Total task score = (base points × time multiplier) + volunteer points
 - Lootboxes exist at fixed points and are revealed when the team is nearby.
 - A lootbox has one global state. The first team to claim it wins; later arrivals see
   "Already Looted".
-- Rewards are energy, points, or imposter power.
+- Rewards are energy, points, or imposter power, rolled at claim time from the event drop tables.
+- Between slots, the admin reset returns every box to `available` at its original fixed point; only
+  the claims are cleared.
 - Imposter power does not appear before minute 20.
 - Exact reward weights are **open** (§8).
 
@@ -264,6 +266,9 @@ any station, plus:
 - Correct points with a reason; void an award.
 - See their own rotating passcode and force a rotation.
 - Review the audit log and export final standings.
+- Run multiple slots: reset between slots archives the current slot, clears points, energy, progress,
+  claims, and lootbox claims, keeps teams, riddles, zones, stations, and fixed lootbox locations, and
+  sets the next slot's start time and starting energy.
 
 ## 6. Numbers the product claims
 
@@ -345,8 +350,9 @@ Test/demo data is clearly labelled and does not decide these values.
 20. **Zone-block duration and shield duration** — the block is 5–10 minutes in §3.8; the exact
     block and the shield duration are open. One shield purchase per team is fixed. *The demo seed
     uses 600 seconds for the shield.*
-21. **Task energy reward** — energy awarded when a task is redeemed. *The demo seed uses 50 as a
+21. **Task energy reward** - energy awarded when a task is redeemed. *The demo seed uses 50 as a
     placeholder.*
+22. **Starting energy after a slot reset** — admin-entered per slot; the demo default is 100.
 
 **Resolved 2026-12-02 (A + B):** per-volunteer codes, station-scoped; an admin code works at any
 station; pauses are audited; one station per volunteer, many volunteers per station; admin creates,

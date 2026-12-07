@@ -56,6 +56,9 @@ station-scoped.
 - Local: `supabase db reset` recreates the event, zones, tasks, team, and volunteer.
 - Remote: run the contents of `supabase/seed.sql`. It deletes and recreates only the demo event
   and demo auth users; it does not touch the admin or other events.
+- Between two demo slots: use **Admin console → Event phase → Reset for next slot**. It archives the
+  current slot, clears scores/energy/progress/claims, restores the same fixed lootboxes, and sets the
+  next start time plus starting energy. Use **Slot archives** to download the archived slot JSON.
 - The demo event and accounts are safe to delete after testing.
 
 ## Notes

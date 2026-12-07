@@ -3,6 +3,7 @@
 Future<void> downloadCsv({
   required String fileName,
   required String csv,
+  String mimeType = 'text/csv',
 }) async {
-  throw UnsupportedError('CSV downloads are only available in the web build.');
+  throw UnsupportedError('Downloads are only available in the web build.');
 }

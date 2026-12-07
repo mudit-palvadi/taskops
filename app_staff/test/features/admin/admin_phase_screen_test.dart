@@ -75,4 +75,73 @@ void main() {
 
     expect(find.text('Live'), findsOneWidget);
   });
+
+  testWidgets('reset archives the slot and returns to lobby', (tester) async {
+    final repository = FakeAdminRepository();
+    await pumpPhase(tester, repository);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('phase_reset_slot')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('phase_reset_slot')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset slot 1?'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('slot_confirm_name')),
+      'Demo Event',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('slot_reset_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(repository.resetSlotCalls, 1);
+    expect(repository.lastStartingEnergy, 100);
+    expect(repository.lastConfirm, 'Demo Event');
+    expect(find.text('Lobby'), findsOneWidget);
+    expect(find.byKey(const Key('phase_notice')), findsOneWidget);
+    expect(find.textContaining('Slot 1 archived'), findsOneWidget);
+  });
+
+  testWidgets('a reset failure is shown and keeps the phase', (tester) async {
+    final repository = FakeAdminRepository()
+      ..resetSlotError = const AdminFailure('Start the current slot first.');
+    await pumpPhase(tester, repository);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('phase_reset_slot')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('phase_reset_slot')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('slot_confirm_name')),
+      'Demo Event',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('slot_reset_confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('phase_error')), findsOneWidget);
+    expect(find.text('Start the current slot first.'), findsOneWidget);
+    expect(find.text('Live'), findsOneWidget);
+  });
+
+  testWidgets('slot archives are listed', (tester) async {
+    final repository = FakeAdminRepository();
+    await pumpPhase(tester, repository);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('phase_slot_archives')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('phase_slot_archives')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Slot archives'), findsWidgets);
+    expect(find.text('Slot 1'), findsNWidgets(2));
+    expect(find.byKey(const Key('slot_archive_download_1')), findsOneWidget);
+  });
 }

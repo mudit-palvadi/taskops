@@ -198,3 +198,19 @@ checks are done; the two-client blackout and phone-browser camera checks remain.
   `015_meltdown` at **54**. The migration is applied to the remote demo project and a live
   `rpc_event_snapshot` call succeeds. Player **v0.0.14-alpha** (version code **1017**) is uploaded to
   the Play alpha track.
+
+## Slot reset (2026-12-07)
+
+- **DB:** `20261206190000_a_slot_reset.sql` adds `events.current_slot` and `event_slot_archives`
+  (unique per event/slot). `rpc_admin_reset_slot(event, starts_at, starting_energy, confirm)` builds a
+  slot archive, deletes sessions/claims/check-ins/ledgers/items/positions/visits/reveals/sabotage/
+  blackouts, returns lootboxes to `available`, resets teams, advances the slot, and returns the event
+  to lobby. The previous duration is preserved. `rpc_admin_slot_archives`/`rpc_admin_slot_archive`
+  expose the archives; `rpc_admin_events` now returns `current_slot`.
+- **UI:** Event phase shows the current slot, a **Reset for next slot** dialog (next start date/time,
+  starting energy, type-the-event-name confirmation), and a **Slot archives** dialog with JSON
+  download.
+- **Lootboxes:** fixed spawn points from `lootbox_spawns` (one per zone, every fifth rare); the reset
+  restores the same boxes and clears claims. Rewards remain a random roll at claim time.
+- **Verification:** DB suite **543** assertions (`026_slot_reset` 40); staff **98** tests, analyze and
+  format clean. Remote migration pending.

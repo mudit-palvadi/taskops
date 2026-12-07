@@ -370,7 +370,7 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, staff_passcode_epoch` | one row per run or heat; the static `event_passcode_hash` is no longer used; `staff_passcodes` owns the rotating codes |
+| `events` | `id, name, phase, starts_at, ends_at, timezone, campus_bbox, current_slot, staff_passcode_epoch` | one row per run or heat; `current_slot` drives slot resets; the static `event_passcode_hash` is no longer used; `staff_passcodes` owns the rotating codes |
 | `staff_passcodes` | `staff_id, event_id, code, window_start, expires_at, epoch` | RLS-denied; current and previous windows kept for grace; codes unique per event |
 | `game_config` | `event_id, key, value jsonb, version` | every tunable rule |
 | `game_config_history` | `id, event_id, key, value, version, changed_at, changed_by` | every version, for dispute replay |
@@ -409,6 +409,7 @@ erDiagram
 | `meltdowns` | `id, sabotage_id, started_at, expires_at, state, penalty_pct, spared_team_ids` | `state ∈ active, resolved, failed`; spared teams are the shields consumed at start |
 | `meltdown_sites` | `id, meltdown_id, label, lat, lng, qr_code unique, state, cleared_by_team_id, cleared_at` | two rows per meltdown |
 | `meltdown_fixes` | `meltdown_id, team_id, site_id, confirmed_at` | `unique(meltdown_id, team_id)` and `unique(meltdown_id, site_id)` |
+| `event_slot_archives` | `id, event_id, slot_no, created_at, created_by, starts_at, starting_energy, payload` | one JSON archive per reset slot; `unique(event_id, slot_no)`; RLS-denied, read through admin RPCs |
 | `items` | `code, name, cost, purchase_limit, config jsonb` | catalog |
 | `team_items` | `team_id, item_code, qty, used_at` | |
 | `shop_purchases` | `id, team_id, item_code, cost, idempotency_key unique, payload jsonb` | replay-safe; the payload is the idempotent response |
@@ -465,6 +466,8 @@ All functions are `security definer` with `search_path = ''`. Every mutating RPC
 | `rpc_admin_positions(event_id, updated_since)` | admin | latest team positions for the live map; pull |
 | `rpc_admin_meltdown(event_id)` | admin | latest meltdown and both site QR codes for P-19 |
 | `rpc_admin_rotate_passcode()` | admin | bumps the event epoch, rotating every staff code; audited |
+| `rpc_admin_reset_slot(event, starts_at, starting_energy, confirm)` | admin | archives the current slot, clears play rows and lootbox claims, resets teams and fixed lootboxes, advances `current_slot`, and returns the event to lobby; audited |
+| `rpc_admin_slot_archives(event)` / `rpc_admin_slot_archive(event, slot)` | admin | lists and returns per-slot archives for export |
 | `rpc_admin_staff_*` | admin | bulk volunteer/station management, audited |
 | `rpc_admin_stations_*` | admin | station management, audited |
 | `rpc_admin_audit(...)` / standings export | admin | audit and export; names to be confirmed as additive |
@@ -972,6 +975,12 @@ using the `service_role` key.
   ledgers, and play rows as JSON in `event_archives`, then deletes the play rows. The event, teams,
   tasks, zones, stations, staff, config, and audit log remain. `rpc_admin_event_archive(event_id)`
   returns the stored snapshot for export.
+- Between slots: `rpc_admin_reset_slot` stores the current slot in `event_slot_archives`, clears
+  sessions/claims/check-ins/ledgers/items/positions/visits/reveals/sabotage/blackouts, returns every
+  lootbox to `available` at its fixed spawn, resets teams to 0 points and the chosen starting energy,
+  advances `events.current_slot`, and returns the event to lobby with the new `starts_at`. The event
+  duration is preserved. Slot archives are read with `rpc_admin_slot_archives` and
+  `rpc_admin_slot_archive`.
 - **Mapbox token:** public tokens cannot be URL-restricted for mobile, so the token is rotated
   immediately after the event, and account usage is checked during it. A leaked token is the main
   cost risk in the stack.

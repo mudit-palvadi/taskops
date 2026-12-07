@@ -22,12 +22,14 @@ class AdminPhaseReady extends AdminPhaseState {
     required this.selectedId,
     this.busy = false,
     this.message,
+    this.notice,
   });
 
   final List<AdminEvent> events;
   final String selectedId;
   final bool busy;
   final String? message;
+  final String? notice;
 
   AdminEvent? get selected {
     for (final event in events) {
@@ -77,6 +79,7 @@ class AdminPhaseCubit extends Cubit<AdminPhaseState> {
           events: current.events,
           selectedId: eventId,
           message: current.message,
+          notice: current.notice,
         ),
       );
     }
@@ -116,7 +119,12 @@ class AdminPhaseCubit extends Cubit<AdminPhaseState> {
           events: [
             for (final item in current.events)
               if (item.id == event.id)
-                AdminEvent(id: item.id, name: item.name, phase: phase)
+                AdminEvent(
+                  id: item.id,
+                  name: item.name,
+                  phase: phase,
+                  currentSlot: item.currentSlot,
+                )
               else
                 item,
           ],
@@ -163,6 +171,84 @@ class AdminPhaseCubit extends Cubit<AdminPhaseState> {
     } finally {
       _busy = false;
     }
+  }
+
+  Future<void> resetSlot({
+    required DateTime startsAt,
+    required int startingEnergy,
+    required String confirm,
+  }) async {
+    final ready = state is AdminPhaseReady ? state as AdminPhaseReady : null;
+    if (isClosed || ready == null || _busy) return;
+    final event = ready.selected;
+    if (event == null) return;
+
+    _busy = true;
+    emit(
+      AdminPhaseReady(
+        events: ready.events,
+        selectedId: ready.selectedId,
+        busy: true,
+      ),
+    );
+    try {
+      final result = await _repository.resetSlot(
+        eventId: event.id,
+        startsAt: startsAt,
+        startingEnergy: startingEnergy,
+        confirm: confirm,
+      );
+      if (isClosed) return;
+      final events = await _repository.events();
+      if (isClosed) return;
+      final archived = result['archived_slot'];
+      final next = result['next_slot'];
+      emit(
+        AdminPhaseReady(
+          events: events,
+          selectedId: event.id,
+          notice:
+              'Slot $archived archived. Slot $next is ready; '
+              'start it when you are ready.',
+        ),
+      );
+    } on AdminFailure catch (error) {
+      if (!isClosed) {
+        emit(
+          AdminPhaseReady(
+            events: ready.events,
+            selectedId: ready.selectedId,
+            message: error.message,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!isClosed) {
+        emit(
+          AdminPhaseReady(
+            events: ready.events,
+            selectedId: ready.selectedId,
+            message: 'Could not reset the slot. Try again.',
+          ),
+        );
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<List<AdminSlotArchive>> slotArchives() {
+    final ready = state is AdminPhaseReady ? state as AdminPhaseReady : null;
+    final event = ready?.selected;
+    if (event == null) return Future.value(const []);
+    return _repository.slotArchives(event.id);
+  }
+
+  Future<Map<String, dynamic>> slotArchive(int slotNo) {
+    final ready = state is AdminPhaseReady ? state as AdminPhaseReady : null;
+    final event = ready?.selected;
+    if (event == null) return Future.value(const {});
+    return _repository.slotArchive(event.id, slotNo);
   }
 
   String _keepSelection(List<AdminEvent> events, String? wanted) {
