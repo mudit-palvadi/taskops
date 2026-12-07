@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(10);
+select plan(18);
 
 create temp table am_ids (
   admin_uid uuid,
@@ -62,6 +62,51 @@ update am_ids set team_id = (select id from public.teams where name = 'Map Team'
 insert into public.staff (auth_uid, role, station_id, display_name)
 select admin_uid, 'admin'::public.staff_role, null, 'Map Admin' from am_ids;
 
+insert into public.zones (event_id, q, r, label, geom, center)
+select
+  event_id,
+  1,
+  1,
+  'Z01',
+  extensions.st_geomfromtext(
+    'POLYGON((77.5940 12.9710, 77.5950 12.9710, 77.5950 12.9720, 77.5940 12.9720, 77.5940 12.9710))',
+    4326
+  ),
+  extensions.st_point(77.5946, 12.9716)::extensions.geography
+from am_ids;
+
+insert into public.stations (event_id, name, geom)
+select event_id, 'Map Station',
+  extensions.st_point(77.5946, 12.9716)::extensions.geography
+from am_ids;
+
+insert into public.tasks (
+  event_id, zone_id, station_id, riddle_md, base_points, geom,
+  arrival_radius_m, gate_id
+)
+select
+  am_ids.event_id,
+  z.id,
+  s.id,
+  'Map riddle',
+  100,
+  extensions.st_point(77.5946, 12.9716)::extensions.geography,
+  40,
+  'map-gate'
+from am_ids
+join public.zones z on z.event_id = am_ids.event_id
+join public.stations s on s.event_id = am_ids.event_id;
+
+insert into public.lootboxes (event_id, zone_id, geom, tier, status)
+select
+  am_ids.event_id,
+  z.id,
+  extensions.st_point(77.5947, 12.9716)::extensions.geography,
+  'rare',
+  'available'
+from am_ids
+join public.zones z on z.event_id = am_ids.event_id;
+
 insert into public.positions (
   team_id, geom, accuracy_m, heading_deg, speed_mps, source, updated_at
 )
@@ -118,6 +163,11 @@ select throws_ok(
   'P0001', 'not_admin', 'a team cannot read the meltdown QR payload'
 );
 
+select throws_ok(
+  format('select public.rpc_admin_map_features(%L)', (select event_id from am_ids)),
+  'P0001', 'not_admin', 'a team cannot read the full admin map'
+);
+
 select set_config(
   'request.jwt.claims',
   json_build_object('sub', (select admin_uid from am_ids), 'role', 'authenticated')::text,
@@ -158,6 +208,53 @@ select public.rpc_admin_meltdown((select other_event from am_ids)) as j;
 
 select ok((select j from melt_empty) is null,
   'an event without a meltdown returns null');
+
+select is((select j ->> 'name' from melt_empty), null,
+  'an event without a meltdown returns null');
+
+-- full map overlays -------------------------------------------------------
+create temp table map_features as
+select public.rpc_admin_map_features((select event_id from am_ids)) as j;
+
+select is(jsonb_array_length((select j -> 'zones' from map_features)), 1,
+  'the admin map returns the zone outline');
+
+select is(jsonb_array_length((select j -> 'tasks' from map_features)), 1,
+  'the admin map returns every riddle');
+
+select is(
+  (select (elem ->> 'gate_required')::boolean
+   from jsonb_array_elements((select j -> 'tasks' from map_features)) elem),
+  true,
+  'the task carries its gate state'
+);
+
+select is(
+  (select elem ->> 'zone_label'
+   from jsonb_array_elements((select j -> 'tasks' from map_features)) elem),
+  'Z01',
+  'the task carries its zone label'
+);
+
+select is(jsonb_array_length((select j -> 'stations' from map_features)), 1,
+  'the admin map returns every station');
+
+select is(jsonb_array_length((select j -> 'lootboxes' from map_features)), 1,
+  'the admin map returns every lootbox');
+
+select is(
+  (select (elem ->> 'gate_required')::boolean
+   from jsonb_array_elements((select j -> 'lootboxes' from map_features)) elem),
+  true,
+  'a new lootbox is gated by default'
+);
+
+select is(
+  (select elem -> 'geometry' ->> 'type'
+   from jsonb_array_elements((select j -> 'zones' from map_features)) elem),
+  'Polygon',
+  'the zone outline is GeoJSON'
+);
 
 select * from finish();
 rollback;

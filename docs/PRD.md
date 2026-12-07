@@ -60,6 +60,8 @@ The product is three surfaces over one server-authoritative game state:
 
 ### 3.3 Riddles and the timer
 
+- Every riddle has a **70% chance** to carry a gate when it is created. A gated riddle must pass its
+  mini-game before the riddle session can start; an ungated riddle opens directly.
 - Entering a zone unlocks the riddles of nearby zones. Riddles are presented as **text only**; the
   location they point to is never sent to the device before arrival.
 - Opening a riddle starts a session and a timer. The riddle screen is locked: the team cannot
@@ -117,6 +119,7 @@ Total task score = (base points × time multiplier) + volunteer points
 
 ### 3.6 Lootboxes
 
+- Every lootbox carries a gate; it must be passed before the box can be opened.
 - Lootboxes exist at fixed points and are revealed when the team is nearby. Each spawn places **one
   box for every 2–3 zones**, chosen at random; every fifth box is currently rare.
 - A spawn or slot reset re-rolls the zone set; a fixed `lootbox_spawns` config remains as a fallback.
@@ -265,7 +268,8 @@ any station, plus:
   login password; deactivate a volunteer to revoke their code.
 - Reset one team's play state (points, energy, progress, claims, inventory, reveals, position) while
   keeping its login and name.
-- Live map of all team positions.
+- Live map of every team position, every lootbox with its state, exact riddle and station points, and
+  zone boundaries with active blackouts.
 - Grant or remove imposter status manually; inject or cancel sabotage; force-resolve a meltdown.
 - Correct points and energy with a reason; void an award.
 - See their own rotating passcode and force a rotation.
@@ -284,6 +288,8 @@ any station, plus:
 | Run length | 3–4 hours (heat structure open) | product |
 | Staff | 3 × riddles | product |
 | Riddles per run | 12–15 (may change) | product |
+| Riddle gate chance | 70% at creation | product |
+| Lootbox gate | every lootbox | product |
 | Zone block size | 1–3 zones | product |
 | Zone block duration | 5–10 minutes | product |
 | Rotating blackout interval | every 20 minutes | spec |

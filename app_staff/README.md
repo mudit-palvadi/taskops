@@ -33,9 +33,10 @@ One build serves both roles: the auth gate routes the signed-in staff row to
 `/admin` or `/volunteer`. The two entrypoints are identical, so a separate
 volunteer build is not required.
 
-The admin live map uses `mapbox_maps_flutter` on web. Without a public
-`MAPBOX_ACCESS_TOKEN` (`pk.`), the screen keeps its lightweight canvas and
-shows a token hint instead of failing.
+The admin live map uses `mapbox_maps_flutter` on web. It draws team positions, every lootbox and
+its state, exact riddle and station points, and zone boundaries with active blackouts; layer chips
+toggle each set. Without a public `MAPBOX_ACCESS_TOKEN` (`pk.`), the screen keeps its lightweight
+canvas and shows a token hint instead of failing.
 
 ## Deploy
 

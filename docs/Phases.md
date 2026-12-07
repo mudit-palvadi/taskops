@@ -10,7 +10,7 @@ zone taps no longer reveal riddles. The shop radar opens the map overlay with a 
 2B.6 are live, as are the admin teams/staff/station/live-map/audit/corrections screens. Rotating
 blackouts, the 80 m demo grid, map-only sabotage zone picking, and the firewall/meltdown site fix
 are in. Remaining B work: the two-client blackout check, P-19 camera scan, P-23 AR, and the staff
-web HTTPS deploy. P-12 gates are implemented; the demo stays ungated.
+web HTTPS deploy. P-12 gates are implemented and live on every lootbox; riddles use the 70% gate rule.
 **Numbers:** `docs/PRD.md` · **Progress:** `docs/Memory.md` · **Split:** `split.md`
 
 Each sub-phase is one pull request. If a sub-phase mixes two concerns or the diff stops being
@@ -173,8 +173,9 @@ exactly once per purchase.
 | [x] 3B.6 | Gate integration in the lootbox flow | 3B.2, 2B.2 |
 
 **Exit:** a gated riddle cannot be opened until its gate passes; a gated lootbox cannot be claimed
-until its gate passes; seeds match across a team's device. The demo seed stays ungated so the
-volunteer demo opens every riddle; set a task/lootbox `gate_id` to exercise the gate flow.
+until its gate passes; seeds match across a team's device. Every lootbox is gated; riddles use a 70%
+gate chance at creation. The demo fixture gates riddle 2 (the revealed riddle) and leaves riddle 1
+ungated so both flows are visible.
 
 ## Phase 4 — AR
 

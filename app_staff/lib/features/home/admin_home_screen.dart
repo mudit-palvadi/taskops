@@ -43,7 +43,7 @@ class AdminHomeScreen extends StatelessWidget {
     _Section(
       icon: Icons.map_outlined,
       title: 'Live map',
-      subtitle: 'All team positions · refresh',
+      subtitle: 'Teams, lootboxes, riddles, stations, zones',
       onTap: onLiveMap,
       keyName: 'live_map',
     ),

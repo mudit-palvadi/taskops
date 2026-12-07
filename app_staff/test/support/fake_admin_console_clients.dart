@@ -80,6 +80,7 @@ class FakeAdminMapClient implements AdminMapClient {
     List<Map<String, dynamic>>? events,
     List<Map<String, dynamic>>? teams,
     List<Map<String, dynamic>>? positions,
+    Map<String, dynamic>? overlays,
   }) : eventsRows =
            events ??
            [
@@ -122,14 +123,19 @@ class FakeAdminMapClient implements AdminMapClient {
                'speed_mps': 1.2,
                'updated_at': '2026-12-05T10:00:00Z',
              },
-           ];
+           ],
+       overlayData =
+           overlays ??
+           const {'lootboxes': [], 'tasks': [], 'stations': [], 'zones': []};
 
   List<Map<String, dynamic>> eventsRows;
   List<Map<String, dynamic>> teamRows;
   List<Map<String, dynamic>> positionRows;
+  Map<String, dynamic> overlayData;
   Object? eventsError;
   Object? teamsError;
   Object? positionsError;
+  Object? overlayError;
   int positionCalls = 0;
 
   @override
@@ -149,6 +155,12 @@ class FakeAdminMapClient implements AdminMapClient {
     positionCalls++;
     if (positionsError != null) throw positionsError!;
     return positionRows;
+  }
+
+  @override
+  Future<Map<String, dynamic>> mapFeatures(String eventId) async {
+    if (overlayError != null) throw overlayError!;
+    return overlayData;
   }
 }
 

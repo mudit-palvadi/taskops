@@ -13,12 +13,12 @@ decide the open product values in `PRD.md` §8.
 | Passcode | Per-volunteer rotating code; see below |
 | Center | 12.8428815, 80.1545436 (VIT Chennai; placeholder) |
 | Grid | Hex grid over the VIT Chennai campus bbox (80.1507363, 12.8385517 to 80.1621227, 12.8475158); **80 m** cell edge (placeholder); 102 zones labelled Z01, Z02, … |
-| Content | 2 stations / 2 tasks at the Tennis Court and Academic Block 3; no gates; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
+| Content | 2 stations / 2 tasks at the Tennis Court and Academic Block 3; demo riddle 2 is gated and riddle 1 is ungated so both flows are visible; all tasks pre-revealed to Demo Team; Demo Team starts with 100 test energy |
 | Shop | Shield 40, Radar 30, Hint 20 energy; task energy reward 50; shield duration 600 s (placeholders) |
 | Imposter | Unlock minute 20; zone block 600 s; 1–3 zones (placeholders) |
 | Meltdown | Two demo sites (North/South); 480 s countdown; 40 m proximity; 90 s fresh position (placeholders) |
 | Rotations | Every **20 minutes**, **4–5 random zones** for **3 minutes** (placeholders); home countdown; blocked zones render with red diagonal stripes on the map |
-| Lootboxes | One demo box per **2–3 random zones** (**34–51 boxes**), every fifth rare; 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
+| Lootboxes | One demo box per **2–3 random zones** (**34–51 boxes**), every fifth rare, **every box gated**; 40 m claim radius; weights common 75/20/5 and rare 55/35/10 (placeholders) |
 | Riddles | "Demo riddle 1–3: find the volunteer at station Zxx." |
 
 > The pause sheet accepts the demo volunteer's current rotating code, not the old static `taskops`
@@ -76,7 +76,8 @@ station-scoped.
 - The demo event can grant Demo Team imposter after the seed; the 20-minute unlock is a placeholder.
   An admin can inject/cancel a zone block immediately.
 - Demo lootboxes spawn randomly at one box per 2–3 zones (34–51 boxes), with every fifth box rare.
-  They show on the map only in the team's current hex. The 40 m claim radius and the drop weights
+  Every box carries a gate and must pass its mini-game before it can be opened. Boxes show on the map
+  only in the team's current hex. The 40 m claim radius and the drop weights
   (common 75/20/5 energy 25 / points 10 / imposter; rare 55/35/10 energy 50 / points 25 / imposter;
   default energy 25) are **demo placeholders**. The real values are open in `PRD.md` §8. A repeated
   seed keeps the existing boxes; a slot reset deletes them and re-rolls the set. The imposter reward
@@ -96,9 +97,10 @@ station-scoped.
   red diagonal stripes. Rotation has no shield/imposter exemption: new reveals and check-ins inside
   an active rotation zone are refused. The home shows the next or active countdown. These are demo
   placeholders for the open values in `PRD.md` §8.
-- The gate mini-game system is implemented, but the demo tasks and lootboxes are **ungated** so
-  volunteers can open every riddle. Set a task/lootbox `gate_id` to exercise the code-debug,
-  wire-routing, or terminal gate; the puzzle is derived deterministically from the target id.
+- The gate mini-game system is live: every lootbox is gated, and every riddle has a 70% chance at
+  creation to be gated. The demo fixture deliberately gates riddle 2 (the revealed riddle) and
+  leaves riddle 1 ungated so both flows are visible. The puzzle is derived deterministically from
+  the target id.
 - The seed inserts the demo auth users directly so a single SQL run produces a working login.
   Real teams should continue to use the `admin-teams` Edge Function.
 - The demo credentials are test-only. Rotate them (reset the team password or delete the demo

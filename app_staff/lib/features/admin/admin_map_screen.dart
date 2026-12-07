@@ -8,7 +8,7 @@ import 'admin_map_surface.dart';
 
 typedef AdminMapSurfaceBuilder = Widget Function(
   BuildContext context,
-  List<AdminPosition> positions,
+  AdminMapScene scene,
   DateTime now,
 );
 
@@ -37,9 +37,16 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
   List<AdminEventSummary> _events = const [];
   List<AdminTeamSummary> _teams = const [];
   List<AdminPosition> _positions = const [];
+  AdminMapOverlay _overlays = AdminMapOverlay.empty;
   String? _eventId;
   String? _error;
   bool _loading = true;
+
+  bool _showTeams = true;
+  bool _showLootboxes = true;
+  bool _showTasks = true;
+  bool _showStations = true;
+  bool _showZones = true;
 
   @override
   void initState() {
@@ -92,14 +99,16 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
       _error = null;
     });
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<Object>([
         _repository.teams(eventId),
         _repository.positions(eventId),
+        _repository.overlays(eventId),
       ]);
       if (!mounted) return;
       setState(() {
         _teams = results[0] as List<AdminTeamSummary>;
         _positions = results[1] as List<AdminPosition>;
+        _overlays = results[2] as AdminMapOverlay;
         _loading = false;
       });
     } on AdminConsoleFailure catch (failure) {
@@ -129,6 +138,14 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
     final theme = Theme.of(context);
     final now = widget.clock?.call() ?? DateTime.now();
     final positionsByTeam = {for (final p in _positions) p.teamId: p};
+    final scene = AdminMapScene(
+      positions: _showTeams ? _positions : const [],
+      lootboxes: _showLootboxes ? _overlays.lootboxes : const [],
+      tasks: _showTasks ? _overlays.tasks : const [],
+      stations: _showStations ? _overlays.stations : const [],
+      zones: _showZones ? _overlays.zones : const [],
+    );
+    final hasData = _positions.isNotEmpty || !_overlays.isEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -187,13 +204,73 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                     key: const Key('map_summary'),
                     style: theme.textTheme.bodySmall,
                   ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${_overlays.lootboxes.length} lootbox(es) · '
+                    '${_overlays.tasks.length} riddle(s) · '
+                    '${_overlays.stations.length} station(s) · '
+                    '${_overlays.zones.length} zone(s)',
+                    key: const Key('map_counts'),
+                    style: theme.textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      _layerChip(
+                        key: const Key('map_filter_teams'),
+                        label: 'Teams ${_positions.length}',
+                        selected: _showTeams,
+                        onSelected: (value) =>
+                            setState(() => _showTeams = value),
+                      ),
+                      _layerChip(
+                        key: const Key('map_filter_lootboxes'),
+                        label: 'Lootboxes ${_overlays.lootboxes.length}',
+                        selected: _showLootboxes,
+                        onSelected: (value) =>
+                            setState(() => _showLootboxes = value),
+                      ),
+                      _layerChip(
+                        key: const Key('map_filter_tasks'),
+                        label: 'Riddles ${_overlays.tasks.length}',
+                        selected: _showTasks,
+                        onSelected: (value) =>
+                            setState(() => _showTasks = value),
+                      ),
+                      _layerChip(
+                        key: const Key('map_filter_stations'),
+                        label: 'Stations ${_overlays.stations.length}',
+                        selected: _showStations,
+                        onSelected: (value) =>
+                            setState(() => _showStations = value),
+                      ),
+                      _layerChip(
+                        key: const Key('map_filter_zones'),
+                        label: 'Zones ${_overlays.zones.length}',
+                        selected: _showZones,
+                        onSelected: (value) =>
+                            setState(() => _showZones = value),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (!isMapboxConfigured && widget.surfaceBuilder == null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Set MAPBOX_ACCESS_TOKEN to show the live map.',
+                        key: const Key('map_token_hint'),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
                   if (_loading)
                     const Padding(
                       padding: EdgeInsets.all(24),
                       child: Center(child: CircularProgressIndicator()),
                     )
-                  else if (_positions.isEmpty)
+                  else if (!hasData)
                     Container(
                       key: const Key('map_empty'),
                       height: 220,
@@ -204,17 +281,28 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                       ),
                       child: const Text('No positions reported yet.'),
                     )
+                  else if (scene.isEmpty)
+                    Container(
+                      key: const Key('map_all_hidden'),
+                      height: 220,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text('All map layers are hidden.'),
+                    )
                   else
                     SizedBox(
-                      height: 360,
+                      height: 420,
                       width: double.infinity,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(16),
                         child: widget.surfaceBuilder != null
-                            ? widget.surfaceBuilder!(context, _positions, now)
+                            ? widget.surfaceBuilder!(context, scene, now)
                             : isMapboxConfigured
                             ? AdminMapboxSurface(
-                                positions: _positions,
+                                scene: scene,
                                 now: now,
                                 onError: (message) {
                                   if (!mounted) return;
@@ -224,7 +312,7 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                             : CustomPaint(
                                 key: const Key('admin_map_canvas'),
                                 painter: _MapPainter(
-                                  positions: _positions,
+                                  scene: scene,
                                   now: now,
                                   background:
                                       theme.colorScheme.surfaceContainerHighest,
@@ -234,15 +322,10 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                               ),
                       ),
                     ),
-                  if (!isMapboxConfigured && widget.surfaceBuilder == null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Set MAPBOX_ACCESS_TOKEN to show the live map.',
-                        key: const Key('map_token_hint'),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
+                  if (hasData) ...[
+                    const SizedBox(height: 8),
+                    const _MapLegend(),
+                  ],
                   const SizedBox(height: 16),
                   Text('Teams', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
@@ -279,16 +362,70 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
   }
 }
 
+Widget _layerChip({
+  required Key key,
+  required String label,
+  required bool selected,
+  required ValueChanged<bool> onSelected,
+}) {
+  return FilterChip(
+    key: key,
+    label: Text(label),
+    selected: selected,
+    onSelected: onSelected,
+  );
+}
+
+class _MapLegend extends StatelessWidget {
+  const _MapLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    return Wrap(
+      spacing: 12,
+      runSpacing: 4,
+      children: [
+        _legendItem(const Color(0xFFF5A623), 'Box', style),
+        _legendItem(const Color(0xFFA855F7), 'Rare box', style),
+        _legendItem(const Color(0xFF6B7280), 'Looted', style),
+        _legendItem(const Color(0xFF22C55E), 'Riddle', style),
+        _legendItem(const Color(0xFFF8FAFC), 'Station', style),
+        _legendItem(const Color(0xFFEF4444), 'Blackout', style),
+      ],
+    );
+  }
+
+  Widget _legendItem(Color color, String label, TextStyle? style) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF111827)),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: style),
+      ],
+    );
+  }
+}
+
 class _MapPainter extends CustomPainter {
   _MapPainter({
-    required this.positions,
+    required this.scene,
     required this.now,
     required this.background,
     required this.grid,
     required this.label,
   });
 
-  final List<AdminPosition> positions;
+  final AdminMapScene scene;
   final DateTime now;
   final Color background;
   final Color grid;
@@ -299,17 +436,29 @@ class _MapPainter extends CustomPainter {
     final rect = Offset.zero & size;
     canvas.drawRect(rect, Paint()..color = background);
 
-    if (positions.isEmpty) return;
+    final points = <AdminMapPoint>[
+      for (final zone in scene.zones)
+        for (final ring in zone.rings) ...ring,
+      for (final box in scene.lootboxes)
+        AdminMapPoint(lat: box.lat, lng: box.lng),
+      for (final task in scene.tasks)
+        AdminMapPoint(lat: task.lat, lng: task.lng),
+      for (final station in scene.stations)
+        AdminMapPoint(lat: station.lat, lng: station.lng),
+      for (final position in scene.positions)
+        AdminMapPoint(lat: position.lat, lng: position.lng),
+    ];
+    if (points.isEmpty) return;
 
-    var minLat = positions.first.lat;
-    var maxLat = positions.first.lat;
-    var minLng = positions.first.lng;
-    var maxLng = positions.first.lng;
-    for (final position in positions) {
-      minLat = math.min(minLat, position.lat);
-      maxLat = math.max(maxLat, position.lat);
-      minLng = math.min(minLng, position.lng);
-      maxLng = math.max(maxLng, position.lng);
+    var minLat = points.first.lat;
+    var maxLat = points.first.lat;
+    var minLng = points.first.lng;
+    var maxLng = points.first.lng;
+    for (final point in points) {
+      minLat = math.min(minLat, point.lat);
+      maxLat = math.max(maxLat, point.lat);
+      minLng = math.min(minLng, point.lng);
+      maxLng = math.max(maxLng, point.lng);
     }
 
     final latSpan = maxLat - minLat;
@@ -343,7 +492,87 @@ class _MapPainter extends CustomPainter {
       return Offset(x, y);
     }
 
-    for (final position in positions) {
+    for (final zone in scene.zones) {
+      final blackedOut = zone.isBlackedOut(now);
+      final fill = Paint()
+        ..style = PaintingStyle.fill
+        ..color = blackedOut
+            ? const Color(0x33EF4444)
+            : const Color(0x143FA9F5);
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = blackedOut
+            ? const Color(0xAAEF4444)
+            : const Color(0x663FA9F5);
+      final path = Path()..fillType = PathFillType.evenOdd;
+      for (final ring in zone.rings) {
+        if (ring.isEmpty) continue;
+        final first = project(ring.first.lat, ring.first.lng);
+        path.moveTo(first.dx, first.dy);
+        for (final point in ring.skip(1)) {
+          final projected = project(point.lat, point.lng);
+          path.lineTo(projected.dx, projected.dy);
+        }
+        path.close();
+      }
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, stroke);
+    }
+
+    for (final box in scene.lootboxes) {
+      final point = project(box.lat, box.lng);
+      final color = box.isClaimed
+          ? const Color(0xFF6B7280)
+          : box.isRare
+          ? const Color(0xFFA855F7)
+          : const Color(0xFFF5A623);
+      canvas.drawCircle(
+        point,
+        5.5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = const Color(0xFFFFFFFF),
+      );
+      canvas.drawCircle(point, 4, Paint()..color = color);
+    }
+
+    for (final task in scene.tasks) {
+      final point = project(task.lat, task.lng);
+      final diamond = Path()
+        ..moveTo(point.dx, point.dy - 7)
+        ..lineTo(point.dx + 7, point.dy)
+        ..lineTo(point.dx, point.dy + 7)
+        ..lineTo(point.dx - 7, point.dy)
+        ..close();
+      canvas.drawPath(diamond, Paint()..color = const Color(0xFF22C55E));
+      canvas.drawPath(
+        diamond,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = const Color(0xFFFFFFFF),
+      );
+    }
+
+    for (final station in scene.stations) {
+      final point = project(station.lat, station.lng);
+      final box = Rect.fromCenter(center: point, width: 10, height: 10);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(2)),
+        Paint()..color = const Color(0xFFF8FAFC),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(2)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = const Color(0xFF0EA5E9),
+      );
+    }
+
+    for (final position in scene.positions) {
       final point = project(position.lat, position.lng);
       final color = _color(position.color);
       canvas.drawCircle(
@@ -352,17 +581,47 @@ class _MapPainter extends CustomPainter {
         Paint()..color = color.withValues(alpha: 0.25),
       );
       canvas.drawCircle(point, 6, Paint()..color = color);
-
-      final painter = TextPainter(
-        text: TextSpan(
-          text: '${position.name}\n${_age(position, now)}',
-          style: TextStyle(color: label, fontSize: 10, height: 1.2),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 2,
-      )..layout(maxWidth: 120);
-      painter.paint(canvas, point + const Offset(10, -14));
     }
+
+    for (final task in scene.tasks) {
+      final point = project(task.lat, task.lng);
+      _paintLabel(
+        canvas,
+        point + const Offset(10, -16),
+        'Riddle ${task.zoneLabel}',
+        const Color(0xFF22C55E),
+      );
+    }
+    for (final station in scene.stations) {
+      final point = project(station.lat, station.lng);
+      _paintLabel(
+        canvas,
+        point + const Offset(10, 4),
+        station.name,
+        const Color(0xFF0EA5E9),
+      );
+    }
+    for (final position in scene.positions) {
+      final point = project(position.lat, position.lng);
+      _paintLabel(
+        canvas,
+        point + const Offset(10, -14),
+        '${position.name}\n${_age(position, now)}',
+        label,
+      );
+    }
+  }
+
+  void _paintLabel(Canvas canvas, Offset offset, String text, Color color) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(color: color, fontSize: 10, height: 1.2),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 2,
+    )..layout(maxWidth: 140);
+    painter.paint(canvas, offset);
   }
 
   @override

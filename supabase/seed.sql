@@ -243,7 +243,7 @@ begin
 
   insert into public.tasks (
     event_id, zone_id, station_id, riddle_md,
-    base_points, geom, arrival_radius_m
+    base_points, geom, arrival_radius_m, gate_id
   )
   values
     (
@@ -259,7 +259,8 @@ begin
       'Demo riddle 1: find the volunteer at the Tennis Court.',
       100,
       v_tennis_point,
-      40
+      40,
+      null
     ),
     (
       v_event,
@@ -274,7 +275,10 @@ begin
       'Demo riddle 2: find the volunteer at Academic Block 3.',
       100,
       v_ab3_point,
-      40
+      40,
+      -- Demo fixture: the visible riddle is gated and the other is ungated so
+      -- both flows are visible. Production inserts use the 70% gate default.
+      'demo-gate-riddle-2'
     );
 
   insert into public.task_reveals (team_id, task_id)

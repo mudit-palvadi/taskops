@@ -476,6 +476,259 @@ class AdminPosition {
   final DateTime? updatedAt;
 }
 
+class AdminMapPoint {
+  const AdminMapPoint({required this.lat, required this.lng});
+
+  final double lat;
+  final double lng;
+}
+
+class AdminMapLootbox {
+  const AdminMapLootbox({
+    required this.id,
+    required this.zoneId,
+    required this.zoneLabel,
+    required this.tier,
+    required this.status,
+    required this.gateRequired,
+    required this.lat,
+    required this.lng,
+    this.claimedBy,
+    this.claimedAt,
+  });
+
+  factory AdminMapLootbox.fromJson(Map<String, dynamic> json) {
+    return AdminMapLootbox(
+      id: _string(json['id']),
+      zoneId: _string(json['zone_id']),
+      zoneLabel: _string(json['zone_label']),
+      tier: _string(json['tier']).isEmpty ? 'common' : _string(json['tier']),
+      status: _string(json['status']).isEmpty
+          ? 'available'
+          : _string(json['status']),
+      gateRequired: _boolean(json['gate_required']),
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+      claimedBy: _nullableString(json['claimed_by']),
+      claimedAt: _dateTime(json['claimed_at']),
+    );
+  }
+
+  final String id;
+  final String zoneId;
+  final String zoneLabel;
+  final String tier;
+  final String status;
+  final bool gateRequired;
+  final double lat;
+  final double lng;
+  final String? claimedBy;
+  final DateTime? claimedAt;
+
+  bool get isClaimed => status == 'claimed';
+  bool get isRare => tier == 'rare';
+
+  String get statusLabel {
+    if (!isClaimed) return 'Available';
+    final team = claimedBy;
+    return team == null || team.isEmpty ? 'Looted' : 'Looted by $team';
+  }
+
+  String get mapLabel => '$zoneLabel · ${isRare ? 'rare' : 'common'}';
+}
+
+class AdminMapTask {
+  const AdminMapTask({
+    required this.id,
+    required this.zoneLabel,
+    required this.riddleMd,
+    required this.gateRequired,
+    required this.lat,
+    required this.lng,
+    this.stationName,
+  });
+
+  factory AdminMapTask.fromJson(Map<String, dynamic> json) {
+    return AdminMapTask(
+      id: _string(json['id']),
+      zoneLabel: _string(json['zone_label']),
+      riddleMd: _string(json['riddle_md']),
+      gateRequired: _boolean(json['gate_required']),
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+      stationName: _nullableString(json['station_name']),
+    );
+  }
+
+  final String id;
+  final String zoneLabel;
+  final String riddleMd;
+  final bool gateRequired;
+  final double lat;
+  final double lng;
+  final String? stationName;
+
+  String get mapLabel =>
+      'Riddle · ${zoneLabel.isEmpty ? 'no zone' : zoneLabel}${gateRequired ? ' · gate' : ''}';
+
+  String get summary {
+    final flat = riddleMd.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (flat.isEmpty) return 'No riddle text';
+    return flat.length > 60 ? '${flat.substring(0, 60)}…' : flat;
+  }
+}
+
+class AdminMapStation {
+  const AdminMapStation({
+    required this.id,
+    required this.name,
+    required this.lat,
+    required this.lng,
+    this.volunteerCount = 0,
+  });
+
+  factory AdminMapStation.fromJson(Map<String, dynamic> json) {
+    return AdminMapStation(
+      id: _string(json['id']),
+      name: _string(json['name']).isEmpty ? 'Station' : _string(json['name']),
+      lat: _double(json['lat']),
+      lng: _double(json['lng']),
+      volunteerCount: _integer(json['volunteer_count']),
+    );
+  }
+
+  final String id;
+  final String name;
+  final double lat;
+  final double lng;
+  final int volunteerCount;
+
+  String get mapLabel =>
+      volunteerCount > 0 ? '$name · $volunteerCount volunteer(s)' : name;
+}
+
+class AdminMapZone {
+  const AdminMapZone({
+    required this.id,
+    required this.label,
+    required this.q,
+    required this.r,
+    required this.geometry,
+    required this.rings,
+    this.blackoutUntil,
+  });
+
+  factory AdminMapZone.fromJson(Map<String, dynamic> json) {
+    final geometry = _map(json['geometry']);
+    return AdminMapZone(
+      id: _string(json['id']),
+      label: _string(json['label']),
+      q: _integer(json['q']),
+      r: _integer(json['r']),
+      blackoutUntil: _dateTime(json['blackout_until']),
+      geometry: geometry,
+      rings: _polygonRings(geometry),
+    );
+  }
+
+  final String id;
+  final String label;
+  final int q;
+  final int r;
+  final DateTime? blackoutUntil;
+
+  /// The original GeoJSON geometry, kept for the Mapbox source.
+  final Map<String, dynamic> geometry;
+
+  /// The outer ring and any holes, used by the canvas fallback.
+  final List<List<AdminMapPoint>> rings;
+
+  bool isBlackedOut(DateTime now) {
+    final until = blackoutUntil;
+    return until != null && until.toUtc().isAfter(now.toUtc());
+  }
+}
+
+List<List<AdminMapPoint>> _polygonRings(Map<String, dynamic> geometry) {
+  final coordinates = geometry['coordinates'];
+  if (coordinates is! List) return const [];
+  final rings = <List<AdminMapPoint>>[];
+  for (final rawRing in coordinates) {
+    if (rawRing is! List) continue;
+    final ring = <AdminMapPoint>[];
+    for (final rawPoint in rawRing) {
+      if (rawPoint is! List || rawPoint.length < 2) continue;
+      ring.add(
+        AdminMapPoint(lat: _double(rawPoint[1]), lng: _double(rawPoint[0])),
+      );
+    }
+    if (ring.isNotEmpty) rings.add(ring);
+  }
+  return rings;
+}
+
+class AdminMapOverlay {
+  const AdminMapOverlay({
+    this.lootboxes = const [],
+    this.tasks = const [],
+    this.stations = const [],
+    this.zones = const [],
+  });
+
+  factory AdminMapOverlay.fromJson(Map<String, dynamic> json) {
+    return AdminMapOverlay(
+      lootboxes: _modelList(json['lootboxes'], AdminMapLootbox.fromJson),
+      tasks: _modelList(json['tasks'], AdminMapTask.fromJson),
+      stations: _modelList(json['stations'], AdminMapStation.fromJson),
+      zones: _modelList(json['zones'], AdminMapZone.fromJson),
+    );
+  }
+
+  static const empty = AdminMapOverlay();
+
+  final List<AdminMapLootbox> lootboxes;
+  final List<AdminMapTask> tasks;
+  final List<AdminMapStation> stations;
+  final List<AdminMapZone> zones;
+
+  bool get isEmpty =>
+      lootboxes.isEmpty && tasks.isEmpty && stations.isEmpty && zones.isEmpty;
+}
+
+class AdminMapScene {
+  const AdminMapScene({
+    this.positions = const [],
+    this.lootboxes = const [],
+    this.tasks = const [],
+    this.stations = const [],
+    this.zones = const [],
+  });
+
+  final List<AdminPosition> positions;
+  final List<AdminMapLootbox> lootboxes;
+  final List<AdminMapTask> tasks;
+  final List<AdminMapStation> stations;
+  final List<AdminMapZone> zones;
+
+  bool get isEmpty =>
+      positions.isEmpty &&
+      lootboxes.isEmpty &&
+      tasks.isEmpty &&
+      stations.isEmpty &&
+      zones.isEmpty;
+
+  int get markerCount =>
+      positions.length + lootboxes.length + tasks.length + stations.length;
+}
+
+List<T> _modelList<T>(dynamic value, T Function(Map<String, dynamic>) build) {
+  if (value is! List) return const [];
+  return [
+    for (final item in value)
+      if (item is Map) build(item.cast<String, dynamic>()),
+  ];
+}
+
 class AdminMeltdown {
   const AdminMeltdown({
     required this.id,

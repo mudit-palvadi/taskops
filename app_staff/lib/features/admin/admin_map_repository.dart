@@ -9,6 +9,8 @@ abstract class AdminMapClient {
   Future<List<dynamic>> teams(String eventId);
 
   Future<List<dynamic>> positions(String eventId);
+
+  Future<Map<String, dynamic>> mapFeatures(String eventId);
 }
 
 class SupabaseAdminMapClient implements AdminMapClient {
@@ -52,6 +54,20 @@ class SupabaseAdminMapClient implements AdminMapClient {
     }
     return data;
   }
+
+  @override
+  Future<Map<String, dynamic>> mapFeatures(String eventId) async {
+    final data = await supabaseClient.rpc(
+      'rpc_admin_map_features',
+      params: {'p_event_id': eventId},
+    );
+    if (data is! Map) {
+      throw const AdminConsoleFailure(
+        'The server returned unexpected map features.',
+      );
+    }
+    return data.cast<String, dynamic>();
+  }
 }
 
 class AdminMapRepository {
@@ -91,6 +107,15 @@ class AdminMapRepository {
           .whereType<Map>()
           .map((row) => AdminPosition.fromJson(row.cast<String, dynamic>()))
           .toList();
+    } catch (error) {
+      throw _failure(error);
+    }
+  }
+
+  Future<AdminMapOverlay> overlays(String eventId) async {
+    try {
+      final data = await _client.mapFeatures(eventId);
+      return AdminMapOverlay.fromJson(data);
     } catch (error) {
       throw _failure(error);
     }
