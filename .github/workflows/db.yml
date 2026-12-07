@@ -1,14 +1,17 @@
 name: db
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - "supabase/**"
+      - "scripts/check-migration-drift.sh"
       - ".github/workflows/db.yml"
   pull_request:
     paths:
       - "supabase/**"
+      - "scripts/check-migration-drift.sh"
       - ".github/workflows/db.yml"
 
 jobs:
@@ -20,5 +23,39 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
+      - name: Check for duplicate migration versions
+        shell: bash
+        run: |
+          dupes="$(find supabase/migrations -maxdepth 1 -name '*.sql' -printf '%f\n' \
+            | cut -d_ -f1 | sort | uniq -d)"
+          if [ -n "$dupes" ]; then
+            echo "::error::Duplicate migration versions: $dupes"
+            exit 1
+          fi
       - run: supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase test db
+
+  drift:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Compare remote migration history with the repo
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::SUPABASE_DB_URL is not set; skipping the drift check."
+            exit 0
+          fi
+          args=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            args="--strict"
+          fi
+          bash scripts/check-migration-drift.sh $args
