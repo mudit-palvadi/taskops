@@ -22,6 +22,15 @@ throwaway volunteer was created and deleted, and a station with one linked riddl
 volunteer retires that volunteer (inactive, unassigned, passcode cleared) before deleting the
 station; the guard prevents activating an unassigned volunteer until they are reassigned.
 
+**2026-12-08** — Player map can zoom one level further out (`campusMinZoom` 15.5) while the pan
+bounds stay at the campus plus the small margin. The outside mask is now opaque, so the extra
+zoomed-out area stays black instead of revealing more of the surrounding map. Player analyze clean,
+**251** tests pass.
+**2026-12-07** — Hex zones are now clipped to the event owner's supplied **play-area outline** instead
+of the surrounding bbox. `generate_zone_grid_polygon(event_id, boundary, 80)` clips every hex cell
+that touches the boundary, so no zone geometry extends outside it; the demo drops from 102 to
+**37 zones** (19 lootboxes). Migration `20261207180000_a_campus_boundary_zones.sql`; `021_hex_zones`
+asserts no zone extends outside the boundary. Suite **596** assertions green.
 **2026-12-07** — DB tests opt the session, staff-passcode, and exit-riddle fixtures out of the new
 random gate default: their tasks now set `gate_id = null` explicitly, so `rpc_open_riddle` no longer
 fails with `gate_required`. Suite **596** assertions, three consecutive green runs.
@@ -562,14 +571,15 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
   `20261204150000_a_radar` (32 total). The local stack is at 33.
-- `generate_zone_grid_bbox(event, bbox, cell_edge_m)` builds the demo hex grid from a bbox;
-  `generate_zone_grid(event, lat, lng, cell_m, radius_cells)` still builds a center/radius grid
-  for tests and fallback. The demo seed uses the bbox generator with a 100 m edge placeholder.
+- `generate_zone_grid_polygon(event, boundary, cell_edge_m)` clips every demo hex cell that touches
+  the play-area outline, so no zone extends outside it; `generate_zone_grid(event, lat, lng, cell_m,
+  radius_cells)` still builds a center/radius grid for tests and fallback. The demo seed uses the
+  polygon generator with an 80 m edge placeholder.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
   live at `starts_at`, live → rush inside the final 30 minutes, and live/rush → frozen at
   `ends_at`; it audits and broadcasts each change. `published` remains admin-only and paused is
   skipped.
-- The remote has a **test-only demo event**: a hex zone grid over the VIT Chennai bbox,
+- The remote has a **test-only demo event**: a hex zone grid clipped to the supplied play-area outline,
   2 pre-revealed placeholder tasks (Tennis Court, Academic Block 3), Demo Team
   (`TaskOpsDemo2026!`), and a demo volunteer (`TaskOpsVol2026!`). It has no end time and stays
   live until an admin freezes it. The verification run scored both tasks (220 pts, 110 energy);

@@ -8,18 +8,25 @@ select plan(7);
 create temp table hex_fixture on commit drop as
 select
   gen_random_uuid() as event_id,
-  extensions.st_makeenvelope(
-    80.1507363, 12.8385517, 80.1621227, 12.8475158, 4326
-  ) as bbox;
+  extensions.st_geomfromtext(
+    'POLYGON((
+      80.1500 12.8420,
+      80.1560 12.8460,
+      80.1620 12.8420,
+      80.1560 12.8380,
+      80.1500 12.8420
+    ))',
+    4326
+  ) as boundary;
 
 insert into public.events (id, name, phase, timezone)
-select event_id, 'Hex Grid BBox Test', 'live', 'UTC'
+select event_id, 'Hex Grid Polygon Test', 'live', 'UTC'
 from hex_fixture;
 
 create temp table generated on commit drop as
-select public.generate_zone_grid_bbox(
+select public.generate_zone_grid_polygon(
   (select event_id from hex_fixture),
-  (select bbox from hex_fixture),
+  (select boundary from hex_fixture),
   100
 ) as n;
 
@@ -43,12 +50,12 @@ select is((
 
 select is((
   select count(*)::int
-  from public.zones
-  where event_id = (select event_id from hex_fixture)
-    and not extensions.st_intersects(
-      geom, (select bbox from hex_fixture)
-    )
-), 0, 'every geom intersects the bbox');
+  from public.zones z, hex_fixture f
+  where z.event_id = f.event_id
+    and extensions.st_area(
+      extensions.st_difference(z.geom, f.boundary)::extensions.geography
+    ) > 0.01
+), 0, 'every zone is clipped to the boundary');
 
 select is((
   select count(distinct label)::int
@@ -79,7 +86,7 @@ select ok((
   where event_id = (select event_id from hex_fixture)
   order by label
   limit 1
-), 'a hex contains its center point');
+), 'a zone contains its center point');
 
 select * from finish();
 rollback;
