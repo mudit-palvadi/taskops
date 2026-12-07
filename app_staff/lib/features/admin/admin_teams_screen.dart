@@ -182,6 +182,70 @@ class _AdminTeamsScreenState extends State<AdminTeamsScreen> {
     }
   }
 
+  Future<void> _editTeam(AdminTeamSummary team) async {
+    if (_busy) return;
+    final draft = await showDialog<_TeamEditDraft>(
+      context: context,
+      builder: (context) => _TeamEditDialog(team: team),
+    );
+    if (draft == null || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      await _repository.updateTeam(
+        teamId: team.id,
+        name: draft.name,
+        color: draft.color,
+      );
+      if (!mounted) return;
+      await _loadTeams(_eventId!, showSpinner: false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${draft.name} updated.')));
+    } on AdminConsoleFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _actionError = failure.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _actionError = 'Could not update the team. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteTeam(AdminTeamSummary team) async {
+    if (_busy) return;
+    final confirm = await showDialog<String>(
+      context: context,
+      builder: (context) => _DeleteTeamDialog(teamName: team.name),
+    );
+    if (confirm == null || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      await _repository.deleteTeam(teamId: team.id, confirm: confirm);
+      if (!mounted) return;
+      await _loadTeams(_eventId!, showSpinner: false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${team.name} deleted.')));
+    } on AdminConsoleFailure catch (failure) {
+      if (!mounted) return;
+      setState(() => _actionError = failure.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _actionError = 'Could not delete the team. Try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _resetPassword(AdminTeamSummary team) async {
     if (_busy) return;
     final password = await showDialog<String>(
@@ -312,6 +376,8 @@ class _AdminTeamsScreenState extends State<AdminTeamsScreen> {
                         enabled: !_busy,
                         onReset: () => _resetPassword(team),
                         onResetState: () => _resetTeamState(team),
+                        onEdit: () => _editTeam(team),
+                        onDelete: () => _deleteTeam(team),
                       ),
                 ],
               ),
@@ -326,12 +392,16 @@ class _TeamCard extends StatelessWidget {
     required this.enabled,
     required this.onReset,
     required this.onResetState,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final AdminTeamSummary team;
   final bool enabled;
   final VoidCallback onReset;
   final VoidCallback onResetState;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -372,6 +442,22 @@ class _TeamCard extends StatelessWidget {
               key: Key('team_reset_${team.id}'),
               onPressed: enabled ? onReset : null,
               child: const Text('Reset'),
+            ),
+            PopupMenuButton<String>(
+              key: Key('team_menu_${team.id}'),
+              enabled: enabled,
+              tooltip: 'Team actions',
+              onSelected: (value) {
+                if (value == 'edit') {
+                  onEdit();
+                } else if (value == 'delete') {
+                  onDelete();
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'edit', child: Text('Edit details')),
+                PopupMenuItem(value: 'delete', child: Text('Delete team')),
+              ],
             ),
           ],
         ),
@@ -477,6 +563,155 @@ class _TeamStateResetDialogState extends State<_TeamStateResetDialog> {
           key: const Key('team_state_submit'),
           onPressed: _valid ? _submit : null,
           child: const Text('Reset team'),
+        ),
+      ],
+    );
+  }
+}
+
+class _TeamEditDraft {
+  const _TeamEditDraft({required this.name, required this.color});
+
+  final String name;
+  final String color;
+}
+
+class _TeamEditDialog extends StatefulWidget {
+  const _TeamEditDialog({required this.team});
+
+  final AdminTeamSummary team;
+
+  @override
+  State<_TeamEditDialog> createState() => _TeamEditDialogState();
+}
+
+class _TeamEditDialogState extends State<_TeamEditDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.team.name);
+  late final _color = TextEditingController(text: widget.team.color);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _color.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(
+      context,
+    ).pop(_TeamEditDraft(name: _name.text.trim(), color: _color.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Edit ${widget.team.name}'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const Key('team_edit_name'),
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Team name'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter a team name.'
+                    : null,
+              ),
+              TextFormField(
+                key: const Key('team_edit_color'),
+                controller: _color,
+                decoration: const InputDecoration(labelText: 'Colour'),
+                validator: (value) => value == null || !_validHex(value.trim())
+                    ? 'Use #RRGGBB.'
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('team_edit_submit'),
+          onPressed: _submit,
+          child: const Text('Save changes'),
+        ),
+      ],
+    );
+  }
+
+  static bool _validHex(String value) {
+    return RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value);
+  }
+}
+
+class _DeleteTeamDialog extends StatefulWidget {
+  const _DeleteTeamDialog({required this.teamName});
+
+  final String teamName;
+
+  @override
+  State<_DeleteTeamDialog> createState() => _DeleteTeamDialogState();
+}
+
+class _DeleteTeamDialogState extends State<_DeleteTeamDialog> {
+  final _confirm = TextEditingController();
+
+  @override
+  void dispose() {
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  bool get _valid => _confirm.text.trim() == widget.teamName;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Delete ${widget.teamName}?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'This permanently deletes the team login, points, energy, '
+            'progress, inventory, and history. It cannot be undone.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('team_delete_confirm'),
+            controller: _confirm,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: 'Type ${widget.teamName} to confirm',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('team_delete_submit'),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
+          onPressed: _valid
+              ? () => Navigator.of(context).pop(_confirm.text.trim())
+              : null,
+          child: const Text('Delete team'),
         ),
       ],
     );

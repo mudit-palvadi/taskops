@@ -246,11 +246,7 @@ void main() {
     tester,
   ) async {
     final client = FakeAdminMapClient();
-    await pumpMap(
-      tester,
-      client,
-      refreshInterval: const Duration(seconds: 1),
-    );
+    await pumpMap(tester, client, refreshInterval: const Duration(seconds: 1));
 
     expect(client.positionCalls, 1);
 

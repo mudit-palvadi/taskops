@@ -107,6 +107,61 @@ void main() {
     expect(find.text('NewPass123'), findsOneWidget);
   });
 
+  testWidgets('edits a team name and colour', (tester) async {
+    final client = FakeAdminTeamsClient();
+    await pumpTeams(tester, client);
+
+    await tester.tap(find.byKey(const Key('team_menu_team-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit details'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Blue Team'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('team_edit_name')),
+      'Azure Team',
+    );
+    await tester.enterText(find.byKey(const Key('team_edit_color')), '#112233');
+    await tester.tap(find.byKey(const Key('team_edit_submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.updateCalls, 1);
+    expect(client.lastName, 'Azure Team');
+    expect(client.lastColor, '#112233');
+    expect(find.text('Azure Team'), findsOneWidget);
+    expect(find.text('Blue Team'), findsNothing);
+    expect(find.textContaining('azure team'), findsOneWidget);
+  });
+
+  testWidgets('deletes a team after typing its name', (tester) async {
+    final client = FakeAdminTeamsClient();
+    await pumpTeams(tester, client);
+
+    await tester.tap(find.byKey(const Key('team_menu_team-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete team'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete Blue Team?'), findsOneWidget);
+    expect(
+      find.textContaining('permanently deletes the team login'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('team_delete_confirm')),
+      'Blue Team',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('team_delete_submit')));
+    await tester.pumpAndSettle();
+
+    expect(client.deleteCalls, 1);
+    expect(client.lastDeleteConfirm, 'Blue Team');
+    expect(find.text('Blue Team'), findsNothing);
+    expect(find.textContaining('Blue Team deleted.'), findsOneWidget);
+  });
+
   testWidgets('maps a duplicate team to a clear error', (tester) async {
     final client = FakeAdminTeamsClient()
       ..createError = const PostgrestException(message: 'team_exists');
