@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,8 @@ class AdminMapScreen extends StatefulWidget {
     this.repository,
     this.clock,
     this.surfaceBuilder,
+    this.tickInterval = const Duration(seconds: 1),
+    this.refreshInterval = const Duration(seconds: 15),
   });
 
   final AdminMapRepository? repository;
@@ -25,6 +28,13 @@ class AdminMapScreen extends StatefulWidget {
 
   /// Injected by tests, which cannot mount the Mapbox platform view.
   final AdminMapSurfaceBuilder? surfaceBuilder;
+
+  /// Repaints the ages without reloading data. Tests pass `null` to stay
+  /// static.
+  final Duration? tickInterval;
+
+  /// Reloads positions from the server. Tests pass `null` to stay static.
+  final Duration? refreshInterval;
 
   @override
   State<AdminMapScreen> createState() => _AdminMapScreenState();
@@ -41,6 +51,10 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
   String? _eventId;
   String? _error;
   bool _loading = true;
+  bool _mapboxFailed = false;
+  int _loadGeneration = 0;
+  Timer? _ticker;
+  Timer? _refresher;
 
   bool _showTeams = true;
   bool _showLootboxes = true;
@@ -51,7 +65,37 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
   @override
   void initState() {
     super.initState();
+    _startTimers();
     _load();
+  }
+
+  void _startTimers() {
+    final tick = widget.tickInterval;
+    if (tick != null) {
+      _ticker = Timer.periodic(tick, (_) {
+        if (mounted) setState(() {});
+      });
+    }
+    final refresh = widget.refreshInterval;
+    if (refresh != null) {
+      _refresher = Timer.periodic(
+        refresh,
+        (_) => unawaited(_refreshPositions()),
+      );
+    }
+  }
+
+  Future<void> _refreshPositions() async {
+    final eventId = _eventId;
+    if (eventId == null || _loading) return;
+    await _loadEvent(eventId, showSpinner: false);
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _refresher?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -69,6 +113,11 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
           ? null
           : events.first.id;
       setState(() {
+        if (selected != _eventId) {
+          _teams = const [];
+          _positions = const [];
+          _overlays = AdminMapOverlay.empty;
+        }
         _events = events;
         _eventId = selected;
       });
@@ -94,6 +143,7 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
   }
 
   Future<void> _loadEvent(String eventId, {bool showSpinner = true}) async {
+    final generation = ++_loadGeneration;
     setState(() {
       if (showSpinner) _loading = true;
       _error = null;
@@ -104,7 +154,7 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
         _repository.positions(eventId),
         _repository.overlays(eventId),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _teams = results[0] as List<AdminTeamSummary>;
         _positions = results[1] as List<AdminPosition>;
@@ -112,13 +162,13 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
         _loading = false;
       });
     } on AdminConsoleFailure catch (failure) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
         _error = failure.message;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
         _error =
@@ -129,7 +179,13 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
 
   Future<void> _selectEvent(String? eventId) async {
     if (eventId == null || eventId == _eventId) return;
-    setState(() => _eventId = eventId);
+    // Never show the previous event's pins under the new event's name.
+    setState(() {
+      _eventId = eventId;
+      _teams = const [];
+      _positions = const [];
+      _overlays = AdminMapOverlay.empty;
+    });
     await _loadEvent(eventId);
   }
 
@@ -193,7 +249,12 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                       alignment: Alignment.centerLeft,
                       child: TextButton(
                         key: const Key('map_retry'),
-                        onPressed: _load,
+                        onPressed: () {
+                          if (_mapboxFailed) {
+                            setState(() => _mapboxFailed = false);
+                          }
+                          _load();
+                        },
                         child: const Text('Try again'),
                       ),
                     ),
@@ -300,13 +361,18 @@ class _AdminMapScreenState extends State<AdminMapScreen> {
                         borderRadius: BorderRadius.circular(16),
                         child: widget.surfaceBuilder != null
                             ? widget.surfaceBuilder!(context, scene, now)
-                            : isMapboxConfigured
+                            : isMapboxConfigured && !_mapboxFailed
                             ? AdminMapboxSurface(
                                 scene: scene,
                                 now: now,
-                                onError: (message) {
+                                onError: (_) {
                                   if (!mounted) return;
-                                  setState(() => _error = message);
+                                  setState(() {
+                                    _mapboxFailed = true;
+                                    _error =
+                                        'The Mapbox basemap failed to load. '
+                                        'Showing the fallback canvas.';
+                                  });
                                 },
                               )
                             : CustomPaint(

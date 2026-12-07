@@ -199,41 +199,80 @@ class AdminPhaseCubit extends Cubit<AdminPhaseState> {
         confirm: confirm,
       );
       if (isClosed) return;
-      final events = await _repository.events();
+
+      // The reset is committed. A failed event-list reload must not turn it
+      // into an error that invites a second, rejected reset.
+      List<AdminEvent>? events;
+      try {
+        events = await _repository.events();
+      } catch (_) {
+        // The notice below still carries the archived and next slot numbers.
+      }
       if (isClosed) return;
       final archived = result['archived_slot'];
       final next = result['next_slot'];
       emit(
         AdminPhaseReady(
-          events: events,
+          events: events ?? ready.events,
           selectedId: event.id,
           notice:
               'Slot $archived archived. Slot $next is ready; '
-              'start it when you are ready.',
+              'start it when you are ready.'
+              '${events == null ? ' Refresh the event list to see it.' : ''}',
         ),
       );
     } on AdminFailure catch (error) {
-      if (!isClosed) {
-        emit(
-          AdminPhaseReady(
-            events: ready.events,
-            selectedId: ready.selectedId,
-            message: error.message,
-          ),
-        );
-      }
+      if (isClosed) return;
+      // A timeout or a phase error can hide a reset the server already
+      // committed. Reload and confirm before asking the admin to retry.
+      if (await _slotAlreadyAdvanced(event)) return;
+      if (isClosed) return;
+      emit(
+        AdminPhaseReady(
+          events: ready.events,
+          selectedId: ready.selectedId,
+          message: error.message,
+        ),
+      );
     } catch (_) {
-      if (!isClosed) {
-        emit(
-          AdminPhaseReady(
-            events: ready.events,
-            selectedId: ready.selectedId,
-            message: 'Could not reset the slot. Try again.',
-          ),
-        );
-      }
+      if (isClosed) return;
+      if (await _slotAlreadyAdvanced(event)) return;
+      if (isClosed) return;
+      emit(
+        AdminPhaseReady(
+          events: ready.events,
+          selectedId: ready.selectedId,
+          message: 'Could not reset the slot. Try again.',
+        ),
+      );
     } finally {
       _busy = false;
+    }
+  }
+
+  /// True when the selected event's slot already advanced, which means an
+  /// earlier reset committed even though its response was lost.
+  Future<bool> _slotAlreadyAdvanced(AdminEvent event) async {
+    try {
+      final events = await _repository.events();
+      if (isClosed) return false;
+      final current = events.where((item) => item.id == event.id).firstOrNull;
+      if (current == null || current.currentSlot <= event.currentSlot) {
+        return false;
+      }
+      emit(
+        AdminPhaseReady(
+          events: events,
+          selectedId: event.id,
+          notice:
+              'Slot ${event.currentSlot} was already archived. '
+              'Slot ${current.currentSlot} is ready; start it when you are '
+              'ready.',
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

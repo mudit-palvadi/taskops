@@ -30,6 +30,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
   String? _actionError;
   bool _loading = true;
   bool _busy = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -61,6 +62,11 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
           ? null
           : events.first.id;
       setState(() {
+        if (selected != _eventId) {
+          _teams = const [];
+          _checkins = const [];
+          _teamId = null;
+        }
         _events = events;
         _eventId = selected;
       });
@@ -86,6 +92,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
   }
 
   Future<void> _loadEvent(String eventId, {bool showSpinner = true}) async {
+    final generation = ++_loadGeneration;
     setState(() {
       if (showSpinner) _loading = true;
       _error = null;
@@ -95,7 +102,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
         _repository.teams(eventId),
         _repository.checkins(eventId),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       final teams = results[0] as List<AdminTeamSummary>;
       setState(() {
         _teams = teams;
@@ -108,13 +115,13 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
         _loading = false;
       });
     } on AdminConsoleFailure catch (failure) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
         _error = failure.message;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _loading = false;
         _error =
@@ -125,13 +132,22 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
 
   Future<void> _selectEvent(String? eventId) async {
     if (eventId == null || eventId == _eventId) return;
-    setState(() => _eventId = eventId);
+    // Drop the previous event's teams and check-ins before the new request
+    // starts; an action must never be applied to the wrong event.
+    setState(() {
+      _eventId = eventId;
+      _teams = const [];
+      _checkins = const [];
+      _teamId = null;
+      _actionError = null;
+    });
     await _loadEvent(eventId);
   }
 
   Future<void> _applyCorrection() async {
+    final eventId = _eventId;
     final teamId = _teamId;
-    if (teamId == null || _busy) return;
+    if (eventId == null || teamId == null || _busy || _loading) return;
     final delta = int.tryParse(_delta.text.trim());
     if (delta == null || delta == 0) {
       setState(() => _actionError = 'Enter a non-zero point change.');
@@ -168,7 +184,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
           ),
         ),
       );
-      await _loadEvent(_eventId!, showSpinner: false);
+      await _loadEvent(eventId, showSpinner: false);
     } on AdminConsoleFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -185,8 +201,9 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
   }
 
   Future<void> _applyEnergyCorrection() async {
+    final eventId = _eventId;
     final teamId = _teamId;
-    if (teamId == null || _busy) return;
+    if (eventId == null || teamId == null || _busy || _loading) return;
     final delta = int.tryParse(_energyDelta.text.trim());
     if (delta == null || delta == 0) {
       setState(() => _actionError = 'Enter a non-zero energy change.');
@@ -223,7 +240,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
           ),
         ),
       );
-      await _loadEvent(_eventId!, showSpinner: false);
+      await _loadEvent(eventId, showSpinner: false);
     } on AdminConsoleFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -240,7 +257,8 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
   }
 
   Future<void> _voidAward(AdminCheckin checkin) async {
-    if (_busy) return;
+    final eventId = _eventId;
+    if (_busy || _loading) return;
     final reason = await showDialog<String>(
       context: context,
       builder: (context) => _VoidDialog(checkin: checkin),
@@ -269,7 +287,9 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
           ),
         ),
       );
-      await _loadEvent(_eventId!, showSpinner: false);
+      if (eventId != null) {
+        await _loadEvent(eventId, showSpinner: false);
+      }
     } on AdminConsoleFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -297,7 +317,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
           IconButton(
             key: const Key('corrections_refresh'),
             tooltip: 'Refresh',
-            onPressed: _loading ? null : _load,
+            onPressed: _loading || _busy ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -414,7 +434,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
                           const SizedBox(height: 12),
                           FilledButton(
                             key: const Key('corrections_apply'),
-                            onPressed: _busy || _teamId == null
+                            onPressed: _busy || _loading || _teamId == null
                                 ? null
                                 : _applyCorrection,
                             child: const Text('Apply correction'),
@@ -473,7 +493,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
                           const SizedBox(height: 12),
                           FilledButton(
                             key: const Key('corrections_energy_apply'),
-                            onPressed: _busy || _teamId == null
+                            onPressed: _busy || _loading || _teamId == null
                                 ? null
                                 : _applyEnergyCorrection,
                             child: const Text('Apply energy correction'),
@@ -491,7 +511,7 @@ class _AdminCorrectionsScreenState extends State<AdminCorrectionsScreen> {
                     for (final checkin in _checkins)
                       _CheckinCard(
                         checkin: checkin,
-                        busy: _busy,
+                        busy: _busy || _loading,
                         onVoid: () => _voidAward(checkin),
                       ),
                 ],

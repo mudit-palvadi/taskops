@@ -62,7 +62,9 @@ class FakeStaffAuthClient implements StaffAuthClient {
   }) async {
     final failure = error;
     if (failure != null) throw failure;
-    return response ?? AuthResponse(user: currentUser);
+    final auth = response ?? AuthResponse(user: currentUser);
+    currentUser = auth.user;
+    return auth;
   }
 
   @override
@@ -134,17 +136,25 @@ void main() {
     expect(client.signOutCalls, 1);
   });
 
-  test('current clears a session when the profile is unavailable', () async {
+  test('current keeps the session when the profile is unavailable', () async {
     final client = FakeStaffAuthClient(
       currentUser: _user(),
       profileError: const PostgrestException(message: 'network'),
     );
     final repository = SupabaseStaffAuthRepository(client: client);
 
-    final identity = await repository.current();
-
-    expect(identity, isNull);
-    expect(client.signOutCalls, 1);
+    await expectLater(
+      repository.current(),
+      throwsA(
+        isA<StaffAuthFailure>().having(
+          (error) => error.code,
+          'code',
+          'profile_unavailable',
+        ),
+      ),
+    );
+    expect(client.signOutCalls, 0);
+    expect(client.currentUser, isNotNull);
   });
 
   test('current reports no session without a current user', () async {
@@ -219,10 +229,11 @@ void main() {
             .having((error) => error.code, 'code', 'profile_unavailable'),
       ),
     );
-    expect(client.signOutCalls, 1);
+    expect(client.signOutCalls, 0);
+    expect(client.currentUser, isNotNull);
   });
 
-  test('signIn clears the session on a generic profile error', () async {
+  test('signIn keeps the session on a generic profile error', () async {
     final client = FakeStaffAuthClient(
       response: AuthResponse(user: _user()),
       profileError: StateError('socket'),
@@ -233,7 +244,8 @@ void main() {
       repository.signIn(email: 'staff@example.com', password: 'secret'),
       throwsA(isA<StaffAuthFailure>()),
     );
-    expect(client.signOutCalls, 1);
+    expect(client.signOutCalls, 0);
+    expect(client.currentUser, isNotNull);
   });
 
   test('signIn maps invalid credentials to a specific message', () async {

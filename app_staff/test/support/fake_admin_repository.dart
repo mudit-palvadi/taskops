@@ -10,6 +10,8 @@ class FakeAdminRepository implements AdminRepository {
   AdminFailure? eventsError;
   AdminFailure? setPhaseError;
   AdminFailure? resetSlotError;
+  bool advanceSlotOnResetError = false;
+  bool failEventsAfterReset = false;
 
   int eventsCalls = 0;
   int setPhaseCalls = 0;
@@ -34,6 +36,10 @@ class FakeAdminRepository implements AdminRepository {
   Future<List<AdminEvent>> events() async {
     eventsCalls++;
     if (eventsError != null) throw eventsError!;
+    if (failEventsAfterReset) {
+      failEventsAfterReset = false;
+      throw const AdminFailure('The event list is unavailable.');
+    }
     return eventsList;
   }
 
@@ -74,7 +80,23 @@ class FakeAdminRepository implements AdminRepository {
     lastStartsAt = startsAt;
     lastStartingEnergy = startingEnergy;
     lastConfirm = confirm;
-    if (resetSlotError != null) throw resetSlotError!;
+    if (resetSlotError != null) {
+      if (advanceSlotOnResetError) {
+        eventsList = [
+          for (final item in eventsList)
+            if (item.id == eventId)
+              AdminEvent(
+                id: item.id,
+                name: item.name,
+                phase: 'lobby',
+                currentSlot: item.currentSlot + 1,
+              )
+            else
+              item,
+        ];
+      }
+      throw resetSlotError!;
+    }
     final event = eventsList.firstWhere((item) => item.id == eventId);
     eventsList = [
       for (final item in eventsList)
