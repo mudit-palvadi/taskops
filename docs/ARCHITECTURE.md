@@ -1090,12 +1090,13 @@ Dependencies and trims:
 
 ### 12.1 Zone polygons
 
-Zones are polygons. The demo seed builds a hex grid over the event owner's play-area outline with
-`generate_zone_grid_polygon(event_id, boundary, 80)`: every PostGIS `ST_HexagonGrid` cell that touches
-the boundary is clipped to it, stored in 4326, and labelled `Z01`, `Z02`, … in row order. No zone
-geometry extends outside the boundary. The 80 m cell edge is a placeholder. The older
-`generate_zone_grid(event_id, lat, lng, cell_m, radius_cells)` still builds a center/radius grid for
-tests and fallback.
+Zones are polygons. The demo seed builds a hex grid over the event's campus bbox and clips it to the
+event owner's play-area outline with `generate_zone_grid_polygon(event_id, boundary, 80)`: every
+PostGIS `ST_HexagonGrid` cell that touches the boundary is clipped to it and stored in 4326. Labels
+come from the full campus-bbox grid, so a clipped cell keeps its `Z11`, `Z68`, … name instead of
+being renumbered. No zone geometry extends outside the boundary. The 80 m cell edge is a placeholder.
+The older `generate_zone_grid(event_id, lat, lng, cell_m, radius_cells)` still builds a center/radius
+grid for tests and fallback.
 
 ```sql
 -- zone for a fix
