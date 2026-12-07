@@ -7,6 +7,12 @@
 
 ## Latest change
 
+**2026-12-08** — Lootbox spawns are locked to a `lootbox_zone_labels` config list. The demo lists the
+**25 zones Z11…Z76** and spawns **9 or 13 boxes**, all inside that set; the slot reset re-spawns under
+the same lock. Zone labels are now stable across clipping: the generator frames the hex grid on the
+event's `campus_bbox` and labels cells from the full grid, so the demo's 37 clipped zones keep their
+campus names (`Z09`, `Z11`, …) instead of being renumbered. Migration
+`20261208130000_a_lootbox_zone_labels.sql`; `029_lootbox_zone_labels`; suite **601** assertions.
 **2026-12-08** — Admin live map now labels **every hex zone** with its `Z01…` name. The label sits on
 the zone polygon, uses collision-free placement so none are dropped, and stays under the lootbox,
 riddle, station, and team markers. Staff analyze clean, **108** tests pass.
@@ -574,10 +580,14 @@ dev.muditp@gmail.com. The markdown source is kept local and is not pushed to Git
   remote; the demo volunteer and admin can call `rpc_staff_passcode`.
 - The 1A.7/1A.8/1A.9 migrations are applied to the remote; the latest remote is
   `20261204150000_a_radar` (32 total). The local stack is at 33.
-- `generate_zone_grid_polygon(event, boundary, cell_edge_m)` clips every demo hex cell that touches
-  the play-area outline, so no zone extends outside it; `generate_zone_grid(event, lat, lng, cell_m,
+- `generate_zone_grid_polygon(event, boundary, cell_edge_m)` frames the hex grid on the event's
+  `campus_bbox` so clipped cells keep their full-grid labels, then clips every cell that touches the
+  play-area outline; no zone extends outside it. `generate_zone_grid(event, lat, lng, cell_m,
   radius_cells)` still builds a center/radius grid for tests and fallback. The demo seed uses the
   polygon generator with an 80 m edge placeholder.
+- `lootbox_zone_labels` (JSON array of zone labels) restricts `spawn_lootboxes` and the slot reset to
+  those zones. The demo lists 25 zones and spawns 9 or 13 boxes; without the config every zone is
+  eligible.
 - pg_cron job `taskops-advance-phases` runs every minute. `advance_event_phases` moves lobby →
   live at `starts_at`, live → rush inside the final 30 minutes, and live/rush → frozen at
   `ends_at`; it audits and broadcasts each change. `published` remains admin-only and paused is

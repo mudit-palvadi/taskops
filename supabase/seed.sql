@@ -171,10 +171,20 @@ begin
     ))',
     4326
   );
+  -- The grid frame is the campus bbox, not the play-area envelope, so clipped
+  -- cells keep their campus-grid labels (Z11, Z68, ...) instead of being
+  -- renumbered from Z01.
+  update public.events
+  set campus_bbox = extensions.st_makeenvelope(
+    80.1507363, 12.8385517, 80.1621227, 12.8475158, 4326
+  )
+  where id = v_event;
+
   perform public.generate_zone_grid_polygon(v_event, v_boundary, 80);
 
-  -- Demo lootboxes: one box for every 2-3 hex zones, chosen at random, with
-  -- every fifth box rare. The 40 m radius and drop weights remain placeholders.
+  -- Demo lootboxes spawn only in these zones, one box per 2-3 allowed zones,
+  -- chosen at random, with every fifth box rare. The 40 m radius and drop
+  -- weights remain placeholders.
   delete from public.game_config
   where event_id = v_event and key = 'lootbox_spawns';
 
@@ -183,6 +193,15 @@ begin
     v_event,
     'lootbox_spawn_ratio',
     '{"min_zones_per_box":2,"max_zones_per_box":3}'::jsonb
+  on conflict (event_id, key) do update set value = excluded.value;
+
+  insert into public.game_config (event_id, key, value)
+  select
+    v_event,
+    'lootbox_zone_labels',
+    '["Z68","Z56","Z57","Z45","Z58","Z33","Z46","Z21","Z34",
+      "Z22","Z11","Z23","Z36","Z35","Z37","Z49","Z60","Z62",
+      "Z74","Z75","Z76","Z65","Z59","Z47","Z48"]'::jsonb
   on conflict (event_id, key) do update set value = excluded.value;
 
   -- A repeated seed leaves existing boxes alone; the slot reset re-spawns them.
@@ -197,10 +216,6 @@ begin
     extensions.st_makepoint(80.1548591, 12.8438682),
     4326
   )::extensions.geography;
-
-  update public.events
-  set campus_bbox = extensions.st_envelope(v_boundary)
-  where id = v_event;
 
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password,
