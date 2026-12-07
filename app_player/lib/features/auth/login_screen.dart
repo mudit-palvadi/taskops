@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../ui/tokens.dart';
+import '../../ui/widgets/arcade_button.dart';
+import '../../ui/widgets/console_panel.dart';
 import 'auth_cubit.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -48,105 +51,104 @@ class _LoginScreenState extends State<LoginScreen> {
                   final loading = state is AuthLoading;
                   final error = state is AuthError ? state.message : null;
 
-                  return Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Icon(
-                          Icons.travel_explore,
-                          size: 56,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Task Ops 5',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Sign in with the team name and password your '
-                          'organiser registered.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 28),
-                        TextFormField(
-                          key: const Key('team-name'),
-                          controller: _nameController,
-                          enabled: !loading,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'Team name',
-                            prefixIcon: Icon(Icons.groups),
-                            border: OutlineInputBorder(),
+                  return ConsolePanel(
+                    accent: OpsColors.cyan,
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Task Ops 5',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineMedium,
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Enter your team name';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('password'),
-                          controller: _passwordController,
-                          enabled: !loading,
-                          obscureText: _obscure,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            border: const OutlineInputBorder(),
-                            suffixIcon: IconButton(
-                              onPressed: () =>
-                                  setState(() => _obscure = !_obscure),
-                              icon: Icon(
-                                _obscure
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
+                          const SizedBox(height: 8),
+                          Text(
+                            'Sign in with the team name and password your '
+                            'organiser registered.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 28),
+                          TextFormField(
+                            key: const Key('team-name'),
+                            controller: _nameController,
+                            enabled: !loading,
+                            textInputAction: TextInputAction.next,
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              labelText: 'Team name',
+                              prefixIcon: Icon(Icons.groups),
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Enter your team name';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            key: const Key('password'),
+                            controller: _passwordController,
+                            enabled: !loading,
+                            obscureText: _obscure,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) => _submit(),
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              border: const OutlineInputBorder(),
+                              suffixIcon: IconButton(
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
                               ),
                             ),
+                            validator: (value) {
+                              if (value == null || value.length < 6) {
+                                return 'Password must be at least 6 characters';
+                              }
+                              return null;
+                            },
                           ),
-                          validator: (value) {
-                            if (value == null || value.length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        if (error != null) ...[
-                          const SizedBox(height: 14),
+                          if (error != null) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              error,
+                              style: const TextStyle(color: OpsColors.redText),
+                            ),
+                          ],
+                          const SizedBox(height: 22),
+                          ArcadeButton(
+                            child: FilledButton(
+                              key: const Key('login-button'),
+                              onPressed: loading ? null : _submit,
+                              child: loading
+                                  ? const SizedBox(
+                                      height: 22,
+                                      width: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Text('DEPLOY'),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           Text(
-                            error,
-                            style: TextStyle(color: theme.colorScheme.error),
+                            'One device per team. No sign-up.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall,
                           ),
                         ],
-                        const SizedBox(height: 22),
-                        FilledButton(
-                          key: const Key('login-button'),
-                          onPressed: loading ? null : _submit,
-                          child: loading
-                              ? const SizedBox(
-                                  height: 22,
-                                  width: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Sign in'),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No account? Ask an organiser to register your team.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
+                      ),
                     ),
                   );
                 },

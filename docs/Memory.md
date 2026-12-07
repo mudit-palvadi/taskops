@@ -7,6 +7,9 @@
 
 ## Latest change
 
+**2026-12-07** — DB tests opt the session, staff-passcode, and exit-riddle fixtures out of the new
+random gate default: their tasks now set `gate_id = null` explicitly, so `rpc_open_riddle` no longer
+fails with `gate_required`. Suite **596** assertions, three consecutive green runs.
 **2026-12-07** — Station creation and editing now uses a **map picker** instead of manual latitude
 and longitude fields. The dialog shows the selected point and opens a full-screen campus map; tapping
 the map moves the green station pin (clamped to the campus bounds), and `Use location` returns it to
@@ -23,7 +26,28 @@ defaults: **every lootbox** is gated, and **every riddle has a 70% chance** at c
 existing demo boxes were backfilled gated; the demo fixture explicitly gates riddle 2 (the revealed
 riddle) and leaves riddle 1 ungated so both flows are visible. Pages deploy `8580c8f7` serves the
 overlay build.
-
+**2026-12-07** — Radar purchase limit removed: `items.purchase_limit` is null for radar, so the buy
+sheet no longer shows an owned-of-limit row or returns `purchase_limit_reached`. Migration
+`20261207130000_a_radar_no_purchase_limit.sql` also restores one radar to teams that used theirs
+before the no-consume migration. pgTAP `013_shop.sql` asserts a repeat purchase. Both radar
+migrations are applied to the remote TaskOps project with `supabase db query --remote`; `supabase db
+push` stays blocked because the remote migration history has versions missing from this repo.
+**2026-12-07** — Added `docs/screens.md`: a pure inventory of the player and staff screens,
+sub-states, sheets, dialogs, and popups with what each does; no routes, design tokens, or code map.
+**2026-12-07** — Radar rework: the map HUD ticks its remaining seconds, sits in the bottom-left
+corner, and a bought radar is no longer consumed — every scan is active for 30 seconds and a new
+scan is refused while the current one is live. The shop shows **Unlimited uses** instead of a used
+state. Migration `20261207121000_a_radar_unlimited_uses.sql` keeps the radar qty at one; pgTAP
+`013_shop.sql` covers the repeat use. Player **251** tests, analyze (infos only) and format clean;
+DB suite **587** assertions.
+**2026-12-07** — Player UI flow restructure: shared bottom nav (HOME / MAP / SHOP / RANKS),
+value-only status chips, home shell, riddle timer header + lime arrived/CTA, claim team/riddle rows,
+map legend + radar purchase/use sheet, shop/rankings chrome + RUSH FEVER, imposter/lootbox/meltdown
+chrome, podium event-complete, and the crewmate/DEPLOY login. Checkpoint `fe87bd1` carries the
+Mission Console theme and CC0 sprites; the structural flow is uncommitted on `ui/design-system`.
+Player **250** tests; analyze (infos only) and format clean. Zone/riddle numbering, named zone
+chips, and a camera SCAN SITE remain out: the first two are PRD P-05/P-06 changes, the last has no
+player scanner.
 **2026-12-07** — Admin console additions: per-team **Reset state** (points, energy, progress, claims,
 inventory, reveals, position; releases claimed lootboxes; login/name stay), volunteer creation now
 accepts an explicit **email + password + station** (blank password still generates), the audit feed

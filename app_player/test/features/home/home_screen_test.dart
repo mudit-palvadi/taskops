@@ -6,6 +6,7 @@ import 'package:player/features/home/home_cubit.dart';
 import 'package:player/features/home/home_screen.dart';
 import 'package:player/features/home/snapshot_repository.dart';
 import 'package:player/ui/theme.dart';
+import 'package:player/ui/tokens.dart';
 
 import '../../support/fixtures.dart';
 
@@ -67,14 +68,71 @@ void main() {
       ),
     );
 
-    expect(find.text('Blue Falcons'), findsOneWidget);
-    expect(find.text('Riddle in progress'), findsOneWidget);
-    expect(find.text('Find the red door.'), findsWidgets);
-    expect(find.text('Paused riddles'), findsOneWidget);
-    expect(find.text('Find the blue door.'), findsWidgets);
-    expect(find.text('Riddles here'), findsNWidgets(2));
+    expect(find.text('TASKOPS'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.text('Blue Falcons'), findsNothing);
+    expect(find.text('Find the red door.'), findsOneWidget);
+    expect(find.text('In progress · 1:33'), findsOneWidget);
+    expect(find.text('Find the blue door.'), findsOneWidget);
+    expect(find.text('Paused · 4:00'), findsOneWidget);
     expect(find.textContaining('Zone '), findsNothing);
+  });
+
+  testWidgets('one list colours riddles by state, in-progress first', (
+    tester,
+  ) async {
+    final json = snapshotJson();
+    json['tasks'] = [
+      ...json['tasks'] as List,
+      {
+        'id': 't3',
+        'zone_id': 'z1',
+        'state': 'completed',
+        'riddle_md': 'Done riddle.',
+        'gate_required': false,
+      },
+      {
+        'id': 't4',
+        'zone_id': 'z2',
+        'state': 'unlocked',
+        'riddle_md': 'Gated riddle.',
+        'gate_required': true,
+        'gate_passed': false,
+      },
+    ];
+    await _pump(tester, json);
+
+    Color? colorOf(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    expect(colorOf('Find the red door.'), OpsColors.taskStarted);
+    expect(colorOf('Find the blue door.'), OpsColors.orange);
+    expect(colorOf('Gated riddle.'), OpsColors.taskTodo);
+    expect(colorOf('Done riddle.'), OpsColors.taskDone);
+
+    final order = [
+      'Find the red door.',
+      'Find the blue door.',
+      'Gated riddle.',
+      'Done riddle.',
+    ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
+    expect(order, [...order]..sort());
+
     expect(find.text('Gate'), findsOneWidget);
+    final done = find.ancestor(
+      of: find.text('Done riddle.'),
+      matching: find.byType(ListTile),
+    );
+    expect(tester.widget<ListTile>(done).onTap, isNull);
+  });
+
+  testWidgets('a blacked-out zone does not mark its riddles', (tester) async {
+    final json = snapshotJson();
+    ((json['zones'] as List).first as Map)['state'] = 'blacked_out';
+    await _pump(tester, json);
+
+    expect(find.text('Find the red door.'), findsOneWidget);
+    expect(find.textContaining('lacked out'), findsNothing);
   });
 
   testWidgets('shows an error with retry', (tester) async {
@@ -101,7 +159,7 @@ void main() {
     expect(find.text('The event starts soon'), findsOneWidget);
     expect(find.text('Riddle in progress'), findsNothing);
     expect(find.text('Find the red door.'), findsNothing);
-    expect(find.text('Blue Falcons'), findsOneWidget);
+    expect(find.text('TASKOPS'), findsOneWidget);
   });
 
   testWidgets('published shows the final standings and own result', (
@@ -137,16 +195,6 @@ void main() {
     );
     expect(pausedTile, findsOneWidget);
     expect(tester.widget<ListTile>(pausedTile).onTap, isNull);
-  });
-
-  testWidgets('a zone header opens the zone sheet', (tester) async {
-    await _pump(tester, snapshotJson());
-
-    await tester.tap(find.text('Riddles here').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Riddles in this area'), findsOneWidget);
-    expect(find.textContaining('Zone '), findsNothing);
   });
 
   testWidgets('a cached snapshot shows the offline banner', (tester) async {

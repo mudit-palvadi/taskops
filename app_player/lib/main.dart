@@ -36,6 +36,8 @@ import 'features/settings/settings_screen.dart';
 import 'features/shop/shop_repository.dart';
 import 'features/shop/shop_screen.dart';
 import 'ui/theme.dart';
+import 'ui/tokens.dart';
+import 'ui/widgets/starfield_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -216,6 +218,8 @@ class _TaskOpsPlayerAppState extends State<TaskOpsPlayerApp> {
           debugShowCheckedModeBanner: false,
           theme: buildAppTheme(),
           routerConfig: _router,
+          builder: (context, child) =>
+              StarfieldBackground(child: child ?? const SizedBox.shrink()),
         ),
       ),
     );
@@ -232,6 +236,7 @@ class MissingConfigApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const Scaffold(
+        backgroundColor: OpsColors.space,
         body: Center(
           child: Padding(
             padding: EdgeInsets.all(24),

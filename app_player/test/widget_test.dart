@@ -220,7 +220,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('team-name')), findsNothing);
-    expect(find.text('Blue Falcons'), findsWidgets);
+    expect(find.text('TASKOPS'), findsOneWidget);
   });
 
   testWidgets('a persisted session shows a splash while restoring', (
@@ -261,7 +261,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('auth_restoring')), findsNothing);
-    expect(find.text('Blue Falcons'), findsWidgets);
+    expect(find.text('TASKOPS'), findsOneWidget);
   });
 
   testWidgets('team signs in and sees the riddle list', (tester) async {
@@ -288,9 +288,9 @@ void main() {
     await tester.tap(find.byKey(const Key('login-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Blue Falcons'), findsWidgets);
+    expect(find.text('TASKOPS'), findsOneWidget);
     expect(find.text('Find the red door.'), findsWidgets);
-    expect(find.text('Paused riddles'), findsOneWidget);
+    expect(find.text('Paused · 4:00'), findsOneWidget);
   });
 
   testWidgets('the active riddle opens from home with its zone', (
@@ -317,7 +317,7 @@ void main() {
     await tester.tap(find.byKey(const Key('login-button')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Riddle in progress'));
+    await tester.tap(find.text('In progress · 1:33'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 

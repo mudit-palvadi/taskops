@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import 'map_render_model.dart';
@@ -32,6 +33,22 @@ const _zonesFogLineLayer = 'to5-zones-fog-line';
 const _zonesBlackoutFillLayer = 'to5-zones-blackout-stripes';
 const _zonesBlackoutEdgeLayer = 'to5-zones-blackout-edge';
 const _blackoutStripesImage = 'to5-blackout-stripes';
+const _spriteChestImage = 'to5-sprite-chest';
+const _spriteChestRareImage = 'to5-sprite-chest-rare';
+const _spriteChestOpenImage = 'to5-sprite-chest-open';
+const _spriteFlagImage = 'to5-sprite-flag';
+const _spriteTaskImage = 'to5-sprite-task';
+const _spriteSelfImage = 'to5-sprite-self-arrow';
+const _spriteRadarImage = 'to5-sprite-radar-arrow';
+const _mapSpriteAssets = <String, String>{
+  _spriteRadarImage: 'assets/sprites/marker_radar_arrow.png',
+  _spriteChestImage: 'assets/sprites/marker_chest.png',
+  _spriteChestRareImage: 'assets/sprites/marker_chest_rare.png',
+  _spriteChestOpenImage: 'assets/sprites/marker_chest_open.png',
+  _spriteFlagImage: 'assets/sprites/marker_flag.png',
+  _spriteTaskImage: 'assets/sprites/marker_task.png',
+  _spriteSelfImage: 'assets/sprites/marker_self_arrow.png',
+};
 const _accuracyFillLayer = 'to5-self-accuracy-fill';
 const _accuracyLineLayer = 'to5-self-accuracy-line';
 const _arrivedLayer = 'to5-arrived';
@@ -39,6 +56,7 @@ const _flagsLayer = 'to5-flags';
 const _flagsLabelLayer = 'to5-flags-label';
 const _lootboxAvailableLayer = 'to5-lootboxes-available';
 const _lootboxLootedLayer = 'to5-lootboxes-looted';
+const _radarGlowLayer = 'to5-radar-glow';
 const _radarCircleLayer = 'to5-radar-circle';
 const _radarLabelLayer = 'to5-radar-label';
 const _meltdownOverlayLayer = 'to5-meltdown-overlay';
@@ -152,6 +170,8 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
   bool _sourcesReady = false;
   bool _layersReady = false;
   bool _blackoutImageReady = false;
+  bool _spritesAttempted = false;
+  bool _spritesReady = false;
   bool _cameraSet = false;
   bool _applying = false;
   MapRenderModel? _pending;
@@ -397,6 +417,17 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
       }
     }
 
+    if (!_spritesAttempted) {
+      _spritesAttempted = true;
+      try {
+        await _loadMapSprites(map);
+        _spritesReady = true;
+      } catch (error, stackTrace) {
+        _spritesReady = false;
+        debugPrint('Map sprite error: $error\n$stackTrace');
+      }
+    }
+
     // Inline GeoJSON is not part of a volatile source update in 3.36.1, so set
     // the data property explicitly after the source exists.
     await map.setStyleSourceProperty(_zonesSource, 'data', model.zonesGeoJson);
@@ -450,6 +481,46 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     }
   }
 
+  Future<void> _loadMapSprites(MapboxMap map) async {
+    for (final entry in _mapSpriteAssets.entries) {
+      if (await map.hasStyleImage(entry.key)) continue;
+
+      final data = await rootBundle.load(entry.value);
+      final encoded = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+      final codec = await ui.instantiateImageCodec(encoded);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      try {
+        final byteData = await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+        if (byteData == null) {
+          throw StateError('Could not read pixels for ${entry.value}.');
+        }
+        await map.addImage(
+          entry.key,
+          2.0,
+          StyleImage.rgba(
+            width: image.width,
+            height: image.height,
+            pixels: byteData.buffer.asUint8List(
+              byteData.offsetInBytes,
+              byteData.lengthInBytes,
+            ),
+          ),
+          // SDF so each radar team can tint the one arrow with its color.
+          sdf: entry.key == _spriteRadarImage,
+        );
+      } finally {
+        image.dispose();
+        codec.dispose();
+      }
+    }
+  }
+
   Future<void> _addLayerIfMissing(MapboxMap map, Layer layer) async {
     if (!await _layerExists(map, layer.id)) {
       await map.addLayer(layer);
@@ -498,9 +569,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           '#1F2937',
           'unread',
           '#F59E0B',
-          'revealed',
-          '#10B981',
-          '#3B82F6',
+          '#8B5CF6',
         ]
         ..fillOpacity = 0.32,
     );
@@ -516,9 +585,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           '#6B7280',
           'unread',
           '#B45309',
-          'revealed',
-          '#047857',
-          '#1D4ED8',
+          '#A78BFA',
         ]
         ..lineWidth = 1.5,
     );
@@ -601,85 +668,58 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ..lineColor = 0x663B82F6
         ..lineWidth = 1,
     );
+    await _removeLayerIfExists(map, _flagsLabelLayer);
+    if (_spritesReady) {
+      await _addSpriteMarkerLayers(map);
+    } else {
+      await _addCircleMarkerLayers(map);
+    }
     await _addLayerIfMissing(
       map,
-      CircleLayer(id: _arrivedLayer, sourceId: _tasksSource)
-        ..filter = const [
-          '==',
-          ['get', 'kind'],
-          'arrived',
-        ]
-        ..circleColor = 0xFFF59E0B
-        ..circleRadius = 8
-        ..circleStrokeColor = 0xFFFFFFFF
-        ..circleStrokeWidth = 2,
-    );
-    await _addLayerIfMissing(
-      map,
-      CircleLayer(id: _flagsLayer, sourceId: _tasksSource)
-        ..filter = const [
-          '==',
-          ['get', 'kind'],
-          'flag',
-        ]
-        ..circleColor = 0xFF10B981
-        ..circleRadius = 8
-        ..circleStrokeColor = 0xFFFFFFFF
-        ..circleStrokeWidth = 2,
-    );
-    await _addLayerIfMissing(
-      map,
-      SymbolLayer(id: _flagsLabelLayer, sourceId: _tasksSource)
-        ..filter = const [
-          '==',
-          ['get', 'kind'],
-          'flag',
-        ]
-        ..textFieldExpression = const ['literal', '⚑']
-        ..textSize = 13
-        ..textColor = 0xFFFFFFFF
-        ..textHaloColor = 0xFF047857
-        ..textHaloWidth = 1.2
-        ..textAllowOverlap = true
-        ..textIgnorePlacement = true,
-    );
-    await _addLayerIfMissing(
-      map,
-      CircleLayer(id: _lootboxAvailableLayer, sourceId: _lootboxesSource)
-        ..filter = const [
-          '==',
-          ['get', 'status'],
-          'available',
-        ]
-        ..circleColor = 0xFFEAB308
-        ..circleRadius = 7
-        ..circleStrokeColor = 0xFF111827
-        ..circleStrokeWidth = 1.5,
-    );
-    await _addLayerIfMissing(
-      map,
-      CircleLayer(id: _lootboxLootedLayer, sourceId: _lootboxesSource)
-        ..filter = const [
-          '==',
-          ['get', 'status'],
-          'looted',
-        ]
-        ..circleColor = 0xFF9CA3AF
-        ..circleRadius = 5
-        ..circleOpacity = 0.6,
-    );
-    await _addLayerIfMissing(
-      map,
-      CircleLayer(id: _radarCircleLayer, sourceId: _radarSource)
+      CircleLayer(id: _radarGlowLayer, sourceId: _radarSource)
         ..circleColorExpression = const [
           'to-color',
           ['get', 'color'],
         ]
-        ..circleRadius = 9
-        ..circleStrokeColor = 0xFFFFFFFF
-        ..circleStrokeWidth = 2
-        ..circleOpacity = 0.95,
+        ..circleRadius = 22
+        ..circleBlur = 0.7
+        ..circleOpacity = 0.6,
     );
+    if (_spritesReady) {
+      await _addLayerIfMissing(
+        map,
+        SymbolLayer(id: _radarCircleLayer, sourceId: _radarSource)
+          ..iconImage = _spriteRadarImage
+          ..iconSize = 0.75
+          ..iconColorExpression = const [
+            'to-color',
+            ['get', 'color'],
+          ]
+          ..iconHaloColor = 0xFFFFFFFF
+          ..iconHaloWidth = 1.5
+          ..iconRotateExpression = const [
+            'coalesce',
+            ['get', 'heading'],
+            0,
+          ]
+          ..iconRotationAlignment = IconRotationAlignment.MAP
+          ..iconAllowOverlap = true
+          ..iconIgnorePlacement = true,
+      );
+    } else {
+      await _addLayerIfMissing(
+        map,
+        CircleLayer(id: _radarCircleLayer, sourceId: _radarSource)
+          ..circleColorExpression = const [
+            'to-color',
+            ['get', 'color'],
+          ]
+          ..circleRadius = 9
+          ..circleStrokeColor = 0xFFFFFFFF
+          ..circleStrokeWidth = 2
+          ..circleOpacity = 0.95,
+      );
+    }
     await _addLayerIfMissing(
       map,
       SymbolLayer(id: _radarLabelLayer, sourceId: _radarSource)
@@ -688,7 +728,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
         ..textColor = 0xFFFFFFFF
         ..textHaloColor = 0xFF111827
         ..textHaloWidth = 1.4
-        ..textOffset = const [0, 1.4]
+        ..textOffset = const [0, 2.0]
         ..textAllowOverlap = true
         ..textIgnorePlacement = true,
     );
@@ -751,17 +791,164 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
     await _addLayerIfMissing(
       map,
       CircleLayer(id: _selfHaloLayer, sourceId: _selfSource)
-        ..circleColor = 0x55FFFFFF
-        ..circleRadius = 14
-        ..circleOpacity = 0.9,
+        ..circleColor = 0xFFFF1919
+        ..circleRadius = 22
+        ..circleBlur = 0.7
+        ..circleOpacity = 0.55,
+    );
+    if (_spritesReady) {
+      await _addLayerIfMissing(
+        map,
+        SymbolLayer(id: _selfLayer, sourceId: _selfSource)
+          ..iconImage = _spriteSelfImage
+          ..iconSize = 0.75
+          ..iconRotateExpression = const [
+            'coalesce',
+            ['get', 'heading'],
+            0,
+          ]
+          ..iconRotationAlignment = IconRotationAlignment.MAP
+          ..iconAllowOverlap = true
+          ..iconIgnorePlacement = true,
+      );
+    } else {
+      await _addLayerIfMissing(
+        map,
+        CircleLayer(id: _selfLayer, sourceId: _selfSource)
+          ..circleColor = 0xFFFF1919
+          ..circleRadius = 9
+          ..circleStrokeColor = 0xFFFFFFFF
+          ..circleStrokeWidth = 3,
+      );
+    }
+  }
+
+  Future<void> _addSpriteMarkerLayers(MapboxMap map) async {
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _arrivedLayer, sourceId: _tasksSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'arrived',
+        ]
+        ..iconImage = _spriteTaskImage
+        ..iconSize = 0.5
+        ..iconAllowOverlap = true
+        ..iconIgnorePlacement = true,
     );
     await _addLayerIfMissing(
       map,
-      CircleLayer(id: _selfLayer, sourceId: _selfSource)
-        ..circleColor = 0xFFFFD400
-        ..circleRadius = 8
-        ..circleStrokeColor = 0xFF111827
-        ..circleStrokeWidth = 2.5,
+      SymbolLayer(id: _flagsLayer, sourceId: _tasksSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'flag',
+        ]
+        ..iconImage = _spriteFlagImage
+        ..iconSize = 1.0
+        ..iconAllowOverlap = true
+        ..iconIgnorePlacement = true,
     );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _lootboxAvailableLayer, sourceId: _lootboxesSource)
+        ..filter = const [
+          '==',
+          ['get', 'status'],
+          'available',
+        ]
+        ..iconImageExpression = const [
+          'case',
+          [
+            '==',
+            ['get', 'tier'],
+            'rare',
+          ],
+          _spriteChestRareImage,
+          _spriteChestImage,
+        ]
+        ..iconSize = 0.5
+        ..iconAllowOverlap = true
+        ..iconIgnorePlacement = true,
+    );
+    await _addLayerIfMissing(
+      map,
+      SymbolLayer(id: _lootboxLootedLayer, sourceId: _lootboxesSource)
+        ..filter = const [
+          '==',
+          ['get', 'status'],
+          'looted',
+        ]
+        ..iconImage = _spriteChestOpenImage
+        ..iconSize = 0.5
+        ..iconOpacity = 0.55
+        ..iconAllowOverlap = true
+        ..iconIgnorePlacement = true,
+    );
+  }
+
+  Future<void> _addCircleMarkerLayers(MapboxMap map) async {
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _arrivedLayer, sourceId: _tasksSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'arrived',
+        ]
+        ..circleColor = 0xFFF59E0B
+        ..circleRadius = 8
+        ..circleStrokeColor = 0xFFFFFFFF
+        ..circleStrokeWidth = 2,
+    );
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _flagsLayer, sourceId: _tasksSource)
+        ..filter = const [
+          '==',
+          ['get', 'kind'],
+          'flag',
+        ]
+        ..circleColor = 0xFF10B981
+        ..circleRadius = 8
+        ..circleStrokeColor = 0xFFFFFFFF
+        ..circleStrokeWidth = 2,
+    );
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _lootboxAvailableLayer, sourceId: _lootboxesSource)
+        ..filter = const [
+          '==',
+          ['get', 'status'],
+          'available',
+        ]
+        ..circleColor = 0xFFEAB308
+        ..circleRadius = 7
+        ..circleStrokeColor = 0xFF111827
+        ..circleStrokeWidth = 1.5,
+    );
+    await _addLayerIfMissing(
+      map,
+      CircleLayer(id: _lootboxLootedLayer, sourceId: _lootboxesSource)
+        ..filter = const [
+          '==',
+          ['get', 'status'],
+          'looted',
+        ]
+        ..circleColor = 0xFF9CA3AF
+        ..circleRadius = 5
+        ..circleOpacity = 0.6,
+    );
+  }
+
+  Future<void> _removeLayerIfExists(MapboxMap map, String id) async {
+    try {
+      if (await _layerExists(map, id)) {
+        await map.removeStyleLayer(id);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Map layer cleanup error: $error\n$stackTrace');
+    }
   }
 }

@@ -11,12 +11,19 @@ import '../../core/position/location_service.dart';
 import '../../core/realtime/snapshot_events.dart';
 import '../../domain/game_snapshot.dart';
 import '../../domain/position_fix.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/console_nav_bar.dart';
+import '../../ui/widgets/console_panel.dart';
+import '../../ui/widgets/status_pill.dart';
+import '../../ui/widgets/top_stat_chips.dart';
 import '../home/snapshot_repository.dart';
 import '../lootbox/lootbox_repository.dart';
 import '../lootbox/lootbox_sheet.dart';
 import '../meltdown/meltdown_repository.dart';
 import '../meltdown/meltdown_site_sheet.dart';
 import '../radar/radar_overlay.dart';
+import '../radar/radar_sheet.dart';
+import '../shop/shop_repository.dart';
 import 'map_cubit.dart';
 import 'map_render_model.dart';
 import 'map_surface.dart';
@@ -31,6 +38,7 @@ class MapScreen extends StatefulWidget {
     this.radar,
     this.meltdownRepository,
     this.meltdownTickInterval = const Duration(seconds: 1),
+    this.radarTickInterval = const Duration(seconds: 1),
   });
 
   final String? mode;
@@ -44,6 +52,9 @@ class MapScreen extends StatefulWidget {
 
   /// The reactor countdown ticker. Tests pass `null` to keep the screen static.
   final Duration? meltdownTickInterval;
+
+  /// The radar countdown ticker. Tests pass `null` to keep it static.
+  final Duration? radarTickInterval;
 
   /// Injected by tests; production uses the Mapbox surface.
   final MapSurfaceBuilder? surfaceBuilder;
@@ -124,6 +135,8 @@ class _MapScreenState extends State<MapScreen> {
 
     final meltdown = snapshot.meltdownActive ? snapshot.meltdown : null;
     final meltdownMode = meltdown != null && !_selectionEnabled;
+    final normalMode = widget.mode == null && !meltdownMode;
+    final clock = normalMode ? context.read<ServerClock>() : null;
 
     final model = MapRenderModel.from(
       snapshot: snapshot,
@@ -143,7 +156,7 @@ class _MapScreenState extends State<MapScreen> {
     );
 
     return Scaffold(
-      backgroundColor: meltdownMode ? const Color(0xFF1A0505) : null,
+      backgroundColor: meltdownMode ? OpsColors.redDim : null,
       appBar: AppBar(
         title: Text(
           meltdownMode
@@ -152,9 +165,23 @@ class _MapScreenState extends State<MapScreen> {
               ? 'Select zones'
               : 'Map',
         ),
-        backgroundColor: meltdownMode ? const Color(0xFF7F1D1D) : null,
-        foregroundColor: meltdownMode ? Colors.white : null,
+        backgroundColor: meltdownMode ? OpsColors.redDim : null,
+        foregroundColor: meltdownMode ? OpsColors.text : null,
+        actions: [
+          TopStatChips(
+            points: snapshot.team.points,
+            energy: snapshot.team.energy,
+          ),
+        ],
       ),
+      bottomNavigationBar: normalMode
+          ? ConsoleNavBar(
+              onHome: () => context.go('/'),
+              onMap: () {},
+              onShop: () => context.push('/shop'),
+              onRanks: () => context.push('/leaderboard'),
+            )
+          : null,
       body: Stack(
         children: [
           Positioned.fill(
@@ -167,13 +194,18 @@ class _MapScreenState extends State<MapScreen> {
             child: SafeArea(
               child: Column(
                 children: [
-                  if (meltdownMode)
+                  if (meltdownMode) ...[
+                    const _HazardStripeBand(),
                     _MeltdownBanner(
                       meltdown: meltdown,
                       clock: context.read<ServerClock>(),
                       tickInterval: widget.meltdownTickInterval,
-                    )
-                  else if (state.radar != null)
+                    ),
+                    _MeltdownSitePills(
+                      sites: meltdown.sites,
+                      onTap: (site) => unawaited(_openMeltdownSite(site)),
+                    ),
+                  ] else if (state.radar != null)
                     _MapBanner(
                       icon: Icons.radar,
                       text: 'Radar: ${state.radar!.teams.length} teams',
@@ -190,21 +222,25 @@ class _MapScreenState extends State<MapScreen> {
                   if (snapshot.stale)
                     const _MapBanner(
                       icon: Icons.cloud_off_outlined,
+                      iconColor: OpsColors.muted,
                       text: 'Offline — showing the last known map.',
                     ),
                   if (state.refreshError != null)
                     _MapBanner(
                       icon: Icons.refresh_outlined,
+                      iconColor: OpsColors.redText,
                       text: state.refreshError!,
                     ),
                   if (state.locationError)
                     const _MapBanner(
                       icon: Icons.location_off_outlined,
+                      iconColor: OpsColors.muted,
                       text: 'Location unavailable. Showing zones only.',
                     ),
                   if (state.basemapError != null)
                     _MapBanner(
                       icon: Icons.layers_clear_outlined,
+                      iconColor: OpsColors.redText,
                       text: state.basemapError!,
                       onRetry: () {
                         if (state.basemapFatal) {
@@ -218,6 +254,19 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
           ),
+          if (normalMode)
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: _RadarButton(
+                radar: state.radar,
+                cost: _radarCost(snapshot),
+                owned: _radarOwned(snapshot),
+                now: clock!.now,
+                tickInterval: widget.radarTickInterval,
+                onTap: () => unawaited(_openRadar()),
+              ),
+            ),
           if (_selectionEnabled && !meltdownMode)
             Positioned(
               left: 12,
@@ -233,16 +282,6 @@ class _MapScreenState extends State<MapScreen> {
                         final ids = state.selectedZoneIds.toList()..sort();
                         context.pop<List<String>>(ids);
                       },
-              ),
-            )
-          else
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: FloatingActionButton.small(
-                tooltip: 'Recenter',
-                onPressed: _controller.recenter,
-                child: const Icon(Icons.my_location),
               ),
             ),
         ],
@@ -334,6 +373,74 @@ class _MapScreenState extends State<MapScreen> {
         ),
       );
   }
+
+  Future<void> _openRadar() async {
+    final snapshot = _cubit?.state.snapshot;
+    if (snapshot == null) return;
+
+    final repository = context.read<ShopRepository>();
+    final result = await showModalBottomSheet<ItemUseResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: OpsColors.panel,
+      builder: (_) => RadarSheet(
+        repository: repository,
+        cost: _radarCost(snapshot),
+        owned: _radarOwned(snapshot),
+        energy: snapshot.team.energy,
+      ),
+    );
+    if (!mounted || result == null) return;
+
+    final overlay = _radarOverlay(result);
+    if (overlay == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Radar expired. Try again.')),
+        );
+      return;
+    }
+    _cubit?.startRadar(overlay);
+  }
+}
+
+RadarOverlay? _radarOverlay(ItemUseResult result) {
+  final expiresAt = result.expiresAt;
+  if (expiresAt == null) return null;
+
+  final teams = <RadarTeamPosition>[];
+  for (final team in result.teams) {
+    final lat = team.lat;
+    final lng = team.lng;
+    if (lat == null || lng == null) continue;
+    teams.add(
+      RadarTeamPosition(
+        teamId: team.teamId,
+        name: team.name,
+        color: team.color,
+        lat: lat,
+        lng: lng,
+        accuracyM: team.accuracyM,
+        updatedAt: team.updatedAt,
+      ),
+    );
+  }
+  return RadarOverlay(teams: teams, expiresAt: expiresAt);
+}
+
+int? _radarCost(GameSnapshot snapshot) {
+  for (final item in snapshot.shop.items) {
+    if (item.code == 'radar') return item.cost;
+  }
+  return null;
+}
+
+int _radarOwned(GameSnapshot snapshot) {
+  for (final item in snapshot.shop.owned) {
+    if (item.code == 'radar') return item.qty;
+  }
+  return 0;
 }
 
 double? _distanceM(PositionFix? fix, MeltdownSiteView site) {
@@ -363,7 +470,7 @@ class _MapPlaceholder extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.map_outlined, size: 56),
+              const Icon(Icons.map_outlined, size: 56, color: OpsColors.cyan),
               const SizedBox(height: 16),
               Text('Map placeholder', style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),
@@ -407,7 +514,11 @@ class _MapError extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.map_outlined, size: 56),
+              const Icon(
+                Icons.map_outlined,
+                size: 56,
+                color: OpsColors.redText,
+              ),
               const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
@@ -435,8 +546,8 @@ class _SelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
+    return ConsolePanel(
+      padding: EdgeInsets.zero,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -474,6 +585,183 @@ class _SelectionBar extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RadarButton extends StatefulWidget {
+  const _RadarButton({
+    required this.radar,
+    required this.cost,
+    required this.owned,
+    required this.now,
+    required this.tickInterval,
+    required this.onTap,
+  });
+
+  final RadarOverlay? radar;
+  final int? cost;
+  final int owned;
+  final DateTime Function() now;
+  final Duration? tickInterval;
+  final VoidCallback onTap;
+
+  @override
+  State<_RadarButton> createState() => _RadarButtonState();
+}
+
+class _RadarButtonState extends State<_RadarButton> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RadarButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.radar?.expiresAt != widget.radar?.expiresAt ||
+        oldWidget.tickInterval != widget.tickInterval) {
+      _syncTicker();
+    }
+  }
+
+  void _syncTicker() {
+    _timer?.cancel();
+    _timer = null;
+
+    final interval = widget.tickInterval;
+    final radar = widget.radar;
+    if (interval == null || radar == null) return;
+    if (!radar.expiresAt.isAfter(widget.now())) return;
+
+    _timer = Timer.periodic(interval, (timer) {
+      final current = widget.radar;
+      if (current == null || !current.expiresAt.isAfter(widget.now())) {
+        timer.cancel();
+        _timer = null;
+      }
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radar = widget.radar;
+    final active = radar != null;
+    final remaining = active
+        ? radar.expiresAt.difference(widget.now()).inSeconds.clamp(0, 999999)
+        : 0;
+    final label = active
+        ? 'Radar · ${remaining}s'
+        : widget.owned > 0
+        ? 'Radar · ${widget.owned} owned'
+        : widget.cost == null
+        ? 'Radar'
+        : 'Radar · ${widget.cost} energy';
+
+    return Tooltip(
+      message: 'Radar',
+      child: OutlinedButton.icon(
+        key: const ValueKey('map-radar'),
+        onPressed: active ? null : widget.onTap,
+        icon: const Icon(Icons.radar, size: 18),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: OpsColors.panel,
+          foregroundColor: OpsColors.cyan,
+          disabledBackgroundColor: OpsColors.raised,
+          disabledForegroundColor: OpsColors.yellow,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          minimumSize: const Size(0, 44),
+          side: const BorderSide(color: OpsColors.outline, width: 2.5),
+          textStyle: OpsType.labelLarge.copyWith(
+            fontSize: 12,
+            letterSpacing: 0.6,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HazardStripeBand extends StatelessWidget {
+  const _HazardStripeBand();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 8,
+      width: double.infinity,
+      child: CustomPaint(painter: const _HazardStripePainter()),
+    );
+  }
+}
+
+class _HazardStripePainter extends CustomPainter {
+  const _HazardStripePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = OpsColors.red);
+    final stripe = Paint()
+      ..color = OpsColors.yellow
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    for (var x = -size.height; x < size.width + size.height; x += 10) {
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height, 0),
+        stripe,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HazardStripePainter oldDelegate) => false;
+}
+
+class _MeltdownSitePills extends StatelessWidget {
+  const _MeltdownSitePills({required this.sites, required this.onTap});
+
+  final List<MeltdownSiteView> sites;
+  final ValueChanged<MeltdownSiteView> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final site in sites)
+            InkWell(
+              key: ValueKey('meltdown-site-pill-${site.id}'),
+              borderRadius: BorderRadius.circular(OpsRadii.pill),
+              onTap: () => onTap(site),
+              child: StatusPill(
+                label:
+                    '${site.label} · '
+                    '${site.state == 'green' ? 'CLEARED' : 'NOT CLEARED'}',
+                variant: site.state == 'green'
+                    ? StatusPillVariant.cleared
+                    : StatusPillVariant.imposter,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -531,50 +819,70 @@ class _MeltdownBannerState extends State<_MeltdownBanner> {
     final total = widget.meltdown.sites.length;
     final penalty = widget.meltdown.penaltyPct;
 
-    return Material(
+    return Padding(
       key: const ValueKey('meltdown-banner'),
-      color: const Color(0xFF7F1D1D),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'REACTOR MELTDOWN',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$fixed/$total sites fixed · ${_remainingLabel()} left',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.92),
-                    ),
-                  ),
-                  if (penalty != null && penalty > 0)
-                    Text(
-                      'Penalty if it fails: $penalty% of points',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.82),
-                      ),
-                    ),
-                ],
-              ),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: OpsColors.red,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: OpsColors.outline, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: OpsColors.shadow,
+              offset: Offset(0, 4),
+              blurRadius: 0,
             ),
           ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: OpsColors.text,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'REACTOR MELTDOWN',
+                      style: OpsType.titleMedium.copyWith(
+                        color: OpsColors.text,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$fixed/$total sites fixed · ${_remainingLabel()} left',
+                      style: OpsType.code.copyWith(
+                        fontSize: 12,
+                        letterSpacing: 0.4,
+                        color: OpsColors.yellow,
+                      ),
+                    ),
+                    if (penalty != null && penalty > 0)
+                      Text(
+                        'Penalty if it fails: $penalty% of points',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: OpsColors.text.withValues(alpha: 0.82),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                _remainingLabel(),
+                style: OpsType.timer.copyWith(fontSize: 32),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -582,27 +890,58 @@ class _MeltdownBannerState extends State<_MeltdownBanner> {
 }
 
 class _MapBanner extends StatelessWidget {
-  const _MapBanner({required this.icon, required this.text, this.onRetry});
+  const _MapBanner({
+    required this.icon,
+    required this.text,
+    this.iconColor = OpsColors.cyan,
+    this.onRetry,
+  });
 
   final IconData icon;
   final String text;
+  final Color iconColor;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface.withValues(alpha: 0.94),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            Icon(icon, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
-            if (onRetry != null)
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: OpsColors.raised.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: OpsColors.outline, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: OpsColors.shadow,
+              offset: Offset(0, 4),
+              blurRadius: 0,
+            ),
           ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: iconColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: OpsColors.text,
+                    ),
+                  ),
+                ),
+                if (onRetry != null)
+                  TextButton(onPressed: onRetry, child: const Text('Retry')),
+              ],
+            ),
+          ),
         ),
       ),
     );

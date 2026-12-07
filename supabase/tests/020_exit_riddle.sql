@@ -106,14 +106,15 @@ update ex_ids
 set zone_id = (select id from public.zones where label = 'Exit Zone');
 
 insert into public.tasks (
-  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m
+  event_id, zone_id, station_id, riddle_md, base_points, geom, arrival_radius_m,
+  gate_id
 )
 select event_id, zone_id, station_a, 'Exit Task A', 100,
-       extensions.st_point(77.5946, 12.9716)::extensions.geography, 50
+       extensions.st_point(77.5946, 12.9716)::extensions.geography, 50, null
 from ex_ids
 union all
 select event_id, zone_id, station_b, 'Exit Task B', 100,
-       extensions.st_point(77.5956, 12.9726)::extensions.geography, 50
+       extensions.st_point(77.5956, 12.9726)::extensions.geography, 50, null
 from ex_ids;
 
 update ex_ids

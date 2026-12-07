@@ -305,12 +305,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Location is required'), findsOneWidget);
-    expect(find.text('Riddle in progress'), findsNothing);
+    expect(find.text('In progress · 1:33'), findsNothing);
 
     await tester.tap(find.text('Allow location'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Riddle in progress'), findsOneWidget);
+    expect(find.text('In progress · 1:33'), findsOneWidget);
 
     for (var i = 0; i < 10; i++) {
       source.controller.add(

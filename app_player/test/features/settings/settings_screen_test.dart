@@ -46,10 +46,12 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 class _FakeSnapshots implements SnapshotRepository, SnapshotCacheSource {
+  _FakeSnapshots({this.latest});
+
   int clears = 0;
 
   @override
-  GameSnapshot? get latest => null;
+  final GameSnapshot? latest;
 
   @override
   Future<GameSnapshot?> readCached() async => null;
@@ -63,7 +65,52 @@ class _FakeSnapshots implements SnapshotRepository, SnapshotCacheSource {
   Future<GameSnapshot> fetch() async => buildSnapshot();
 }
 
+Future<void> _pump(
+  WidgetTester tester,
+  _FakeSnapshots snapshots,
+  AuthCubit cubit,
+) {
+  final router = GoRouter(
+    initialLocation: '/settings',
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const Scaffold(body: Text('login')),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+    ],
+  );
+  return tester.pumpWidget(
+    RepositoryProvider<SnapshotRepository>.value(
+      value: snapshots,
+      child: BlocProvider<AuthCubit>.value(
+        value: cubit,
+        child: MaterialApp.router(theme: buildAppTheme(), routerConfig: router),
+      ),
+    ),
+  );
+}
+
 void main() {
+  testWidgets('shows the team details from the last snapshot', (tester) async {
+    final json = snapshotJson();
+    (json['team'] as Map)['is_imposter'] = true;
+    await _pump(
+      tester,
+      _FakeSnapshots(latest: GameSnapshot.fromJson(json)),
+      AuthCubit(_FakeAuthRepository()),
+    );
+
+    expect(find.text('Blue Falcons'), findsOneWidget);
+    expect(find.text('IMPOSTER'), findsOneWidget);
+    expect(find.text('430'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('#1'), findsOneWidget);
+  });
+
   testWidgets('sign out returns to the login route', (tester) async {
     final repository = _FakeAuthRepository();
     final cubit = AuthCubit(repository);

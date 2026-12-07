@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/status_pill.dart';
 
 /// P-06 zone sheet: the riddles in one zone, their state, and the gate rule.
 ///
@@ -26,35 +28,38 @@ class ZoneSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text('This area', style: theme.textTheme.titleLarge),
-                const SizedBox(width: 8),
-                if (zone.blackedOut)
-                  Chip(
-                    label: const Text('Blacked out'),
-                    backgroundColor: theme.colorScheme.errorContainer,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text('Riddles in this area', style: theme.textTheme.labelLarge),
-            const SizedBox(height: 8),
-            for (final task in tasks)
-              _ZoneTaskTile(
-                task: task,
-                enabled: enabled,
-                onOpen: onOpen,
-                onGate: onGate == null ? null : () => onGate!(task),
+    return Material(
+      color: OpsColors.panel,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text('This area', style: theme.textTheme.titleLarge),
+                  const SizedBox(width: 8),
+                  if (zone.blackedOut)
+                    const StatusPill(
+                      label: 'Blacked out',
+                      variant: StatusPillVariant.imposter,
+                    ),
+                ],
               ),
-          ],
+              const SizedBox(height: 4),
+              Text('Riddles in this area', style: theme.textTheme.labelLarge),
+              const SizedBox(height: 8),
+              for (final task in tasks)
+                _ZoneTaskTile(
+                  task: task,
+                  enabled: enabled,
+                  onOpen: onOpen,
+                  onGate: onGate == null ? null : () => onGate!(task),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -104,7 +109,8 @@ class _ZoneTaskTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (locked) const Chip(label: Text('Gate')),
+            if (locked)
+              const StatusPill(label: 'Gate', variant: StatusPillVariant.gate),
             if (canOpen)
               Icon(
                 Icons.chevron_right,

@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(35);
+select plan(38);
 
 create temp table shop_ids (
   team_uid uuid,
@@ -99,7 +99,7 @@ set cost = 40, purchase_limit = 1, config = '{"duration_s": 600}'::jsonb
 where code = 'shield';
 
 update public.items
-set cost = 30, purchase_limit = 1, config = '{"duration_s": 30}'::jsonb
+set cost = 30, purchase_limit = null, config = '{"duration_s": 30}'::jsonb
 where code = 'radar';
 
 update public.items
@@ -155,11 +155,6 @@ create temp table buy_radar as
 select public.rpc_purchase('radar', 'buy-radar') as j;
 
 select is((select (j ->> 'energy')::int from buy_radar), 10, 'the radar costs 30 energy');
-
-select throws_ok(
-  format('select public.rpc_purchase(%L, %L)', 'radar', 'buy-radar-2'),
-  'P0001', 'purchase_limit_reached', 'the radar purchase limit is enforced'
-);
 
 select throws_ok(
   format('select public.rpc_purchase(%L, %L)', 'hint', 'buy-hint-2'),
@@ -242,12 +237,30 @@ select is((
 select is((
   select qty from public.team_items
   where team_id = (select team_id from shop_ids) and item_code = 'radar'
-), 0, 'the radar qty is zero');
+), 1, 'the radar qty survives a use');
 
 select throws_ok(
   format('select public.rpc_use_item(%L, null, %L)', 'radar', 'use-radar-2'),
-  'P0001', 'item_not_owned', 'a second radar use is refused'
+  'P0001', 'radar_active', 'a second radar use while the scan is live is refused'
 );
+
+update public.radar_scans
+set active = false
+where team_id = (select team_id from shop_ids);
+
+create temp table use_radar_again as
+select public.rpc_use_item('radar', null, 'use-radar-3') as j;
+
+select is((select j ->> 'effect' from use_radar_again), 'radar',
+  'the radar can be used again after the scan expires');
+select is((
+  select qty from public.team_items
+  where team_id = (select team_id from shop_ids) and item_code = 'radar'
+), 1, 'the radar qty stays at one across uses');
+select is((
+  select count(*)::int from public.radar_scans
+  where team_id = (select team_id from shop_ids)
+), 2, 'each radar use writes its own scan row');
 
 -- validation ------------------------------------------------------------
 select throws_ok(
@@ -297,6 +310,20 @@ select throws_ok(
     '00000000-0000-0000-0000-000000000001', 'use-missing-task'),
   'P0001', 'task_not_found', 'a task outside the event is refused'
 );
+
+-- no purchase limit -----------------------------------------------------
+insert into public.energy_ledger (team_id, delta, reason)
+select team_id, 90, 'test_topup' from shop_ids;
+
+update public.teams
+set energy_cached = energy_cached + 90
+where id = (select team_id from shop_ids);
+
+create temp table buy_radar_again as
+select public.rpc_purchase('radar', 'buy-radar-2') as j;
+
+select is((select (j ->> 'qty')::int from buy_radar_again), 2,
+  'the radar has no purchase limit');
 
 select * from finish();
 rollback;

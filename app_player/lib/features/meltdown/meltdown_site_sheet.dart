@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
+import '../../ui/widgets/status_pill.dart';
 import 'meltdown_repository.dart';
 
 /// P-19 fallback: the printed reactor QR code is typed or pasted on site.
@@ -68,7 +70,6 @@ class _MeltdownSiteSheetState extends State<MeltdownSiteSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final distance = widget.distanceM;
 
     return SafeArea(
@@ -91,15 +92,19 @@ class _MeltdownSiteSheetState extends State<MeltdownSiteSheet> {
                     height: 44,
                     decoration: BoxDecoration(
                       color: _isGreen
-                          ? const Color(0xFF14532D)
-                          : const Color(0xFF7F1D1D),
+                          ? OpsColors.lime.withValues(alpha: 0.18)
+                          : OpsColors.redDim,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _isGreen ? OpsColors.lime : OpsColors.red,
+                        width: 2,
+                      ),
                     ),
                     child: Icon(
                       _isGreen
                           ? Icons.check_circle_outline
                           : Icons.warning_amber_rounded,
-                      color: Colors.white,
+                      color: _isGreen ? OpsColors.lime : OpsColors.redText,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -117,7 +122,7 @@ class _MeltdownSiteSheetState extends State<MeltdownSiteSheet> {
                               ? 'This site is already fixed.'
                               : 'The reactor is critical.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                            color: OpsColors.muted,
                           ),
                         ),
                       ],
@@ -126,21 +131,18 @@ class _MeltdownSiteSheetState extends State<MeltdownSiteSheet> {
                 ],
               ),
               const SizedBox(height: 16),
-              Chip(
-                avatar: Icon(
-                  _isGreen ? Icons.check : Icons.error_outline,
-                  size: 18,
-                  color: _isGreen ? scheme.primary : scheme.error,
-                ),
-                label: Text(_isGreen ? 'Green — fixed' : 'Red — needs fixing'),
-                visualDensity: VisualDensity.compact,
+              StatusPill(
+                label: _isGreen ? 'Green — fixed' : 'Red — needs fixing',
+                variant: _isGreen
+                    ? StatusPillVariant.cleared
+                    : StatusPillVariant.imposter,
               ),
               if (distance != null) ...[
                 const SizedBox(height: 8),
                 Text(
                   'You are ${distance.round()} m from this site.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: OpsColors.muted,
                   ),
                 ),
               ],
@@ -150,7 +152,7 @@ class _MeltdownSiteSheetState extends State<MeltdownSiteSheet> {
                   'Type the code printed under the reactor QR. The server '
                   'checks that your position is fresh and close to this site.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: OpsColors.muted,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -171,6 +173,14 @@ class _MeltdownSiteSheetState extends State<MeltdownSiteSheet> {
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   key: const ValueKey('meltdown-site-fix'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: OpsColors.red,
+                    foregroundColor: OpsColors.text,
+                    side: const BorderSide(
+                      color: OpsColors.outline,
+                      width: OpsRadii.outlineWidth,
+                    ),
+                  ),
                   onPressed: _submitting ? null : _confirm,
                   icon: _submitting
                       ? const SizedBox(

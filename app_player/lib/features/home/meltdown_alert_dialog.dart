@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/game_snapshot.dart';
+import '../../ui/tokens.dart';
 
 /// P-18: the full-screen alert that precedes the red reactor map.
 class MeltdownAlertDialog extends StatefulWidget {
@@ -49,18 +50,18 @@ class _MeltdownAlertDialogState extends State<MeltdownAlertDialog> {
 
     return AlertDialog(
       key: const ValueKey('meltdown-alert'),
-      backgroundColor: const Color(0xFF2A0A0A),
+      backgroundColor: OpsColors.redDim,
       icon: const Icon(
         Icons.warning_amber_rounded,
-        color: Color(0xFFF87171),
+        color: OpsColors.redText,
         size: 52,
       ),
       title: Text(
         'REACTOR MELTDOWN',
         textAlign: TextAlign.center,
         style: theme.textTheme.titleLarge?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
+          color: OpsColors.text,
+          fontWeight: FontWeight.w700,
           letterSpacing: 1.4,
         ),
       ),
@@ -71,7 +72,7 @@ class _MeltdownAlertDialogState extends State<MeltdownAlertDialog> {
           Text(
             'Two reactor sites are critical. Non-imposter teams must reach '
             'the red sites and clear them before the clock runs out.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
+            style: theme.textTheme.bodyMedium?.copyWith(color: OpsColors.text),
           ),
           const SizedBox(height: 12),
           for (final site in meltdown.sites)
@@ -83,15 +84,15 @@ class _MeltdownAlertDialogState extends State<MeltdownAlertDialog> {
                     site.state == 'green' ? Icons.check_circle : Icons.error,
                     size: 18,
                     color: site.state == 'green'
-                        ? const Color(0xFF4ADE80)
-                        : const Color(0xFFF87171),
+                        ? OpsColors.lime
+                        : OpsColors.redText,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '${site.label} — ${site.state == 'green' ? 'fixed' : 'red'}',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white,
+                        color: OpsColors.text,
                       ),
                     ),
                   ),
@@ -102,14 +103,14 @@ class _MeltdownAlertDialogState extends State<MeltdownAlertDialog> {
           Text(
             '$fixed/${meltdown.sites.length} sites fixed'
             '${meltdown.penaltyPct != null ? ' · ${meltdown.penaltyPct}% penalty if it fails' : ''}',
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
+            style: theme.textTheme.bodySmall?.copyWith(color: OpsColors.muted),
           ),
           if (widget.autoOpenAfter != null) ...[
             const SizedBox(height: 10),
             Text(
               'Opening the reactor map…',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: const Color(0xFFFCA5A5),
+                color: OpsColors.redText,
               ),
             ),
           ],
@@ -119,8 +120,8 @@ class _MeltdownAlertDialogState extends State<MeltdownAlertDialog> {
         FilledButton.icon(
           key: const ValueKey('meltdown-open-map'),
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
-            foregroundColor: Colors.white,
+            backgroundColor: OpsColors.red,
+            foregroundColor: OpsColors.text,
           ),
           onPressed: () => Navigator.of(context).pop(true),
           icon: const Icon(Icons.map_outlined),

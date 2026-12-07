@@ -110,7 +110,7 @@ Map<String, dynamic> _shopJson({
   json['shop'] = {
     'items': [
       {'code': 'shield', 'name': 'Shield', 'cost': 60, 'purchase_limit': 1},
-      {'code': 'radar', 'name': 'Radar', 'cost': 40, 'purchase_limit': 1},
+      {'code': 'radar', 'name': 'Radar', 'cost': 40, 'purchase_limit': null},
       {'code': 'hint', 'name': 'Hint', 'cost': null, 'purchase_limit': null},
     ],
     'owned': [
@@ -152,7 +152,9 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text("Reveals every team's position for 30 seconds."),
+      find.text(
+        "Reveals every team's position for 30 seconds. Unlimited uses.",
+      ),
       findsOneWidget,
     );
     expect(
@@ -169,10 +171,14 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('shop-item-radar')),
-        matching: find.text('Limit reached'),
+        matching: find.text('Unlimited uses'),
       ),
       findsOneWidget,
     );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+
     expect(find.text('Hint'), findsOneWidget);
     expect(find.text('Not priced'), findsOneWidget);
     expect(
@@ -407,6 +413,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const ValueKey('shop-use-radar')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('shop-use-radar')));
     await tester.pumpAndSettle();
 

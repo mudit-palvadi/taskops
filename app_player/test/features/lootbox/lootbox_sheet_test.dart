@@ -142,6 +142,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('+50 energy'), findsOneWidget);
+    expect(find.text('Common tier'), findsOneWidget);
     expect(find.text('Energy 150 · Points 430'), findsOneWidget);
     expect(find.byKey(const ValueKey('lootbox-done')), findsOneWidget);
   });

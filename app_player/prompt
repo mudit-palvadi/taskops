@@ -1,0 +1,25 @@
+I want the theme and coloring to follow exactly the official Among Us game app.
+    Do not worry about copyrights. This is a purely fun to do game for internal use by our
+    university. So we can use their art.
+
+    For the Home Page:
+    top should have app bar, which will have TASKOPS in left corner. right corner will have settings button and energy count display.
+    then there wil be zone blackout timer.
+    then there should be a list below that for all riddles. no seperation between paused/ongoing/anything riddles.
+    completed riddles will be marked in a different color, ongoing in a different color, etc.
+    it should not show which riddle is blacked out as it will reveal the location of that task.
+
+
+For Map screen:
+No legends to be shown.
+markers for lootbox should be a chest, completed task should be a flag at a position where task was completed. Do not mark the entire zone as compeleted.
+current location marker for our current position should be a red arrow, and bright.
+And remove the FAB of the current location button.
+
+For shop:
+Beautify and refine it, it should not look childish.
+
+For ranks/leaderboard:
+refine and beautify it.
+
+For all pages, remove the player/team sprite person.

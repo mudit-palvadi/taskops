@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/position/location_permissions.dart';
+import '../../ui/tokens.dart';
 
 /// P-03: explain why location is needed and route the team to the right
 /// Android action when it is denied.
@@ -29,16 +30,12 @@ class LocationPermissionScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.location_on_outlined,
-                  size: 64,
-                  color: theme.colorScheme.primary,
-                ),
+                const Icon(Icons.place, size: 64, color: OpsColors.cyan),
                 const SizedBox(height: 20),
                 Text(
                   'Location is required',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall,
+                  style: theme.textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -61,11 +58,19 @@ class LocationPermissionScreen extends StatelessWidget {
                     'for Task Ops.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
+                      color: OpsColors.redText,
                     ),
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: OpsColors.raised,
+                      foregroundColor: OpsColors.text,
+                      side: const BorderSide(
+                        color: OpsColors.bevel,
+                        width: 2.5,
+                      ),
+                    ),
                     onPressed: onOpenSettings,
                     icon: const Icon(Icons.settings_outlined),
                     label: const Text('Open settings'),

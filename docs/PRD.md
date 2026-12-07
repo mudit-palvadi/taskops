@@ -136,7 +136,7 @@ Total task score = (base points × time multiplier) + volunteer points
 | Item | Purchase limit | Effect |
 | --- | --- | --- |
 | Sabotage Shield | 1 per team | absorbs one imposter sabotage: zone blocks do not apply, and a reactor meltdown is absorbed but the shield is spent |
-| Radar | 1 per team | reveals every team's position for 30 seconds |
+| Radar | no limit | reveals every team's position for 30 seconds; the item is never consumed |
 | Riddle Hint | multiple | reveals an extra clue |
 
 Energy comes from tasks and lootboxes. Costs are **open** (§8).
@@ -350,7 +350,9 @@ Test/demo data is clearly labelled and does not decide these values.
 13. **Site proximity radius** and **lootbox claim radius**. *The demo uses 40 m for the site
     proximity.*
 14. **Radar duration and purchase limit.** Resolved 2026-12-04: each team may buy one radar; it is
-    active for 30 seconds. There is no separate cooldown because the team has only one use.
+    active for 30 seconds. Resolved 2026-12-07: the radar has no purchase limit and is never
+    consumed; every scan is active for 30 seconds and a new scan is refused while the current one
+    is live.
 15. **Rotating blackout zone count and duration.** *The demo uses 4–5 random zones for 3 minutes
     every 20 minutes; the interval is spec, the count and duration are placeholders.*
 16. **Radar identity** — team names or markers only. *The current player overlay shows colored

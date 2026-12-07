@@ -70,7 +70,7 @@ begin
   insert into public.items (code, name, cost, purchase_limit, config)
   values
     ('shield', 'Sabotage Shield', 40, 1, '{"duration_s": 600}'::jsonb),
-    ('radar', 'Radar', 30, 1, '{"duration_s": 30}'::jsonb),
+    ('radar', 'Radar', 30, null, '{"duration_s": 30}'::jsonb),
     ('hint', 'Riddle Hint', 20, null, '{}'::jsonb)
   on conflict (code) do update set
     name = excluded.name,
