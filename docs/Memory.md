@@ -23,6 +23,10 @@ defaults: **every lootbox** is gated, and **every riddle has a 70% chance** at c
 existing demo boxes were backfilled gated; the demo fixture explicitly gates riddle 2 (the revealed
 riddle) and leaves riddle 1 ungated so both flows are visible. Pages deploy `8580c8f7` serves the
 overlay build.
+**2026-12-07** — Radar purchase limit removed: `items.purchase_limit` is null for radar, so the buy
+sheet no longer shows an owned-of-limit row or returns `purchase_limit_reached`. Migration
+`20261207130000_a_radar_no_purchase_limit.sql` also restores one radar to teams that used theirs
+before the no-consume migration. pgTAP `013_shop.sql` asserts a repeat purchase.
 **2026-12-07** — Added `docs/screens.md`: a pure inventory of the player and staff screens,
 sub-states, sheets, dialogs, and popups with what each does; no routes, design tokens, or code map.
 **2026-12-07** — Radar rework: the map HUD ticks its remaining seconds, sits in the bottom-left

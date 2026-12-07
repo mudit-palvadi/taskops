@@ -659,7 +659,7 @@ class _RadarButtonState extends State<_RadarButton> {
     final radar = widget.radar;
     final active = radar != null;
     final remaining = active
-        ? radar!.expiresAt.difference(widget.now()).inSeconds.clamp(0, 999999)
+        ? radar.expiresAt.difference(widget.now()).inSeconds.clamp(0, 999999)
         : 0;
     final label = active
         ? 'Radar · ${remaining}s'

@@ -109,7 +109,7 @@ GameSnapshot _snapshot({int energy = 120, int radarOwned = 0}) {
   (json['team'] as Map)['energy'] = energy;
   json['shop'] = {
     'items': [
-      {'code': 'radar', 'name': 'Radar', 'cost': 30, 'purchase_limit': 1},
+      {'code': 'radar', 'name': 'Radar', 'cost': 30, 'purchase_limit': null},
     ],
     'owned': radarOwned > 0
         ? [

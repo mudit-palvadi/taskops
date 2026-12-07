@@ -99,7 +99,7 @@ set cost = 40, purchase_limit = 1, config = '{"duration_s": 600}'::jsonb
 where code = 'shield';
 
 update public.items
-set cost = 30, purchase_limit = 1, config = '{"duration_s": 30}'::jsonb
+set cost = 30, purchase_limit = null, config = '{"duration_s": 30}'::jsonb
 where code = 'radar';
 
 update public.items
@@ -155,11 +155,6 @@ create temp table buy_radar as
 select public.rpc_purchase('radar', 'buy-radar') as j;
 
 select is((select (j ->> 'energy')::int from buy_radar), 10, 'the radar costs 30 energy');
-
-select throws_ok(
-  format('select public.rpc_purchase(%L, %L)', 'radar', 'buy-radar-2'),
-  'P0001', 'purchase_limit_reached', 'the radar purchase limit is enforced'
-);
 
 select throws_ok(
   format('select public.rpc_purchase(%L, %L)', 'hint', 'buy-hint-2'),
@@ -315,6 +310,20 @@ select throws_ok(
     '00000000-0000-0000-0000-000000000001', 'use-missing-task'),
   'P0001', 'task_not_found', 'a task outside the event is refused'
 );
+
+-- no purchase limit -----------------------------------------------------
+insert into public.energy_ledger (team_id, delta, reason)
+select team_id, 90, 'test_topup' from shop_ids;
+
+update public.teams
+set energy_cached = energy_cached + 90
+where id = (select team_id from shop_ids);
+
+create temp table buy_radar_again as
+select public.rpc_purchase('radar', 'buy-radar-2') as j;
+
+select is((select (j ->> 'qty')::int from buy_radar_again), 2,
+  'the radar has no purchase limit');
 
 select * from finish();
 rollback;

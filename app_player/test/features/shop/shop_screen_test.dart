@@ -110,7 +110,7 @@ Map<String, dynamic> _shopJson({
   json['shop'] = {
     'items': [
       {'code': 'shield', 'name': 'Shield', 'cost': 60, 'purchase_limit': 1},
-      {'code': 'radar', 'name': 'Radar', 'cost': 40, 'purchase_limit': 1},
+      {'code': 'radar', 'name': 'Radar', 'cost': 40, 'purchase_limit': null},
       {'code': 'hint', 'name': 'Hint', 'cost': null, 'purchase_limit': null},
     ],
     'owned': [
