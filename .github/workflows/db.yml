@@ -23,6 +23,15 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
+      - name: Check for duplicate migration versions
+        shell: bash
+        run: |
+          dupes="$(find supabase/migrations -maxdepth 1 -name '*.sql' -printf '%f\n' \
+            | cut -d_ -f1 | sort | uniq -d)"
+          if [ -n "$dupes" ]; then
+            echo "::error::Duplicate migration versions: $dupes"
+            exit 1
+          fi
       - run: supabase start -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase test db
 
