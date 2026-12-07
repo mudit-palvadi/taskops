@@ -245,7 +245,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
             ),
             infiniteBounds: false,
           ),
-          minZoom: campusZoom,
+          minZoom: campusMinZoom,
           maxZoom: campusMaxZoom,
         ),
       );
@@ -544,7 +544,7 @@ class _MapboxMapSurfaceState extends State<MapboxMapSurface> {
           slot: 'top',
         )
         ..fillColor = 0xFF05070A
-        ..fillOpacity = 0.65,
+        ..fillOpacity = 1,
     );
     await _addLayerIfMissing(
       map,
