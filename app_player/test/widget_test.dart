@@ -114,13 +114,13 @@ class EmptySnapshotEvents implements SnapshotEvents {
 
 class FakeSnapshotCache implements SnapshotCache {
   @override
-  Future<Map<String, dynamic>?> read() async => null;
+  Future<Map<String, dynamic>?> read(String scope) async => null;
 
   @override
-  Future<void> write(Map<String, dynamic> data) async {}
+  Future<void> write(String scope, Map<String, dynamic> data) async {}
 
   @override
-  Future<void> clear() async {}
+  Future<void> clear(String scope) async {}
 }
 
 class FakeLocationPermissions implements LocationPermissions {

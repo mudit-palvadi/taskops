@@ -18,6 +18,7 @@ import 'package:player/features/map/map_screen.dart';
 import 'package:player/features/map/map_surface.dart';
 import 'package:player/features/meltdown/meltdown_repository.dart';
 import 'package:player/features/radar/radar_overlay.dart';
+import 'package:player/ui/widgets/console_nav_bar.dart';
 
 import '../../support/fake_map_surface.dart';
 import '../../support/fixtures.dart';
@@ -252,6 +253,38 @@ void main() {
 
     expect(find.byKey(const Key('fake_map_surface')), findsOneWidget);
     expect(find.text('Fake map'), findsOneWidget);
+  });
+
+  testWidgets('shows the console nav for a normal map', (tester) async {
+    final snapshots = _Snapshots((_) async => _mapSnapshot());
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: const MapScreen(surfaceBuilder: fakeMapSurfaceBuilder),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ConsoleNavBar), findsOneWidget);
+  });
+
+  testWidgets('a map opened from a locked riddle hides the console nav', (
+    tester,
+  ) async {
+    final snapshots = _Snapshots((_) async => _mapSnapshot());
+    await tester.pumpWidget(
+      _app(
+        snapshots: snapshots,
+        screen: const MapScreen(
+          locked: true,
+          surfaceBuilder: fakeMapSurfaceBuilder,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('fake_map_surface')), findsOneWidget);
+    expect(find.byType(ConsoleNavBar), findsNothing);
   });
 
   testWidgets('paints the cached map while the refresh is still running', (

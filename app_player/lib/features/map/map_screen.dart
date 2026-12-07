@@ -33,6 +33,7 @@ class MapScreen extends StatefulWidget {
   const MapScreen({
     super.key,
     this.mode,
+    this.locked = false,
     this.maxZones,
     this.surfaceBuilder,
     this.radar,
@@ -42,6 +43,11 @@ class MapScreen extends StatefulWidget {
   });
 
   final String? mode;
+
+  /// Opened from an active riddle. The map stays usable, but the console nav
+  /// bar and its shortcuts are hidden so the passcode pause cannot be skipped.
+  final bool locked;
+
   final int? maxZones;
 
   /// Radar positions captured by a shop use, shown until their server expiry.
@@ -135,7 +141,8 @@ class _MapScreenState extends State<MapScreen> {
 
     final meltdown = snapshot.meltdownActive ? snapshot.meltdown : null;
     final meltdownMode = meltdown != null && !_selectionEnabled;
-    final normalMode = widget.mode == null && !meltdownMode;
+    final normalMode =
+        widget.mode == null && !widget.locked && !meltdownMode;
     final clock = normalMode ? context.read<ServerClock>() : null;
 
     final model = MapRenderModel.from(

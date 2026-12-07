@@ -553,7 +553,7 @@ class _ActiveBody extends StatelessWidget {
                       borderRadius: BorderRadius.circular(OpsRadii.button),
                     ),
                   ),
-                  onPressed: () => context.push('/map'),
+                  onPressed: () => context.push('/map?locked=1'),
                   child: const Icon(Icons.map_outlined),
                 ),
               ),

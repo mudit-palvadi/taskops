@@ -1,12 +1,19 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase_bootstrap.dart';
 import '../../domain/game_snapshot.dart';
 
 class SnapshotFailure implements Exception {
-  const SnapshotFailure(this.message);
+  const SnapshotFailure(this.message, {this.offline = false});
 
   final String message;
+
+  /// True only for transport failures. The cache may answer these; a server
+  /// rejection (missing team, expired session) must reach the user.
+  final bool offline;
 
   @override
   String toString() => message;
@@ -47,14 +54,18 @@ extension SnapshotCacheAccess on SnapshotRepository {
 }
 
 class SupabaseSnapshotRepository implements SnapshotRepository {
+  static const _offlineMessage =
+      'You are offline. Showing the last known game.';
+  static const _failedMessage = 'Could not load the game. Try again.';
+
   @override
   Future<GameSnapshot> fetch() async {
+    final dynamic data;
     try {
-      final data = await supabaseClient.rpc(
+      data = await supabaseClient.rpc(
         'rpc_event_snapshot',
         params: {'p_seq': 0},
       );
-      return GameSnapshot.fromJson((data as Map).cast<String, dynamic>());
     } on PostgrestException catch (error) {
       if (error.message == 'team_not_found') {
         throw const SnapshotFailure(
@@ -64,9 +75,20 @@ class SupabaseSnapshotRepository implements SnapshotRepository {
       if (error.message == 'not_authenticated') {
         throw const SnapshotFailure('Your session expired. Sign in again.');
       }
-      throw const SnapshotFailure('Could not load the game. Try again.');
+      throw const SnapshotFailure(_failedMessage);
+    } on SocketException catch (_) {
+      throw const SnapshotFailure(_offlineMessage, offline: true);
+    } on TimeoutException catch (_) {
+      throw const SnapshotFailure(_offlineMessage, offline: true);
+    } on Exception catch (_) {
+      // The RPC layer only throws transport exceptions outside Postgrest.
+      throw const SnapshotFailure(_offlineMessage, offline: true);
+    }
+
+    try {
+      return GameSnapshot.fromJson((data as Map).cast<String, dynamic>());
     } catch (_) {
-      throw const SnapshotFailure('Could not load the game. Try again.');
+      throw const SnapshotFailure(_failedMessage);
     }
   }
 }

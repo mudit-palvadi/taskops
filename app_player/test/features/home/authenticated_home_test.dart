@@ -283,6 +283,43 @@ void main() {
     await events.controller.close();
   });
 
+  testWidgets('a slot change clears arrivals from the previous round', (
+    tester,
+  ) async {
+    var current = buildSnapshot();
+    final snapshots = _FakeSnapshotRepository(() => current);
+    final source = _FakeSource();
+    final events = _FakeSnapshotEvents();
+    final arrivals = ArrivalEvents();
+    arrivals.addReport(zoneId: 'z1', arrived: const ['t1'], unlocked: const []);
+
+    await tester.pumpWidget(
+      _home(
+        snapshots: snapshots,
+        source: source,
+        positions: _FakePositionRepository(),
+        events: events,
+        arrivals: arrivals,
+        permissions: _FakePermissions(),
+        clock: ServerClock(deviceNow: () => DateTime.utc(2026, 12, 2, 8)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(arrivals.hasArrived('t1'), isTrue);
+
+    final json = snapshotJson();
+    (json['event'] as Map)['starts_at'] = '2026-12-02T10:00:00Z';
+    current = GameSnapshot.fromJson(json);
+    events.controller.add(null);
+    await tester.pumpAndSettle();
+
+    expect(arrivals.hasArrived('t1'), isFalse);
+
+    await source.controller.close();
+    await events.controller.close();
+  });
+
   testWidgets('denied location gates the home and can be granted', (
     tester,
   ) async {
